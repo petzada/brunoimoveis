@@ -95,7 +95,6 @@ export async function documentosDoImovel(
   }))
 }
 
-/** O que a fila `analise` grava depois de extrair o texto (analise.md §2). */
 /**
  * Documentos do dono por id, na ordem pedida (edital antes da matrícula, se vier assim). Ids de
  * outro dono ficam de fora: quem chama confere se vieram todos.

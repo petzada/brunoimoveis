@@ -1,6 +1,6 @@
 // Dados pessoais fora da tela (PRD 4.4, AGENTS.md regra 4, interface.md §3). O texto dos documentos
-// chega do R2 já mascarado pela frente B (`[CPF_1]`, `[RG_2]`, analise.md §2), mas a máscara de lá
-// não cobre nomes de pessoas. Esta camada é a última barreira antes da tela: troca os placeholders
+// chega do R2 já mascarado pela frente B (`[CPF_1]`, `[RG_2]`, `[NOME_3]`, analise.md §2), mas a
+// máscara de nomes de lá é heurística (pedido #67). Esta camada é a última barreira antes da tela: troca os placeholders
 // por tarjas legíveis, oculta qualquer CPF ou RG que tenha escapado e esconde nomes que aparecem
 // depois de palavras típicas de edital e matrícula ("ocupante", "em favor de", "devedor"…).
 // Esconder demais é aceitável; mostrar um nome, não.
