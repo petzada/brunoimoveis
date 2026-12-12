@@ -12,15 +12,22 @@ import {
 import { pdfSintetico } from '../../../fixtures/analise/pdf-sintetico'
 import { roteirosDaAnalise, type RoteirosDaAnalise } from '../../../fixtures/analise/roteiros'
 import { simuladorEmMemoria } from '../../../simulador/src/memoria'
+import { VERSAO_PROMPT } from '../../../shared/analise/analisar'
 import { decifrarMapa } from '../../../shared/analise/pii'
 import { chaveDoTexto, sha256DoConteudo, textoDoDocumentoSchema } from '../../../shared/contratos/arquivos'
 import type { AmbienteDoMotor } from '../../../shared/contratos/ambiente'
 import { novoId } from '../../../shared/contratos/ids'
-import { analisePorId, custoIaDoDia, registrarCustoIa } from '../../../shared/db/analises'
+import {
+  analisePorId,
+  criarAnalise,
+  custoIaDoDia,
+  lotePorId,
+  registrarCustoIa,
+} from '../../../shared/db/analises'
 import { gravarDocumento } from '../../../shared/db/documentos'
 import { global } from '../../../shared/db/dono'
 import { revisoesAbertas } from '../../../shared/db/revisoes'
-import { campoRevisao, custoIa, documento, imovel, loteAnalise } from '../../../shared/db/schema'
+import { analise, campoRevisao, custoIa, documento, imovel, loteAnalise } from '../../../shared/db/schema'
 import { gravarFlag } from '../../../shared/flags'
 import { consumirAnalise, consumirLote, rotinaDosLotes } from './analise'
 import { transcricaoLigada } from './textos'
@@ -232,6 +239,24 @@ describe('fila analise + lotes da Batch API', { timeout: 60_000 }, () => {
       String(texto).includes('alerta da equipe') && JSON.stringify(dados).includes('custo_ia'),
     )
     expect(alertas).toHaveLength(1)
+  })
+
+  it('reentrega com a análise ainda pendente (caiu antes do lote) retoma e põe no lote', async () => {
+    const { ambiente, eventos, dependencias } = preparar()
+    const { imovelId, documentoIds } = await imovelComDocumentos()
+    // Simula a queda: a análise foi criada, mas não chegou ao lote.
+    const id = await criarAnalise(env.DB, null, { imovelId, documentoIds, versaoPrompt: VERSAO_PROMPT })
+    expect(
+      await consumirAnalise({ imovelId, documentoIds, modo: 'lote' }, ambiente, dependencias),
+    ).toBe(id)
+    expect(eventos).toContain('analise_retomada_no_lote')
+    const linha = await global(env.DB).primeiro(analise, eq(analise.id, id))
+    expect(linha).toMatchObject({ status: 'em_lote' })
+    expect(await lotePorId(env.DB, linha!.loteId!)).toMatchObject({ etapa: 'extracao', itens: [id] })
+    // De novo: já está no lote, não duplica.
+    await consumirAnalise({ imovelId, documentoIds, modo: 'lote' }, ambiente, dependencias)
+    expect(eventos).toContain('analise_repetida')
+    expect((await lotePorId(env.DB, linha!.loteId!))?.itens).toEqual([id])
   })
 
   it('upload (imovelId nulo) ainda não é tratado nesta fatia', async () => {

@@ -142,6 +142,13 @@ export async function consumirAnalise(
   const preparo = await preparar(ambiente, dependencias)
   const existente = await analiseExistente(ambiente.DB, imovelId, documentoIds, VERSAO_PROMPT)
   if (existente) {
+    // Reentrega depois de criar a análise e antes de pô-la no lote (o consumidor caiu no meio):
+    // sem isto ela ficaria `pendente` para sempre. Pôr no lote é idempotente.
+    if (existente.status === 'pendente' && modo === 'lote') {
+      await adicionarNoLote(ambiente, 'extracao', existente.id)
+      preparo.log('analise_retomada_no_lote', { imovelId, analiseId: existente.id })
+      return existente.id
+    }
     preparo.log('analise_repetida', { imovelId, analiseId: existente.id })
     return existente.id
   }
