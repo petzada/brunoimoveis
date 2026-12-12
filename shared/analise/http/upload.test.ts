@@ -167,6 +167,36 @@ describe('POST /api/uploads (arquivo)', () => {
     expect(await usadosNoUpload(usuarioId)).toBe(0)
   })
 
+  it('corpo sem content-length acima do teto → 413 sem ler tudo na memória', async () => {
+    const { ambiente, enviadas } = ambienteDeTeste()
+    const usuarioId = await criarUsuarioDeTeste(env.DB, 'sem-tamanho')
+    const pedaco = new Uint8Array(1024 * 1024)
+    let enviados = 0
+    const corpo = new ReadableStream<Uint8Array>({
+      pull(controle) {
+        if (enviados * pedaco.byteLength > TAMANHO_MAXIMO_DO_UPLOAD * 2) return controle.close()
+        enviados++
+        controle.enqueue(pedaco)
+      },
+    })
+    const pedido = new Request('https://leiloes.teste/api/uploads', {
+      method: 'POST',
+      headers: { 'content-type': 'multipart/form-data; boundary=x' },
+      body: corpo,
+      duplex: 'half',
+    } as RequestInit)
+    expect(pedido.headers.get('content-length')).toBeNull()
+    const lido = await erro(await tratarUpload(pedido, sessao(usuarioId, ambiente)))
+    expect(lido.status).toBe(413)
+    expect(lido.corpo.codigo).toBe('arquivo_grande')
+    // Parou logo depois do teto (30 MB + folga), sem consumir o resto do envio.
+    expect(enviados * pedaco.byteLength).toBeLessThan(
+      TAMANHO_MAXIMO_DO_UPLOAD + 4 * pedaco.byteLength,
+    )
+    expect(enviadas).toEqual([])
+    expect(await usadosNoUpload(usuarioId)).toBe(0)
+  })
+
   it('cota esgotada → 403 com a cota; limite de taxa → 429', async () => {
     const { ambiente } = ambienteDeTeste()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'cota-upload')

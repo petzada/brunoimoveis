@@ -52,6 +52,8 @@ const logPadrao = (evento: string, dados?: Record<string, unknown>) =>
 
 /** Folga do multipart (cabeçalhos e campos) sobre o tamanho do PDF. */
 const FOLGA_DO_FORMULARIO = 64 * 1024
+/** O pedido por link é só `{ link, declaraDireitoDeUso }` (o link tem até 2048 caracteres). */
+const TAMANHO_MAXIMO_DO_PEDIDO_JSON = 16 * 1024
 
 const MENSAGEM_SEM_DECLARACAO = 'Confirme que você pode usar este edital.'
 const MENSAGEM_GRANDE = 'O PDF pode ter até 30 MB.'
@@ -61,6 +63,31 @@ type Recebido =
   | { tipo: 'arquivo'; pdf: Uint8Array }
   | { tipo: 'link'; pdf: Uint8Array; link: string }
   | { tipo: 'erro'; resposta: Response }
+
+/** O corpo inteiro, lido aos pedaços e cortado ao passar de `limite` bytes (`'grande'`). */
+async function corpoComLimite(requisicao: Request, limite: number): Promise<Uint8Array | 'grande'> {
+  if (!requisicao.body) return new Uint8Array()
+  const leitor = requisicao.body.getReader()
+  const partes: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { value, done } = await leitor.read()
+    if (done) break
+    total += value.byteLength
+    if (total > limite) {
+      await leitor.cancel().catch(() => undefined)
+      return 'grande'
+    }
+    partes.push(value)
+  }
+  const bytes = new Uint8Array(total)
+  let posicao = 0
+  for (const parte of partes) {
+    bytes.set(parte, posicao)
+    posicao += parte.byteLength
+  }
+  return bytes
+}
 
 const declarou = (valor: unknown) => valor === true || valor === 'true' || valor === 'on'
 
@@ -75,9 +102,17 @@ async function lerPedido(
     if (Number.isFinite(declarado) && declarado > TAMANHO_MAXIMO_DO_UPLOAD + FOLGA_DO_FORMULARIO) {
       return { tipo: 'erro', resposta: erroDaApi('arquivo_grande', MENSAGEM_GRANDE) }
     }
+    // Lê o corpo contando os bytes: sem `content-length` (envio em pedaços) ou com um valor falso,
+    // o `formData()` direto guardaria tudo na memória antes de qualquer conferência de tamanho.
+    const corpo = await corpoComLimite(requisicao, TAMANHO_MAXIMO_DO_UPLOAD + FOLGA_DO_FORMULARIO)
+    if (corpo === 'grande') {
+      return { tipo: 'erro', resposta: erroDaApi('arquivo_grande', MENSAGEM_GRANDE) }
+    }
     let formulario: FormData
     try {
-      formulario = await requisicao.formData()
+      formulario = await new Response(corpo as BodyInit, {
+        headers: { 'content-type': tipo },
+      }).formData()
     } catch {
       return {
         tipo: 'erro',
@@ -108,7 +143,9 @@ async function lerPedido(
   if (/^application\/json/i.test(tipo)) {
     let corpo: { link?: unknown; declaraDireitoDeUso?: unknown }
     try {
-      corpo = ((await requisicao.json()) ?? {}) as typeof corpo
+      const bruto = await corpoComLimite(requisicao, TAMANHO_MAXIMO_DO_PEDIDO_JSON)
+      if (bruto === 'grande') throw new Error('pedido JSON grande demais')
+      corpo = (JSON.parse(new TextDecoder().decode(bruto)) ?? {}) as typeof corpo
     } catch {
       return {
         tipo: 'erro',
