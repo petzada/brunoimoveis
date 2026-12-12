@@ -1,0 +1,239 @@
+// Manutenção diária (03:00; frente H, H5; operacao.md §4, LGPD). Em ordem:
+// 1. Uploads vencidos (90 dias): análises, conversa e documento no D1; o PDF e o texto no R2.
+// 2. PDFs do catálogo vencidos (imóvel encerrado há mais de 1 ano, sem edital recente).
+// 3. Fotos 90 dias depois do último leilão: objeto do R2 apagado, a linha fica com o link de origem.
+// 4. Contas marcadas por `apagarConta()` com o prazo vencido: tudo do usuário sai (cascata), os
+//    arquivos dos uploads dele saem do R2 e vai um e-mail de confirmação.
+//
+// O R2 é endereçado pelo conteúdo (`pdfs/{sha256}.pdf`, `textos/{sha256}.json`) e o mesmo arquivo pode
+// ser de vários donos (dois usuários, ou um upload que repete um edital do catálogo). Ordem segura:
+// listar, apagar as linhas no D1, conferir `sha256sEmUso` e só então apagar no R2 o que ninguém mais
+// usa, conferindo de novo cada `sha256` logo antes do `delete` (encolhe a janela de um upload novo
+// do mesmo PDF; pedido #82f). As fotos são por imóvel (`fotos/{imovel}/{n}.webp`), sem conteúdo
+// compartilhado.
+//
+// Cada etapa roda em páginas de `MAXIMO_DE_ITENS_POR_MANUTENCAO` até acabar ou chegar a
+// `PAGINAS_POR_ETAPA` (o resto fica para o dia seguinte). Erro numa etapa é registrado e não impede
+// as outras. Os logs nunca levam e-mail, nome ou chave de arquivo de usuário.
+import type { AmbienteComum } from '../../../shared/contratos/ambiente'
+import { ErroDoEmail } from '../../../shared/contratos/email'
+import { MAXIMO_DE_ITENS_POR_MANUTENCAO } from '../../../shared/contratos/retencao'
+import { doUsuario } from '../../../shared/db/dono'
+import {
+  apagarContaMarcada,
+  apagarDocumentosDoCatalogo,
+  apagarUploads,
+  contasParaApagar,
+  documentosDoCatalogoVencidos,
+  fotosVencidas,
+  liberarFotos,
+  sha256sEmUso,
+  uploadsVencidos,
+  type ArquivosDoDocumento,
+} from '../../../shared/db/manutencao'
+import { provedorDeEmailDoAmbiente } from '../../../shared/email'
+import { emailDeContaApagada } from '../../../shared/email/modelos'
+
+export type AmbienteDaManutencao = Pick<
+  AmbienteComum,
+  'DB' | 'ARQUIVOS' | 'MILLIONSEND_API_KEY' | 'EMAIL_REMETENTE' | 'MILLIONSEND_BASE_URL'
+>
+
+/** Páginas por etapa numa execução (5 × 200 = 1.000 itens; a rotina tem 5 min de CPU). */
+export const PAGINAS_POR_ETAPA = 5
+
+export interface OpcoesDaManutencao {
+  /** `fetch` do e-mail de conta apagada (testes usam o simulador). */
+  fetch?: typeof fetch
+  /** Itens por página (testes usam páginas pequenas). */
+  porPagina?: number
+}
+
+export interface ResumoDaManutencao {
+  uploads: { documentos: number; analises: number }
+  documentosDoCatalogo: number
+  fotos: number
+  contas: number
+  /** Objetos apagados do R2 (PDFs, textos e fotos). */
+  objetosApagados: number
+  /** Objetos que ficaram porque outro dono (ou o catálogo) ainda usa o mesmo conteúdo. */
+  objetosMantidos: number
+  /** E-mails de conta apagada que não saíram (sem configuração ou provedor fora). */
+  emailsNaoEnviados: number
+  /** Etapas que falharam (as outras rodaram). */
+  falhas: string[]
+}
+
+function texto(erro: unknown): string {
+  return (erro instanceof Error ? erro.message : String(erro)).slice(0, 300)
+}
+
+/**
+ * Apaga do R2 o PDF e o texto dos documentos já apagados do D1, só para os `sha256` que nenhuma
+ * linha restante usa (qualquer dono ou o catálogo).
+ */
+export async function apagarArquivosSemDono(
+  ambiente: Pick<AmbienteComum, 'DB' | 'ARQUIVOS'>,
+  documentos: ArquivosDoDocumento[],
+  resumo: Pick<ResumoDaManutencao, 'objetosApagados' | 'objetosMantidos'>,
+): Promise<void> {
+  if (documentos.length === 0) return
+  const porSha = new Map<string, Set<string>>()
+  for (const doc of documentos) {
+    const chaves = porSha.get(doc.sha256) ?? new Set<string>()
+    chaves.add(doc.r2Key)
+    if (doc.textoR2Key) chaves.add(doc.textoR2Key)
+    porSha.set(doc.sha256, chaves)
+  }
+  const emUso = await sha256sEmUso(ambiente.DB, [...porSha.keys()])
+  for (const [sha256, chaves] of porSha) {
+    // Confere de novo logo antes de apagar: um upload do mesmo PDF pode ter chegado agora.
+    if (emUso.has(sha256) || (await sha256sEmUso(ambiente.DB, [sha256])).has(sha256)) {
+      resumo.objetosMantidos += chaves.size
+      continue
+    }
+    await ambiente.ARQUIVOS.delete([...chaves])
+    resumo.objetosApagados += chaves.size
+  }
+}
+
+async function etapaUploads(
+  ambiente: AmbienteDaManutencao,
+  agora: Date,
+  porPagina: number,
+  resumo: ResumoDaManutencao,
+): Promise<void> {
+  for (let pagina = 0; pagina < PAGINAS_POR_ETAPA; pagina++) {
+    const vencidos = await uploadsVencidos(ambiente.DB, agora, { limite: porPagina })
+    if (vencidos.length === 0) return
+    const { documentos, analises } = await apagarUploads(
+      ambiente.DB,
+      vencidos.map(({ usuarioId, documentoId }) => ({ usuarioId, documentoId })),
+      agora,
+    )
+    resumo.uploads.documentos += documentos.length
+    resumo.uploads.analises += analises
+    await apagarArquivosSemDono(ambiente, documentos, resumo)
+    // Nenhum apagado (todos renovados no meio): sair evita repetir a mesma página.
+    if (vencidos.length < porPagina || documentos.length === 0) return
+  }
+}
+
+async function etapaCatalogo(
+  ambiente: AmbienteDaManutencao,
+  agora: Date,
+  porPagina: number,
+  resumo: ResumoDaManutencao,
+): Promise<void> {
+  for (let pagina = 0; pagina < PAGINAS_POR_ETAPA; pagina++) {
+    const vencidos = await documentosDoCatalogoVencidos(ambiente.DB, agora, { limite: porPagina })
+    if (vencidos.length === 0) return
+    const apagados = await apagarDocumentosDoCatalogo(
+      ambiente.DB,
+      vencidos.map((doc) => doc.documentoId),
+    )
+    resumo.documentosDoCatalogo += apagados.length
+    await apagarArquivosSemDono(ambiente, apagados, resumo)
+    if (vencidos.length < porPagina || apagados.length === 0) return
+  }
+}
+
+async function etapaFotos(
+  ambiente: AmbienteDaManutencao,
+  agora: Date,
+  porPagina: number,
+  resumo: ResumoDaManutencao,
+): Promise<void> {
+  for (let pagina = 0; pagina < PAGINAS_POR_ETAPA; pagina++) {
+    const vencidas = await fotosVencidas(ambiente.DB, agora, { limite: porPagina })
+    if (vencidas.length === 0) return
+    // Primeiro o R2, depois a linha: se a liberação falhar, amanhã o `delete` repete (idempotente).
+    await ambiente.ARQUIVOS.delete(vencidas.map((foto) => foto.r2Key))
+    resumo.objetosApagados += vencidas.length
+    resumo.fotos += await liberarFotos(
+      ambiente.DB,
+      vencidas.map((foto) => foto.id),
+    )
+    if (vencidas.length < porPagina) return
+  }
+}
+
+async function avisarContaApagada(
+  ambiente: AmbienteDaManutencao,
+  usuarioId: string,
+  email: string,
+  opcoes: OpcoesDaManutencao,
+): Promise<boolean> {
+  try {
+    const provedor = provedorDeEmailDoAmbiente(ambiente, { fetch: opcoes.fetch })
+    await provedor.enviar(await emailDeContaApagada(email, `conta_apagada:${usuarioId}`))
+    return true
+  } catch (erro) {
+    // Melhor esforço: a conta já foi apagada e o endereço não fica guardado para tentar de novo.
+    const codigo = erro instanceof ErroDoEmail ? erro.codigo : 'erro'
+    console.error('manutenção: e-mail de conta apagada não saiu', { codigo })
+    return false
+  }
+}
+
+async function etapaContas(
+  ambiente: AmbienteDaManutencao,
+  agora: Date,
+  porPagina: number,
+  resumo: ResumoDaManutencao,
+  opcoes: OpcoesDaManutencao,
+): Promise<void> {
+  for (let pagina = 0; pagina < PAGINAS_POR_ETAPA; pagina++) {
+    const contas = await contasParaApagar(ambiente.DB, agora, { limite: porPagina })
+    if (contas.length === 0) return
+    let apagadasNaPagina = 0
+    for (const { usuarioId } of contas) {
+      // O e-mail é lido antes (depois a linha não existe) e só vive nesta execução.
+      const email = (await doUsuario(ambiente.DB, usuarioId).eu())?.email ?? null
+      const { apagada, documentos } = await apagarContaMarcada(ambiente.DB, usuarioId, agora)
+      if (!apagada) continue
+      apagadasNaPagina += 1
+      resumo.contas += 1
+      // A confirmação sai antes do R2: uma falha no R2 não deixa a pessoa sem o aviso.
+      if (email && !(await avisarContaApagada(ambiente, usuarioId, email, opcoes))) {
+        resumo.emailsNaoEnviados += 1
+      }
+      await apagarArquivosSemDono(ambiente, documentos, resumo)
+    }
+    if (contas.length < porPagina || apagadasNaPagina === 0) return
+  }
+}
+
+/** Roda a manutenção inteira. Erro numa etapa vai para `falhas` e as outras seguem. */
+export async function rodarManutencao(
+  ambiente: AmbienteDaManutencao,
+  agora: Date,
+  opcoes: OpcoesDaManutencao = {},
+): Promise<ResumoDaManutencao> {
+  const porPagina = opcoes.porPagina ?? MAXIMO_DE_ITENS_POR_MANUTENCAO
+  const resumo: ResumoDaManutencao = {
+    uploads: { documentos: 0, analises: 0 },
+    documentosDoCatalogo: 0,
+    fotos: 0,
+    contas: 0,
+    objetosApagados: 0,
+    objetosMantidos: 0,
+    emailsNaoEnviados: 0,
+    falhas: [],
+  }
+  const etapas: [string, () => Promise<void>][] = [
+    ['uploads', () => etapaUploads(ambiente, agora, porPagina, resumo)],
+    ['catalogo', () => etapaCatalogo(ambiente, agora, porPagina, resumo)],
+    ['fotos', () => etapaFotos(ambiente, agora, porPagina, resumo)],
+    ['contas', () => etapaContas(ambiente, agora, porPagina, resumo, opcoes)],
+  ]
+  for (const [nome, etapa] of etapas) {
+    try {
+      await etapa()
+    } catch (erro) {
+      console.error('manutenção: etapa falhou', { etapa: nome, erro: texto(erro) })
+      resumo.falhas.push(nome)
+    }
+  }
+  return resumo
+}
