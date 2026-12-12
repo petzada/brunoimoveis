@@ -10,7 +10,7 @@ import { camposVazios, type CamposAnalise } from '../../../shared/contratos/anal
 import { novoId } from '../../../shared/contratos/ids'
 import { global } from '../../../shared/db/dono'
 import { processosDoImovel } from '../../../shared/db/processos'
-import { analise, imovel } from '../../../shared/db/schema'
+import { analise, imovel, processoCitado } from '../../../shared/db/schema'
 import { digitoVerificadorCnj } from '../../../shared/enriquecimento/cnj'
 import { consumirEnriquecer, rotinaDeRevalidacao } from './enriquecer'
 import { modulo } from './index'
@@ -165,6 +165,34 @@ describe('fila enriquecer (DataJud)', () => {
       agora: () => new Date(oitoDias.getTime() + DIA),
     })
     expect(depois.porSituacao).toEqual({ nao_encontrado: 1 })
+  })
+
+  it('dígito verificador errado nunca vai ao DataJud, nem em linha pendente antiga', async () => {
+    const certo = cnj('8', '26', '5000001')
+    const errado = certo.replace(/-(\d{2})\./, (_t, dv: string) => `-${dv === '00' ? '01' : '00'}.`)
+    const { imovelId, analiseId } = await imovelComProcessos([{ numero: errado, descricao: 'x' }])
+    const { ambiente } = ambienteDeTeste()
+    const sim = simuladorEmMemoria()
+    expect(
+      await consumirEnriquecer({ imovelId }, ambiente, { fetchDoDatajud: sim.fetch, log: () => {} }),
+    ).toMatchObject({ registrados: 1, consultados: 0 })
+
+    // Linha gravada como `pendente` antes da regra do pedido #75.
+    await global(env.DB).atualizar(
+      processoCitado,
+      { situacao: 'pendente' },
+      eq(processoCitado.analiseId, analiseId),
+    )
+    const eventos: string[] = []
+    const resumo = await consumirEnriquecer({ imovelId }, ambiente, {
+      fetchDoDatajud: sim.fetch,
+      log: (evento) => void eventos.push(evento),
+    })
+    expect(resumo.consultados).toBe(0)
+    expect(eventos).toContain('enriquecer.dv_invalido')
+    expect(sim.pedidos()).toHaveLength(0)
+    const [processo] = await processosDoImovel(env.DB, imovelId)
+    expect(processo?.situacao).toBe('numero_invalido')
   })
 
   it('imóvel sem análise vigente, ou análise sem processos: nada a consultar', async () => {

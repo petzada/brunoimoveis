@@ -28,7 +28,7 @@ import {
 } from '../../../shared/db/processos'
 import { numeroCnjValido } from '../../../shared/enriquecimento/cnj'
 import { consultarDatajud } from '../../../shared/enriquecimento/datajud'
-import { imovel } from '../../../shared/db/schema'
+import { imovel, processoCitado } from '../../../shared/db/schema'
 
 export interface DependenciasDoEnriquecimento {
   /** `fetch` do DataJud (o do simulador em memória nos testes). */
@@ -88,9 +88,16 @@ export async function consumirEnriquecer(
 
   for (const processo of await processosAConsultar(ambiente.DB, vigente.id, agora())) {
     if (!numeroCnjValido(processo.numeroCnj)) {
-      // Dígito verificador não confere (erro de digitação no edital?). Consulta mesmo assim: o
-      // DataJud diz se existe; o aviso fica no log para a revisão.
+      // Dígito verificador não confere (erro de digitação no edital?): não consulta (pedido #75; a
+      // ficha diz "número inválido", não "não encontrado"). Só chega aqui linha gravada antes da
+      // regra de `registrarProcessosCitados`; marcar tira o número da revalidação diária.
+      await global(ambiente.DB).atualizar(
+        processoCitado,
+        { situacao: 'numero_invalido' },
+        eq(processoCitado.id, processo.id),
+      )
       log('enriquecer.dv_invalido', { processoId: processo.id })
+      continue
     }
     const consulta = await consultarDatajud(processo.numeroCnj, {
       ambiente,
