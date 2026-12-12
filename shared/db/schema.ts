@@ -287,9 +287,10 @@ export const analise = sqliteTable(
     riscos: json<Risco[]>('riscos'),
     resumo: text('resumo'),
     versaoPrompt: text('versao_prompt').notNull(),
-    modelos: json<Record<string, string>>('modelos')
+    /** `Analise.modelos` (contratos.md §2): lista dos modelos usados. */
+    modelos: json<string[]>('modelos')
       .notNull()
-      .default(sql`'{}'`),
+      .default(sql`'[]'`),
     custoUsd: real('custo_usd').notNull().default(0),
     status: text('status').notNull().default('pendente'),
     loteId: text('lote_id'),

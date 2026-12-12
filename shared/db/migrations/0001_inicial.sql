@@ -32,7 +32,7 @@ CREATE TABLE `analise` (
 	`riscos` text,
 	`resumo` text,
 	`versao_prompt` text NOT NULL,
-	`modelos` text DEFAULT '{}' NOT NULL,
+	`modelos` text DEFAULT '[]' NOT NULL,
 	`custo_usd` real DEFAULT 0 NOT NULL,
 	`status` text DEFAULT 'pendente' NOT NULL,
 	`lote_id` text,
