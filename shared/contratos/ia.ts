@@ -44,7 +44,8 @@ export function iaReal(ambiente: Pick<AmbienteComum, 'AMBIENTE' | 'IA_REAL'>): b
  */
 export function enderecoDaIa(ambiente: AmbienteDaIa, provedor: ProvedorDeIa): string {
   if (iaReal(ambiente)) return ENDERECO_OFICIAL_DA_IA[provedor]
-  const local = provedor === 'anthropic' ? ambiente.ANTHROPIC_BASE_URL : ambiente.OPENROUTER_BASE_URL
+  const local =
+    provedor === 'anthropic' ? ambiente.ANTHROPIC_BASE_URL : ambiente.OPENROUTER_BASE_URL
   if (!local) {
     const variavel = provedor === 'anthropic' ? 'ANTHROPIC_BASE_URL' : 'OPENROUTER_BASE_URL'
     throw new Error(

@@ -156,7 +156,8 @@ export async function corrigirCampo(
     escopo.atualizar(
       analise,
       {
-        campos: sql`json_set(${analise.campos}, ${`${caminho}.valor`}, json(${JSON.stringify(valor.data ?? null)}), ${`${caminho}.status`}, 'corrigido', ${`${caminho}.origem`}, 'especialista')` as never,
+        campos:
+          sql`json_set(${analise.campos}, ${`${caminho}.valor`}, json(${JSON.stringify(valor.data ?? null)}), ${`${caminho}.status`}, 'corrigido', ${`${caminho}.origem`}, 'especialista')` as never,
       },
       and(
         eq(analise.id, revisao.analiseId),

@@ -205,7 +205,8 @@ export async function adicionarAoLote(
       .atualizar(
         loteAnalise,
         {
-          itens: sql`(select json_group_array(value) from (select value from json_each(${loteAnalise.itens}) union select value from json_each(${JSON.stringify(ids)})))` as never,
+          itens:
+            sql`(select json_group_array(value) from (select value from json_each(${loteAnalise.itens}) union select value from json_each(${JSON.stringify(ids)})))` as never,
         },
         montando,
       )

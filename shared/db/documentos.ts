@@ -89,7 +89,10 @@ export async function documentosDoImovel(
     )
     .where(eq(imovelDocumento.imovelId, imovelId))
     .orderBy(asc(imovelDocumento.papel), asc(documento.criadoEm))
-  return linhas.map((linha) => ({ documento: linha.documento, papel: linha.papel as TipoDocumento }))
+  return linhas.map((linha) => ({
+    documento: linha.documento,
+    papel: linha.papel as TipoDocumento,
+  }))
 }
 
 /** O que a fila `analise` grava depois de extrair o texto (analise.md §2). */
@@ -110,7 +113,9 @@ export async function gravarTextoDoDocumento(
 ): Promise<boolean> {
   const onde = eq(documento.id, documentoId)
   const alteradas = usuarioId
-    ? await doUsuario(d1, usuarioId).atualizar(documento, texto, onde).returning({ id: documento.id })
+    ? await doUsuario(d1, usuarioId)
+        .atualizar(documento, texto, onde)
+        .returning({ id: documento.id })
     : await global(d1).atualizar(documento, texto, onde).returning({ id: documento.id })
   return alteradas.length > 0
 }

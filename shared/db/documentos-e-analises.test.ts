@@ -222,16 +222,28 @@ describe('lotes', () => {
     expect((await loteMontando(d1, 'extracao')).id).toBe(lote.id)
     expect((await loteMontando(d1, 'riscos')).id).not.toBe(lote.id)
 
-    const a = await criarAnalise(d1, null, { imovelId: null, documentoIds: ['d'], versaoPrompt: 'v' })
-    const b = await criarAnalise(d1, null, { imovelId: null, documentoIds: ['d'], versaoPrompt: 'v' })
+    const a = await criarAnalise(d1, null, {
+      imovelId: null,
+      documentoIds: ['d'],
+      versaoPrompt: 'v',
+    })
+    const b = await criarAnalise(d1, null, {
+      imovelId: null,
+      documentoIds: ['d'],
+      versaoPrompt: 'v',
+    })
     expect(await adicionarAoLote(d1, lote.id, [a])).toBe(true)
     expect(await adicionarAoLote(d1, lote.id, [a, b])).toBe(true)
     const lido = await global(d1).primeiro(loteAnalise, eq(loteAnalise.id, lote.id))
     expect([...(lido?.itens ?? [])].sort()).toEqual([a, b].sort())
-    expect((await analisePorId(d1, null, a))).toMatchObject({ status: 'em_lote', loteId: lote.id })
+    expect(await analisePorId(d1, null, a)).toMatchObject({ status: 'em_lote', loteId: lote.id })
 
     await global(d1).atualizar(loteAnalise, { status: 'enviado' }, eq(loteAnalise.id, lote.id))
-    const c = await criarAnalise(d1, null, { imovelId: null, documentoIds: ['d'], versaoPrompt: 'v' })
+    const c = await criarAnalise(d1, null, {
+      imovelId: null,
+      documentoIds: ['d'],
+      versaoPrompt: 'v',
+    })
     expect(await adicionarAoLote(d1, lote.id, [c])).toBe(false)
     expect((await analisePorId(d1, null, c))?.status).toBe('pendente')
 
@@ -247,7 +259,11 @@ describe('lotes', () => {
 describe('revisão de campo', () => {
   async function analiseComRevisao(d1: D1Database) {
     const imovelId = await novoImovel(d1)
-    const id = await criarAnalise(d1, null, { imovelId, documentoIds: ['doc_1'], versaoPrompt: 'v' })
+    const id = await criarAnalise(d1, null, {
+      imovelId,
+      documentoIds: ['doc_1'],
+      versaoPrompt: 'v',
+    })
     await gravarResultadoDaAnalise(d1, null, analiseConcluida(id, imovelId, ['doc_1']))
     return { imovelId, analiseId: id }
   }
@@ -255,7 +271,11 @@ describe('revisão de campo', () => {
   it('abre uma revisão por campo, lista com o campo atual e corrige na análise', async () => {
     const d1 = bancoDeTeste()
     const { imovelId, analiseId } = await analiseComRevisao(d1)
-    const pedido = { campo: 'ocupacao' as const, motivo: 'divergencia_jev' as const, valorSugerido: 'ocupado' }
+    const pedido = {
+      campo: 'ocupacao' as const,
+      motivo: 'divergencia_jev' as const,
+      valorSugerido: 'ocupado',
+    }
     expect(await abrirRevisoes(d1, analiseId, [pedido])).toBe(1)
     expect(await abrirRevisoes(d1, analiseId, [pedido])).toBe(0)
 
@@ -265,7 +285,11 @@ describe('revisão de campo', () => {
     expect(aberta?.imovel?.id).toBe(imovelId)
 
     expect(
-      await corrigirCampo(d1, { revisaoId: aberta!.revisao.id, valor: 'xyz', revisadoPor: 'usr_x' }),
+      await corrigirCampo(d1, {
+        revisaoId: aberta!.revisao.id,
+        valor: 'xyz',
+        revisadoPor: 'usr_x',
+      }),
     ).toEqual({ ok: false, motivo: 'valor_invalido' })
     expect(
       await corrigirCampo(d1, {
@@ -275,11 +299,19 @@ describe('revisão de campo', () => {
       }),
     ).toEqual({ ok: true, analiseId, imovelId })
     expect(
-      await corrigirCampo(d1, { revisaoId: aberta!.revisao.id, valor: 'ocupado', revisadoPor: 'x' }),
+      await corrigirCampo(d1, {
+        revisaoId: aberta!.revisao.id,
+        valor: 'ocupado',
+        revisadoPor: 'x',
+      }),
     ).toEqual({ ok: false, motivo: 'ja_revisada' })
 
     const campo = (await analiseDoImovel(d1, imovelId)).concluida?.campos.ocupacao
-    expect(campo).toMatchObject({ valor: 'desocupado', status: 'corrigido', origem: 'especialista' })
+    expect(campo).toMatchObject({
+      valor: 'desocupado',
+      status: 'corrigido',
+      origem: 'especialista',
+    })
     expect(campo?.citacoes).toHaveLength(1)
     expect(await revisoesAbertas(d1)).toEqual([])
     // Fechada a anterior, o mesmo campo pode ganhar nova revisão (ex.: reprocessamento).
@@ -289,7 +321,11 @@ describe('revisão de campo', () => {
   it('não abre revisão para análise de upload', async () => {
     const d1 = bancoDeTeste()
     const usuario = await criarUsuarioDeTeste(d1)
-    const id = await criarAnalise(d1, usuario, { imovelId: null, documentoIds: ['d'], versaoPrompt: 'v' })
+    const id = await criarAnalise(d1, usuario, {
+      imovelId: null,
+      documentoIds: ['d'],
+      versaoPrompt: 'v',
+    })
     await expect(
       abrirRevisoes(d1, id, [{ campo: 'ocupacao', motivo: 'outro', valorSugerido: null }]),
     ).rejects.toThrow()
@@ -319,7 +355,11 @@ describe('custo de IA', () => {
       inicio: '2026-12-12T03:00:00.000Z',
       fim: '2026-12-13T03:00:00.000Z',
     })
-    const chamada = { provedor: 'anthropic' as const, modelo: 'claude-haiku-5-5', operacao: 'extracao' as const }
+    const chamada = {
+      provedor: 'anthropic' as const,
+      modelo: 'claude-haiku-5-5',
+      operacao: 'extracao' as const,
+    }
     await registrarCustoIa(d1, [
       { ...chamada, custoUsd: 1, em: '2026-12-12T02:59:59.000Z', imovelId },
       { ...chamada, custoUsd: 2, em: '2026-12-12T03:00:00.000Z', imovelId },
@@ -360,7 +400,8 @@ testarIsolamento('documentos e análises de upload', {
       }),
     'ler o documento de A pelo catálogo': (d1, _b, { documentoId }) =>
       global(d1).primeiro(documento, eq(documento.id, documentoId)),
-    'ver a análise de A pelo catálogo': (d1, _b, { analiseId }) => analisePorId(d1, null, analiseId),
+    'ver a análise de A pelo catálogo': (d1, _b, { analiseId }) =>
+      analisePorId(d1, null, analiseId),
     'reaproveitar o documento de A subindo o mesmo PDF': async (d1, b, { documentoId }) => {
       const { documento: doB } = await gravarDocumento(d1, b, {
         tipo: 'edital',

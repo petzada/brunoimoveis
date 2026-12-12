@@ -6,7 +6,8 @@ import { z } from 'zod'
 const SHA256 = /^[0-9a-f]{64}$/
 
 function conferirSha256(sha256: string): string {
-  if (!SHA256.test(sha256)) throw new Error('sha256 inválido (64 caracteres hexadecimais, minúsculos)')
+  if (!SHA256.test(sha256))
+    throw new Error('sha256 inválido (64 caracteres hexadecimais, minúsculos)')
   return sha256
 }
 
