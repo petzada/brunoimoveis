@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 4 — Pergunte, upload e comparação
-- **Passo:** 2 — implementação (preparo pronto: contratos chat/upload/favoritos/comparação, shared/db, migration 0009, simulador com stream; frentes B e I2 disparadas)
+- **Passo:** 3 — integração (B e I2 mescladas; integrador disparado)
 - **Branch da fatia:** fatia-4-pergunte-upload
 - **Branches de subagentes:** —
 - **PR:** —
