@@ -215,8 +215,20 @@ describe('ficha: mercado e processos (fatia 3)', () => {
       },
     ])
     await gravarAlugueisM2(d1, [
-      { municipio: 'SAO PAULO', uf: 'SP', dormitorios: 0, centavosM2: 3_900, referencia: '2026-11' },
-      { municipio: 'SAO PAULO', uf: 'SP', dormitorios: 2, centavosM2: 4_100, referencia: '2026-10' },
+      {
+        municipio: 'SAO PAULO',
+        uf: 'SP',
+        dormitorios: 0,
+        centavosM2: 3_900,
+        referencia: '2026-11',
+      },
+      {
+        municipio: 'SAO PAULO',
+        uf: 'SP',
+        dormitorios: 2,
+        centavosM2: 4_100,
+        referencia: '2026-10',
+      },
     ])
 
     const ficha = await carregarFicha(sessao, id, perfil)
@@ -281,11 +293,11 @@ describe('ficha: mercado e processos (fatia 3)', () => {
     const analiseId = await criarAnaliseDoImovel(d1, id)
     const registrados = await registrarProcessosCitados(d1, analiseId, [
       { numero: 'Ação de execução na 3ª Vara Cível', descricao: 'Execução' },
-      { numero: '1012876-02.2022.8.26.0005', descricao: 'Cobrança' },
-      { numero: '10012345620248260100', descricao: 'Cobrança de condomínio' },
+      { numero: '1012876-86.2022.8.26.0005', descricao: 'Cobrança' },
+      { numero: '10012345420248260100', descricao: 'Cobrança de condomínio' },
     ])
-    const encontrado = registrados.find((p) => p.numeroCnj === '1001234-56.2024.8.26.0100')!
-    const foraDoAr = registrados.find((p) => p.numeroCnj === '1012876-02.2022.8.26.0005')!
+    const encontrado = registrados.find((p) => p.numeroCnj === '1001234-54.2024.8.26.0100')!
+    const foraDoAr = registrados.find((p) => p.numeroCnj === '1012876-86.2022.8.26.0005')!
     await gravarConsultaDatajud(d1, encontrado.id, {
       situacao: 'encontrado',
       tribunal: 'tjsp',
@@ -301,8 +313,8 @@ describe('ficha: mercado e processos (fatia 3)', () => {
 
     const ficha = await carregarFicha(sessao, id, perfil)
     expect(ficha.processos.map((p) => [p.numeroCnj, p.estado])).toEqual([
-      ['1001234-56.2024.8.26.0100', 'encontrado'],
-      ['1012876-02.2022.8.26.0005', 'tribunal_indisponivel'],
+      ['1001234-54.2024.8.26.0100', 'encontrado'],
+      ['1012876-86.2022.8.26.0005', 'tribunal_indisponivel'],
       ['Ação de execução na 3ª Vara Cível', 'sem_numero'],
     ])
     expect(ficha.processos[0]).toMatchObject({

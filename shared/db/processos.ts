@@ -4,7 +4,8 @@
 //
 // Fluxo (frente D, D.3), na fila `enriquecer { imovelId }`:
 // 1. `registrarProcessosCitados(d1, analiseId, campos.processos_citados.valor)`: uma linha por número
-//    (idempotente; texto fora do padrão CNJ fica `numero_invalido` e não é consultado);
+//    (idempotente; texto fora do padrão CNJ ou com dígito verificador errado fica `numero_invalido`
+//    e não é consultado);
 // 2. `processosAConsultar(d1, analiseId, agora)`: pendentes, com o tribunal fora do ar na última vez
 //    ou com a consulta vencida (7 dias);
 // 3. para cada um, chamar o DataJud e gravar com `gravarConsultaDatajud`.
@@ -23,6 +24,7 @@ import {
   type ProcessoCitadoConsultado,
   type SituacaoProcesso,
 } from '../contratos/mercado'
+import { numeroCnjValido } from '../enriquecimento/cnj'
 import { abrirBanco } from './banco'
 import { global, type Linha } from './dono'
 import { analise, imovel, processoCitado } from './schema'
@@ -53,7 +55,9 @@ async function analiseDoCatalogo(d1: D1Database, analiseId: string): Promise<boo
 /**
  * Registra os processos citados por uma análise do catálogo. Idempotente pela chave única (analise,
  * número): repetir não duplica nem apaga o resultado de consultas já feitas. O número vira a forma
- * com máscara (`numeroCnjCanonico`); o que não for CNJ fica com o texto original e `numero_invalido`.
+ * com máscara (`numeroCnjCanonico`); o que não for CNJ fica com o texto original e `numero_invalido`;
+ * CNJ com dígito verificador errado (erro de digitação no edital) fica com a máscara e
+ * `numero_invalido` (pedido #75: a ficha diz "número inválido", não "não encontrado").
  * Lança se a análise não for do catálogo. Devolve todos os processos da análise.
  */
 export async function registrarProcessosCitados(
@@ -76,7 +80,7 @@ export async function registrarProcessosCitados(
       analiseId,
       numeroCnj,
       descricao: processo.descricao.trim() || null,
-      situacao: canonico ? 'pendente' : 'numero_invalido',
+      situacao: canonico && numeroCnjValido(canonico) ? 'pendente' : 'numero_invalido',
     })
   }
   const linhas = [...porNumero.values()]

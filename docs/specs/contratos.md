@@ -463,7 +463,7 @@ quanto em `preco_m2`/`aluguel_m2` (D):
   05:00 do módulo `coleta` enfileira `compatibilidade` dos `geo_fonte = 'geocodebr'` com `geo_em` nas últimas 48 h
   (`geocodificadosPeloLoteDesde`; pedido #71 a).
 - `shared/db/processos.ts` (frente D, D.3): `registrarProcessosCitados(d1, analiseId, ProcessoCitado[])` (só análise
-  do catálogo; idempotente), `processosAConsultar(d1, analiseId, agora)` (pendentes, tribunal fora do ar ou resposta
+  do catálogo; idempotente; fora do padrão CNJ ou com dígito verificador errado → `numero_invalido`, sem consulta), `processosAConsultar(d1, analiseId, agora)` (pendentes, tribunal fora do ar ou resposta
   com mais de `DIAS_PARA_REVALIDAR_PROCESSO`), `gravarConsultaDatajud(d1, processoId, ConsultaDatajud)` (fora do ar
   mantém classe, movimento e `consultado_em` da última resposta boa; `numero_invalido` não muda),
   `processosDaAnalise`, `processosDoImovel(d1, imovelId)` (ficha, I2) e `imoveisComProcessosParaRevalidar(d1, agora)`

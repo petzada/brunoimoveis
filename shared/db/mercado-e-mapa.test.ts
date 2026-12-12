@@ -281,19 +281,22 @@ describe('processos citados', () => {
     const imovelId = await criarImovel(d1)
     const analiseId = await criarAnaliseDoImovel(d1, imovelId)
     const citados = [
-      { numero: '1234567-89.2020.8.26.0100', descricao: 'Execução do condomínio' },
-      { numero: '12345678920208260100', descricao: 'repetido sem máscara' },
-      { numero: '7654321-00.2019.5.02.0001', descricao: 'Reclamação trabalhista' },
+      { numero: '1234567-52.2020.8.26.0100', descricao: 'Execução do condomínio' },
+      { numero: '12345675220208260100', descricao: 'repetido sem máscara' },
+      { numero: '7654321-65.2019.5.02.0001', descricao: 'Reclamação trabalhista' },
       { numero: 'processo 583/2009', descricao: 'fora do padrão' },
+      // Dígito verificador errado (erro de digitação no edital): inválido, com a máscara (pedido #75).
+      { numero: '98765430020218260100', descricao: 'dígito errado' },
     ]
     const registrados = await registrarProcessosCitados(d1, analiseId, citados)
     expect(registrados.map((p) => [p.numeroCnj, p.situacao])).toEqual([
-      ['1234567-89.2020.8.26.0100', 'pendente'],
-      ['7654321-00.2019.5.02.0001', 'pendente'],
+      ['1234567-52.2020.8.26.0100', 'pendente'],
+      ['7654321-65.2019.5.02.0001', 'pendente'],
+      ['9876543-00.2021.8.26.0100', 'numero_invalido'],
       ['processo 583/2009', 'numero_invalido'],
     ])
     // De novo: não duplica.
-    expect(await registrarProcessosCitados(d1, analiseId, citados)).toHaveLength(3)
+    expect(await registrarProcessosCitados(d1, analiseId, citados)).toHaveLength(4)
 
     const agora = new Date('2026-12-12T10:00:00.000Z')
     const aConsultar = await processosAConsultar(d1, analiseId, agora)
@@ -382,7 +385,7 @@ describe('processos citados', () => {
     for (const id of [ativo, encerrado, emDia]) {
       const analiseId = await criarAnaliseDoImovel(d1, id)
       const [processo] = await registrarProcessosCitados(d1, analiseId, [
-        { numero: '1234567-89.2020.8.26.0100', descricao: 'x' },
+        { numero: '1234567-52.2020.8.26.0100', descricao: 'x' },
       ])
       if (id === emDia) {
         await gravarConsultaDatajud(
@@ -407,7 +410,7 @@ describe('processos citados', () => {
     await doUsuario(d1, usuarioId).inserir(analise, { id: analiseId, versaoPrompt: 'teste' })
     await expect(
       registrarProcessosCitados(d1, analiseId, [
-        { numero: '1234567-89.2020.8.26.0100', descricao: 'x' },
+        { numero: '1234567-52.2020.8.26.0100', descricao: 'x' },
       ]),
     ).rejects.toThrow(/catálogo/)
     expect(await processosDaAnalise(d1, analiseId)).toEqual([])
