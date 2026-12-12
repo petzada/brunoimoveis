@@ -157,6 +157,10 @@ export const imovel = sqliteTable(
     linkOficial: text('link_oficial').notNull(),
     editalId: text('edital_id'),
     analiseId: text('analise_id'),
+    /** Quando a fila `documentos` pediu a última análise (0005; `marcarAnalisePedida`). */
+    analisePedidaEm: data('analise_pedida_em'),
+    /** Ids (ordenados) dos documentos daquele pedido: o mesmo conjunto não pede de novo. */
+    analisePedidaDocumentos: json<string[]>('analise_pedida_documentos'),
     vistoPrimeiroEm: criadoEm('visto_primeiro_em'),
     vistoUltimoEm: criadoEm('visto_ultimo_em'),
     hashConteudo: text('hash_conteudo'),
@@ -275,14 +279,19 @@ export const loteAnalise = sqliteTable(
   {
     id: text('id').primaryKey(),
     batchIdAnthropic: text('batch_id_anthropic'),
-    /** `montando` / `enviado` / `concluido` / `falhou` */
+    /** `montando` / `enviado` / `concluido` / `falhou` (`StatusLote`) */
     status: text('status').notNull().default('montando'),
+    /** `extracao` / `riscos` (`EtapaDoLote`, 0005) */
+    etapa: text('etapa').notNull().default('extracao'),
     itens: json<string[]>('itens')
       .notNull()
       .default(sql`'[]'`),
+    /** Sem default no SQL (o ALTER TABLE do SQLite não aceita); o Drizzle preenche. */
+    criadoEm: data('criado_em').$defaultFn(() => new Date().toISOString()),
     enviadoEm: data('enviado_em'),
     concluidoEm: data('concluido_em'),
     custoUsd: real('custo_usd'),
+    erro: text('erro'),
   },
   (t) => [index('lote_analise_status_idx').on(t.status)],
 )
@@ -309,6 +318,9 @@ export const analise = sqliteTable(
     status: text('status').notNull().default('pendente'),
     loteId: text('lote_id'),
     criadaEm: criadoEm('criada_em'),
+    /** Por que falhou (status `falhou`), para o painel. Sem dado pessoal. */
+    erro: text('erro'),
+    concluidaEm: data('concluida_em'),
   },
   (t) => [index('analise_imovel_idx').on(t.imovelId), index('analise_status_idx').on(t.status)],
 )
@@ -320,18 +332,54 @@ export const campoRevisao = sqliteTable(
     analiseId: text('analise_id')
       .notNull()
       .references(() => analise.id, { onDelete: 'cascade' }),
+    /** Chave do contrato (`ChaveCampo`). */
     campo: text('campo').notNull(),
+    /** `MotivoRevisao` */
     motivo: text('motivo').notNull(),
     valorSugerido: json<unknown>('valor_sugerido'),
     valorCorrigido: json<unknown>('valor_corrigido'),
     revisadoPor: text('revisado_por'),
     revisadoEm: data('revisado_em'),
+    /** Sem default no SQL (ALTER TABLE, 0005); o Drizzle preenche. */
+    criadoEm: data('criado_em').$defaultFn(() => new Date().toISOString()),
   },
   (t) => [
     index('campo_revisao_pendente_idx')
       .on(t.revisadoEm)
       .where(sql`revisado_em is null`),
+    index('campo_revisao_analise_idx').on(t.analiseId),
+    /** Uma revisão aberta por campo de cada análise (a fila `analise` repete mensagens). */
+    uniqueIndex('campo_revisao_aberta_uq')
+      .on(t.analiseId, t.campo)
+      .where(sql`revisado_em is null`),
   ],
+)
+
+/**
+ * Uma linha por chamada de IA (analise.md §8; 0005): custo do dia (alerta `custo_ia_alerta_usd_dia`)
+ * e por imóvel (painel). Global e sem dado pessoal: a análise de upload some com a conta e a linha
+ * fica com `analise_id` nulo.
+ */
+export const custoIa = sqliteTable(
+  'custo_ia',
+  {
+    id: text('id').primaryKey(),
+    em: criadoEm('em'),
+    /** `anthropic` / `openrouter` (`ProvedorDeIa`) */
+    provedor: text('provedor').notNull(),
+    modelo: text('modelo').notNull(),
+    /** `OperacaoDeIa`: `transcricao`, `extracao`, `reextracao`, `jev`, `riscos`, `chat` */
+    operacao: text('operacao').notNull(),
+    analiseId: text('analise_id').references(() => analise.id, { onDelete: 'set null' }),
+    imovelId: text('imovel_id').references(() => imovel.id, { onDelete: 'set null' }),
+    /** Veio da Batch API (50% de desconto). */
+    lote: booleano('lote').notNull().default(false),
+    tokensEntrada: integer('tokens_entrada').notNull().default(0),
+    tokensSaida: integer('tokens_saida').notNull().default(0),
+    tokensEmCache: integer('tokens_em_cache').notNull().default(0),
+    custoUsd: real('custo_usd').notNull(),
+  },
+  (t) => [index('custo_ia_em_idx').on(t.em), index('custo_ia_imovel_idx').on(t.imovelId)],
 )
 
 export const processoCitado = sqliteTable(
@@ -751,6 +799,7 @@ export const TABELAS_GLOBAIS = {
   imovelDocumento,
   loteAnalise,
   campoRevisao,
+  custoIa,
   processoCitado,
   precoM2,
   aluguelM2,
