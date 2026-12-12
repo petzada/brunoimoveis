@@ -1,0 +1,4 @@
+# robots.txt sintético no formato do da Caixa (fixture de teste)
+User-agent: *
+Allow: /
+Disallow: /login
