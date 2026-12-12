@@ -60,6 +60,8 @@ export default defineConfig(async () => {
                   MAPA_ESTILO_URL: 'https://mapa.teste/estilo.json',
                   AMBIENTE: 'local',
                   BETTER_AUTH_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres',
+                  // Chave sintética (32 bytes em base64), só para os testes (shared/db/perfis.ts).
+                  CHAVE_CIFRA_PERFIL: 'dGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtMzI=',
                   // Nenhum serviço real: o que precisar de rede usa um `fetch` simulado no teste.
                   MILLIONSEND_BASE_URL: 'https://millionsend.teste',
                   TELEGRAM_BASE_URL: 'https://telegram.teste',

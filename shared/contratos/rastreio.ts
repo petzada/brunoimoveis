@@ -5,6 +5,7 @@ export const EVENTOS_RASTREIO = [
   'lista_espera_inscrito',
   'convite_aceito',
   'cadastro_concluido',
+  'exclusao_cancelada', // pedido #17: login no prazo de exclusão cancela o pedido
   'perfil_criado',
   'perfil_editado',
   'feed_visto',

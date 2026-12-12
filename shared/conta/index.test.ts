@@ -3,7 +3,12 @@ import { novoId } from '../contratos/ids'
 import { doUsuario } from '../db/dono'
 import { sessao } from '../db/schema'
 import { bancoDeTeste, criarUsuarioDeTeste } from '../db/testes/isolamento'
-import { apagarConta, cancelarExclusao } from './index'
+import {
+  apagarConta,
+  cancelarExclusao,
+  cancelarExclusaoAoEntrar,
+  exclusaoCanceladaEm,
+} from './index'
 
 describe('apagarConta', () => {
   it('marca a exclusão para 24 h depois, derruba as sessões e não adia em pedido repetido', async () => {
@@ -32,5 +37,24 @@ describe('apagarConta', () => {
 
     await cancelarExclusao(d1, a)
     expect((await doUsuario(d1, a).eu())?.apagarEm).toBeNull()
+  })
+})
+
+describe('cancelarExclusaoAoEntrar (pedido #17)', () => {
+  it('desfaz a marcação, registra o evento e não mexe em quem não pediu exclusão', async () => {
+    const d1 = bancoDeTeste()
+    const a = await criarUsuarioDeTeste(d1, 'a')
+    const b = await criarUsuarioDeTeste(d1, 'b')
+    await apagarConta(d1, a, new Date('2026-12-14T10:00:00Z'))
+
+    expect(await exclusaoCanceladaEm(d1, a)).toBeNull()
+    expect(await cancelarExclusaoAoEntrar(d1, a)).toBe(true)
+    expect((await doUsuario(d1, a).eu())?.apagarEm).toBeNull()
+    expect(await exclusaoCanceladaEm(d1, a)).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+
+    // Segundo login: nada a cancelar, nenhum evento novo.
+    expect(await cancelarExclusaoAoEntrar(d1, a)).toBe(false)
+    expect(await cancelarExclusaoAoEntrar(d1, b)).toBe(false)
+    expect(await exclusaoCanceladaEm(d1, b)).toBeNull()
   })
 })

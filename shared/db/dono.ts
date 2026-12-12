@@ -17,12 +17,13 @@
 // `.limit()`, `.returning()`, `.onConflictDoNothing()`, usar `await` ou juntar várias em `lote()`
 // (atômico no D1). O filtro de dono já está aplicado.
 import type { D1Database } from '@cloudflare/workers-types'
-import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { SelectedFields, SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { abrirBanco, type Banco } from './banco'
 import {
   compatibilidade,
+  documento,
   perfilFinanceiro,
   TABELAS_DO_USUARIO,
   TABELAS_GLOBAIS,
@@ -60,10 +61,30 @@ export interface InsercaoEm<T extends QualquerTabela>
   onConflictDoNothing(): InsercaoEm<T>
   onConflictDoUpdate(conflito: {
     target: SQLiteColumn | SQLiteColumn[]
+    /** `where` do índice único parcial que o upsert cita (ex.: `ALVO_DOCUMENTO_DO_USUARIO`). */
+    targetWhere?: SQL
     set: Partial<T['$inferInsert']>
     setWhere?: SQL
   }): InsercaoEm<T>
   returning(): PromiseLike<Linha<T>[]> & BatchItem<'sqlite'>
+}
+
+/**
+ * Alvos do upsert de `documento` (único por dono, pedido #16). O SQLite só aceita `on conflict` num
+ * índice parcial se o alvo repetir o `where` dele; use estes em vez de montar à mão:
+ *
+ *   doUsuario(d1, id).inserir(documento, linha)
+ *     .onConflictDoUpdate({ ...ALVO_DOCUMENTO_DO_USUARIO, set: { … } })
+ *   global(d1).inserir(documento, linha)
+ *     .onConflictDoNothing()   // ou .onConflictDoUpdate({ ...ALVO_DOCUMENTO_DO_CATALOGO, set })
+ */
+export const ALVO_DOCUMENTO_DO_USUARIO = {
+  target: [documento.usuarioId, documento.sha256],
+  targetWhere: sql`usuario_id is not null`,
+}
+export const ALVO_DOCUMENTO_DO_CATALOGO = {
+  target: documento.sha256,
+  targetWhere: sql`usuario_id is null`,
 }
 
 const MISTAS = new Set<unknown>(Object.values(TABELAS_MISTAS))
@@ -80,6 +101,7 @@ function juntar(a: SQL, b?: SQL): SQL {
 
 interface ConflitoDoUpdate {
   target: SQLiteColumn | SQLiteColumn[]
+  targetWhere?: SQL
   set: Record<string, unknown>
   setWhere?: SQL
 }
@@ -87,7 +109,8 @@ interface ConflitoDoUpdate {
 /**
  * Prende o `onConflictDoUpdate` da inserção ao dono: o `DO UPDATE` só altera a linha que já existe
  * se ela passar em `filtro` (no SQLite, o `WHERE` do upsert enxerga a linha existente), e nunca troca
- * o `usuario_id`. Sem isso, um índice único que atravessa donos (ex.: `documento.sha256`) deixaria
+ * o `usuario_id`. Hoje nenhum índice único das tabelas com dono atravessa donos (o `documento.sha256`
+ * é único por dono desde o pedido #16), mas a trava fica: um índice novo que atravesse não pode deixar
  * um usuário sobrescrever a linha de outro, ou do catálogo, por upsert.
  */
 function upsertComDono<Q>(consulta: Q, filtro: SQL): Q {
@@ -189,15 +212,56 @@ export class EscopoDoUsuario {
 
   /** Compatibilidades dos perfis do usuário. */
   compatibilidades(onde?: SQL) {
+    return this.banco
+      .select()
+      .from(compatibilidade)
+      .where(this.dosMeusPerfis(onde))
+      .$dynamic() as unknown as ConsultaDeLinhas<typeof compatibilidade>
+  }
+
+  /** Filtro "compatibilidade de um perfil deste usuário" (+ `onde`). */
+  private dosMeusPerfis(onde?: SQL): SQL {
     const meusPerfis = this.banco
       .select({ id: perfilFinanceiro.id })
       .from(perfilFinanceiro)
       .where(eq(perfilFinanceiro.usuarioId, this.usuarioId))
-    return this.banco
-      .select()
+    return juntar(inArray(compatibilidade.perfilId, meusPerfis), onde)
+  }
+
+  /** Quantas compatibilidades dos perfis do usuário há em cada resultado (abas do feed). */
+  async contarCompatibilidades(
+    onde?: SQL,
+  ): Promise<Record<'cabe' | 'apertado' | 'nao_cabe', number>> {
+    const contagens = { cabe: 0, apertado: 0, nao_cabe: 0 }
+    const linhas = await this.banco
+      .select({ resultado: compatibilidade.resultado, total: count() })
       .from(compatibilidade)
-      .where(juntar(inArray(compatibilidade.perfilId, meusPerfis), onde))
-      .$dynamic() as unknown as ConsultaDeLinhas<typeof compatibilidade>
+      .where(this.dosMeusPerfis(onde))
+      .groupBy(compatibilidade.resultado)
+    for (const { resultado, total } of linhas) {
+      if (resultado in contagens) contagens[resultado as keyof typeof contagens] = total
+    }
+    return contagens
+  }
+
+  /**
+   * Uma página das compatibilidades do usuário, ordenada no SQL: `folga` = menor dinheiro necessário
+   * primeiro (`financeiro.dinheiroNecessarioCentavos`), depois a maior nota; `nota` = maior nota
+   * primeiro, depois o menor dinheiro necessário. O id do imóvel desempata (paginação estável).
+   */
+  paginaDeCompatibilidades(
+    onde: SQL | undefined,
+    pagina: { ordem: 'folga' | 'nota'; limite: number; deslocamento?: number },
+  ) {
+    const necessario = sql`json_extract(${compatibilidade.financeiro}, '$.dinheiroNecessarioCentavos')`
+    const ordem =
+      pagina.ordem === 'nota'
+        ? [desc(compatibilidade.nota), asc(necessario), asc(compatibilidade.imovelId)]
+        : [asc(necessario), desc(compatibilidade.nota), asc(compatibilidade.imovelId)]
+    return this.compatibilidades(onde)
+      .orderBy(...ordem)
+      .limit(pagina.limite)
+      .offset(pagina.deslocamento ?? 0)
   }
 
   lote(consultas: Lote) {
@@ -326,11 +390,26 @@ export class EscopoEntreUsuarios {
     return this.banco.insert(usuario).values(linha)
   }
 
-  /** Grava compatibilidades calculadas pelo motor (o dono vem do perfil). */
-  gravarCompatibilidades(linhas: (typeof compatibilidade.$inferInsert)[]) {
+  /**
+   * Grava compatibilidades calculadas pelo motor (o dono vem do perfil). Quando o resultado muda,
+   * guarda o anterior em `resultado_anterior` e o instante em `resultado_mudou_em`; no primeiro
+   * cálculo, `resultado_anterior` fica nulo e `resultado_mudou_em` = `calculada_em`.
+   *
+   * `soSeMudou`: só reescreve a linha existente se o resultado, a nota, os motivos ou o financeiro
+   * mudaram (notificacoes.md §1: evita escrita à toa). Comparar só resultado e nota deixaria o feed
+   * com custos velhos quando o preço muda e a nota não (pedido serial #31). Motivos e financeiro são
+   * JSON gerado pelas regras na mesma ordem de chaves, então a comparação do texto basta.
+   */
+  gravarCompatibilidades(linhas: CompatibilidadeCalculada[], opcoes: { soSeMudou?: boolean } = {}) {
+    const agora = new Date().toISOString()
+    const valores = linhas.map((linha) => {
+      const calculadaEm = linha.calculadaEm ?? agora
+      return { ...linha, calculadaEm, resultadoAnterior: null, resultadoMudouEm: calculadaEm }
+    })
+    const mudouResultado = sql.raw('compatibilidade.resultado is not excluded.resultado')
     return this.banco
       .insert(compatibilidade)
-      .values(linhas)
+      .values(valores)
       .onConflictDoUpdate({
         target: [compatibilidade.perfilId, compatibilidade.imovelId],
         set: {
@@ -339,7 +418,12 @@ export class EscopoEntreUsuarios {
           motivos: compatibilidadeExcluida('motivos'),
           financeiro: compatibilidadeExcluida('financeiro'),
           calculadaEm: compatibilidadeExcluida('calculada_em'),
+          resultadoAnterior: sql`case when ${mudouResultado} then compatibilidade.resultado else compatibilidade.resultado_anterior end`,
+          resultadoMudouEm: sql`case when ${mudouResultado} then excluded.calculada_em else compatibilidade.resultado_mudou_em end`,
         } as never,
+        setWhere: opcoes.soSeMudou
+          ? sql`${mudouResultado} or compatibilidade.nota is not excluded.nota or compatibilidade.motivos is not excluded.motivos or compatibilidade.financeiro is not excluded.financeiro`
+          : undefined,
       })
   }
 
@@ -366,6 +450,12 @@ export class EscopoEntreUsuarios {
     return this.banco.batch(consultas)
   }
 }
+
+/** Compatibilidade calculada pelas regras, pronta para gravar (a transição é da camada de dados). */
+export type CompatibilidadeCalculada = Omit<
+  typeof compatibilidade.$inferInsert,
+  'resultadoAnterior' | 'resultadoMudouEm'
+>
 
 /** Valor que a inserção tentou gravar (`excluded.coluna`), para o upsert. */
 function compatibilidadeExcluida(coluna: string): SQL {

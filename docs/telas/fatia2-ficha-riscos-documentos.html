@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatia 2 · Ficha: riscos e documentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css"><link rel="stylesheet" href="quadro.css">
+<style>
+  .resumo-riscos { display: flex; gap: 8px; flex-wrap: wrap; }
+  .risco .trecho { margin-top: 10px; }
+  .risco .selos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .visor { background: var(--color-fill-1); padding: 16px; border-radius: var(--radius-lg); }
+  .visor-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-top: 12px; }
+  .lista-estados { columns: 2; column-gap: 40px; font-size: 14px; line-height: 22px; color: var(--color-text-muted); max-width: 980px; margin: -8px 0 32px; padding-left: 18px; }
+  .lista-estados b { color: var(--color-text); font-weight: 600; }
+  .dficha { display: grid; grid-template-columns: 1fr 460px; gap: 32px; padding: 8px 32px 40px; align-items: start; }
+  .titulo-ficha { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .titulo-ficha h2 { font-size: 22px; line-height: 28px; }
+</style>
+</head>
+<body>
+<script src="icones.js"></script><script src="quadro.js"></script>
+<main class="quadro">
+  <h1>Fatia 2 · Ficha: Riscos e Documentos</h1>
+  <p class="intro">Detalha o que a fatia 1 só esboçou: a citação aberta dentro do risco, o campo <b>não verificado</b> (selo + explicação + o que conferir), o <b>não informado</b>, o campo corrigido pelo especialista e a aba Documentos com as páginas do edital e da matrícula. Tudo sobre a mesma casa de exemplo (Jaçanã), com dados sintéticos. Nomes e CPFs aparecem sempre ocultos (PRD 4.4).</p>
+
+  <ul class="lista-estados">
+    <li><b>1 · Riscos com risco alto</b> e a citação aberta no próprio item</li>
+    <li><b>2 · Nenhum risco alto</b>: o topo diz isso com ícone e texto</li>
+    <li><b>3 · Não verificado e não informado</b> no meio dos riscos</li>
+    <li><b>4 · Folha "não verificado"</b>: o que significa e o que conferir</li>
+    <li><b>5 · Corrigido pelo especialista</b> (selo e data)</li>
+    <li><b>6 · Termo do glossário</b> tocado (explicação curta)</li>
+    <li><b>7 · Riscos sem edital</b>: regras da modalidade + subir o edital</li>
+    <li><b>8 · Documentos</b>: lista com páginas, escaneadas e link oficial</li>
+    <li><b>9 · Página do documento</b> com o trecho marcado e dados ocultos</li>
+    <li><b>10 · Página escaneada</b> (texto transcrito) e <b>carregando</b></li>
+    <li><b>11 · Documento que não baixou</b> (erro com saída)</li>
+    <li><b>Desktop</b>: riscos à esquerda, página do documento à direita</li>
+  </ul>
+
+  <!-- ===================== RISCOS ===================== -->
+  <section class="grupo"><h2>Ficha · aba Riscos</h2><p>Os riscos vêm em ordem de gravidade. Cada um tem cor, ícone e palavra (nunca só a cor). Tocar no selo da página abre o trecho ali mesmo; "Abrir página" leva à aba Documentos já na página certa.</p>
+    <div class="fila">
+
+      <div class="est"><p class="rot">1 · Riscos <span>· risco alto + citação aberta</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="resumo-riscos"><span class="selo selo-sm s-alto"><span data-i="triangulo"></span>1 alto</span><span class="selo selo-sm s-medio"><span data-i="alerta"></span>2 médios</span><span class="selo selo-sm s-baixo"><span data-i="info"></span>1 baixo</span></div>
+          <div>
+            <div class="risco alto"><span class="marca-risco"><span data-i="triangulo"></span></span><h4>Imóvel ocupado</h4><p>Quem mora lá precisa sair, e a desocupação é por sua conta. Costuma levar de 4 a 12 meses e entra no custo como R$ 15 mil.</p>
+              <div class="cits"><button class="selo selo-sm s-cit is-aberto"><span data-i="doc"></span>Edital p. 7</button><a class="caption" href="#">O que é <span class="termo">imissão na posse</span></a></div>
+              <div class="trecho">"…o imóvel encontra-se <mark>ocupado</mark>, cabendo ao adquirente as providências e despesas relativas à <mark>desocupação</mark>…"<div class="trecho-fonte"><span>Edital nº 0061/2026 · p. 7</span><a href="#">Abrir página 7</a></div></div></div>
+            <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>Dívida de condomínio fica com você</h4><p>O edital diz que o comprador paga os atrasados. O valor informado é R$ 4.200.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 5</button></div></div>
+            <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>Sem visita antes do leilão</h4><p>Não dá para ver o estado por dentro. A reforma média já está no custo.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 6</button></div></div>
+          </div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">2 · Riscos <span>· nenhum risco alto</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 1 quarto"></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="aviso a-ok"><span data-i="escudo"></span><div><strong>Nenhum risco alto encontrado</strong>Lemos o edital e a matrícula. Ficaram 2 pontos de atenção.</div></div>
+          <div>
+            <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>O antigo dono pode recomprar</h4><p>Até o 2º leilão, o devedor tem preferência se pagar a dívida. Se isso acontecer, seu lance é devolvido.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 3</button><a class="caption" href="#">O que é <span class="termo">direito de preferência</span></a></div></div>
+            <div class="risco baixo"><span class="marca-risco"><span data-i="info"></span></span><h4>Venda sem garantia de metragem</h4><p>A área pode ser um pouco diferente da anunciada. Comum em leilão.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 2</button></div></div>
+          </div>
+          <x-aviso-legal></x-aviso-legal>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">3 · Riscos <span>· não verificado e não informado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 2 quartos"></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="risco alto"><span class="marca-risco"><span data-i="triangulo"></span></span><h4>Penhora na matrícula</h4><p>A matrícula mostra uma penhora de um processo trabalhista. Pode travar o registro no seu nome até ser cancelada.</p>
+            <div class="selos"><button class="selo selo-sm s-medio"><span data-i="alerta"></span>Não verificado</button><button class="selo selo-sm s-cit"><span data-i="doc"></span>Matrícula p. 4</button></div>
+            <p class="caption" style="margin-top:6px;color:var(--color-warn-text)">A leitura e a conferência discordaram. Contamos como risco até um especialista revisar.</p></div>
+          <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>Ocupação não informada</h4><p>O edital não diz se tem alguém morando. Contamos a desocupação no custo, por precaução.</p>
+            <div class="selos"><span class="selo selo-sm s-neutro">O edital não fala</span><a class="caption" href="#" style="align-self:center">Perguntar sobre isso</a></div></div>
+          <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>Processo citado no edital</h4><p>Ação de cobrança, último andamento em 14/10/2026. Veja os detalhes em Processos.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 9</button></div></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">4 · Folha <span>· o que é "não verificado"</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 2 quartos"></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px;opacity:.5"><div class="risco alto"><span class="marca-risco"><span data-i="triangulo"></span></span><h4>Penhora na matrícula</h4><p>A matrícula mostra uma penhora de um processo trabalhista.</p></div></div>
+        <div class="sobre"><div class="folha">
+          <span class="selo s-medio"><span data-i="alerta"></span>Não verificado</span>
+          <h3 style="font-size:20px;line-height:26px;margin-top:12px">Ainda não temos certeza desta informação</h3>
+          <p class="small muted" style="margin-top:8px">Duas leituras automáticas do documento chegaram a respostas diferentes. Um especialista da equipe vai conferir, normalmente em até 1 dia útil, e a ficha se atualiza sozinha.</p>
+          <div class="trecho" style="margin-top:16px">"…averbada a <mark>penhora</mark> extraída dos autos do processo nº [número oculto], em favor de [nome oculto]…"<div class="trecho-fonte"><span>Matrícula · p. 4 · escaneada</span><a href="#">Abrir página 4</a></div></div>
+          <p class="small" style="margin-top:16px"><b>O que conferir:</b> se a penhora foi cancelada em uma averbação mais recente da matrícula.</p>
+          <div style="display:grid;gap:8px;margin-top:20px"><button class="btn btn-primary btn-block">Entendi</button><button class="btn btn-ghost btn-block">Perguntar sobre a penhora</button></div>
+        </div></div></div></div></div>
+
+      <div class="est"><p class="rot">5 · Corrigido <span>· 6 · termo tocado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 2 quartos"></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>Penhora já cancelada</h4><p>A penhora da página 4 foi cancelada na averbação seguinte. Fica como atenção: confira a matrícula atualizada antes do lance.</p>
+            <div class="selos"><span class="selo selo-sm s-cabe"><span data-i="check"></span>Conferido por especialista · 13/12</span><button class="selo selo-sm s-cit"><span data-i="doc"></span>Matrícula p. 5</button></div></div>
+          <div class="risco alto" style="position:relative"><span class="marca-risco"><span data-i="triangulo"></span></span><h4>Imóvel ocupado</h4><p>A desocupação é por sua conta. Pode levar de 4 a 12 meses.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 7</button><a class="caption" href="#" style="text-decoration:underline">O que é imissão na posse</a></div>
+            <div class="dica" style="margin-top:12px"><b>Imissão na posse</b><br>Pedido à Justiça para o comprador entrar no imóvel quando o ocupante não sai por conta própria. Precisa de advogado. <a href="#">Ver no glossário</a></div></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">7 · Riscos <span>· sem edital</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 3 quartos"></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="aviso a-atencao"><span data-i="alerta"></span><div><strong>Sem o edital, não lemos os riscos deste imóvel</strong>O leiloeiro ainda não publicou. Abaixo, as regras gerais da modalidade.</div></div>
+          <div class="card" style="padding:16px"><p class="caption muted" style="font-weight:600">Regras gerais · Licitação aberta (Caixa)</p>
+            <p class="small" style="margin-top:6px">Disputa aberta conduzida por leiloeiro credenciado, com comissão de 5%. Débitos e desocupação seguem o edital do leiloeiro.</p>
+            <div class="selos" style="margin-top:10px"><span class="selo selo-sm s-neutro">Regra da modalidade · revisada em 10/12</span></div></div>
+          <div class="soltar" style="padding:24px 16px"><span data-i="upload"></span><strong>Tem o edital em PDF?</strong><p class="small muted">A gente lê e mostra os riscos aqui, com a página de cada um.</p><button class="btn btn-primary btn-block">Subir o edital</button><a class="small" href="#">Avisar quando sair</a></div>
+        </div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== DOCUMENTOS ===================== -->
+  <section class="grupo"><h2>Ficha · aba Documentos</h2><p>Os documentos que a análise leu, com páginas e quantas eram imagem. "Abrir" mostra a página dentro do app (com nomes e CPFs ocultos); "Site oficial" abre o PDF original na fonte. Nunca mostramos logotipo de leiloeiro.</p>
+    <div class="fila">
+
+      <div class="est"><p class="rot">8 · Documentos <span>· lista</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Documentos"></x-secoes>
+        <div class="pad" style="padding-top:8px">
+          <div>
+            <div class="doc-linha"><span class="capa"><span data-i="doc"></span></span><div><strong>Edital nº 0061/2026</strong><span>31 páginas · lido em 11/12/2026 · 14 citações</span></div><button class="btn btn-secondary btn-sm">Abrir</button></div>
+            <div class="doc-linha"><span class="capa"><span data-i="doc"></span></span><div><strong>Matrícula nº 112.448</strong><span>6 páginas, 4 eram imagem · lida em 11/12/2026</span></div><button class="btn btn-secondary btn-sm">Abrir</button></div>
+            <div class="doc-linha"><span class="capa"><span data-i="livro"></span></span><div><strong>Regras da modalidade</strong><span>Venda direta Caixa · texto da equipe</span></div><button class="btn btn-secondary btn-sm">Abrir</button></div>
+          </div>
+          <div class="aviso a-neutro"><span data-i="cadeado"></span><div>Nomes e CPFs que aparecem nos documentos ficam ocultos aqui. O original está no site oficial.</div></div>
+          <a class="btn btn-secondary btn-block" href="#"><span data-i="externo"></span>Ver no site oficial</a>
+          <p class="caption muted centro">Documentos coletados em 11/12/2026 às 05h12. Se o leiloeiro trocar o edital, a análise é refeita e avisamos.</p>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">9 · Página <span>· trecho marcado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Edital · página 7 de 31" icone="x" acao="externo"></x-topo>
+        <div class="pad" style="padding-top:4px">
+          <div class="visor"><div class="pagina-doc">
+            <b style="color:var(--color-text);font-size:12px">7. DA SITUAÇÃO DO IMÓVEL</b>
+            <i class="lin" style="width:96%"></i><i class="lin" style="width:88%"></i><i class="lin" style="width:92%"></i>
+            7.1 Conforme vistoria, o imóvel encontra-se <mark>ocupado, cabendo ao adquirente as providências e despesas relativas à desocupação, inclusive eventual ação judicial.</mark>
+            <i class="lin" style="width:90%"></i><i class="lin" style="width:70%"></i>
+            7.2 Ocupante: <span class="pii">Fulano de Tal</span> [nome oculto].
+            <i class="lin" style="width:94%"></i><i class="lin" style="width:86%"></i><i class="lin" style="width:60%"></i><i class="lin" style="width:92%"></i><i class="lin" style="width:80%"></i>
+          </div>
+          <div class="visor-nav"><button class="btn btn-secondary btn-sm"><span data-i="esquerda"></span>p. 6</button><span class="caption muted">Citado em: Imóvel ocupado</span><button class="btn btn-secondary btn-sm">p. 8<span data-i="direita"></span></button></div></div>
+          <div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="small">Esta página é citada em <b>2 itens</b></span><a class="small" href="#">Ver</a></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">10 · Página escaneada <span>· e carregando</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Matrícula · página 4 de 6" icone="x" acao="externo"></x-topo>
+        <div class="pad" style="padding-top:4px">
+          <div class="aviso a-neutro"><span data-i="info"></span><div><strong>Esta página era uma imagem</strong>O texto abaixo foi transcrito automaticamente e pode ter pequenas diferenças do original.</div></div>
+          <div class="visor"><div class="pagina-doc" style="font-family:ui-monospace,monospace;font-size:10.5px">
+            AV.7/112.448 — PENHORA. Prenotação nº 401.233.
+            <i class="lin" style="width:90%"></i>
+            <mark>Fica averbada a penhora extraída dos autos do processo nº [número oculto], em favor de [nome oculto].</mark>
+            <i class="lin" style="width:84%"></i><i class="lin" style="width:76%"></i><i class="lin" style="width:88%"></i></div></div>
+          <p class="caption muted" style="font-weight:600">Próxima página</p>
+          <div class="visor" style="padding:12px"><div class="pagina-doc"><div class="esq" style="height:10px;width:50%"></div><div class="esq" style="height:8px;width:92%;margin-top:12px"></div><div class="esq" style="height:8px;width:84%;margin-top:8px"></div><div class="esq" style="height:8px;width:88%;margin-top:8px"></div><p class="caption centro" style="margin-top:12px">Carregando a página 5…</p></div></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">11 · Documento <span>· não baixou</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 2 quartos"></x-topo><x-secoes sel="Documentos"></x-secoes>
+        <div class="pad" style="padding-top:8px">
+          <div>
+            <div class="doc-linha"><span class="capa"><span data-i="doc"></span></span><div><strong>Edital nº 0074/2026</strong><span>24 páginas · lido em 09/12/2026</span></div><button class="btn btn-secondary btn-sm">Abrir</button></div>
+            <div class="doc-linha"><span class="capa" style="background:var(--color-danger-bg);color:var(--color-danger)"><span data-i="alerta"></span></span><div><strong>Matrícula</strong><span style="color:var(--color-danger-text)">Não conseguimos baixar do site da Caixa</span></div><span></span></div>
+          </div>
+          <div class="aviso a-atencao"><span data-i="alerta"></span><div><strong>A análise usou só o edital</strong>Ônus e penhoras da matrícula ficaram de fora. Tentamos de novo na coleta de amanhã, às 5h.</div></div>
+          <a class="btn btn-secondary btn-block" href="#"><span data-i="externo"></span>Abrir a matrícula no site oficial</a>
+        </div></div></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · riscos com a página do documento ao lado</p>
+      <div class="desk"><x-desktopo url="leiloes.app/imovel/jacana-casa-2q#riscos" sel="0"></x-desktopo>
+        <div class="dficha"><div style="display:grid;gap:20px">
+          <a class="small" href="#" style="display:inline-flex;gap:6px;align-items:center"><span data-i="esquerda"></span>Voltar para os 23 que cabem</a>
+          <div class="titulo-ficha"><div><h2 style="font-size:30px;line-height:36px">Casa, 2 quartos</h2><p class="imovel-local"><span data-i="pin"></span>Jaçanã, São Paulo · SP</p></div><span class="selo s-cabe"><span data-i="check"></span>Cabe</span></div>
+          <div class="secoes"><button class="secao">Resumo</button><button class="secao">Custos</button><button class="secao is-sel">Riscos</button><button class="secao">Documentos</button><button class="secao">Pergunte</button></div>
+          <div class="resumo-riscos"><span class="selo selo-sm s-alto"><span data-i="triangulo"></span>1 alto</span><span class="selo selo-sm s-medio"><span data-i="alerta"></span>2 médios</span><span class="selo selo-sm s-baixo"><span data-i="info"></span>1 baixo</span></div>
+          <div>
+            <div class="risco alto" style="background:var(--color-tint-hover);border-radius:12px;padding:12px"><span class="marca-risco"><span data-i="triangulo"></span></span><h4>Imóvel ocupado</h4><p>Quem mora lá precisa sair, e a desocupação é por sua conta. Costuma levar de 4 a 12 meses e entra no custo como R$ 15 mil.</p><div class="cits"><button class="selo selo-sm s-cit is-aberto"><span data-i="doc"></span>Edital p. 7</button><a class="caption" href="#">O que é imissão na posse</a></div></div>
+            <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>Dívida de condomínio fica com você</h4><p>O edital diz que o comprador paga os atrasados. O valor informado é R$ 4.200.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 5</button></div></div>
+            <div class="risco medio"><span class="marca-risco"><span data-i="alerta"></span></span><h4>Sem visita antes do leilão</h4><p>Não dá para ver o estado por dentro. A reforma média já está no custo.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 6</button></div></div>
+            <div class="risco baixo"><span class="marca-risco"><span data-i="info"></span></span><h4>Venda sem garantia de metragem</h4><p>A área pode ser diferente da anunciada. Comum em leilão.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 2</button></div></div>
+          </div>
+          <x-aviso-legal></x-aviso-legal>
+        </div>
+        <aside class="card" style="padding:20px;display:grid;gap:12px;position:sticky;top:0">
+          <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:600">Edital nº 0061/2026 · p. 7 de 31</b><span style="display:flex;gap:6px"><button class="redondo cinza"><span data-i="externo"></span></button><button class="redondo cinza"><span data-i="x"></span></button></span></div>
+          <div class="visor"><div class="pagina-doc">
+            <b style="color:var(--color-text);font-size:12px">7. DA SITUAÇÃO DO IMÓVEL</b>
+            <i class="lin" style="width:96%"></i><i class="lin" style="width:88%"></i><i class="lin" style="width:92%"></i>
+            7.1 Conforme vistoria, o imóvel encontra-se <mark>ocupado, cabendo ao adquirente as providências e despesas relativas à desocupação, inclusive eventual ação judicial.</mark>
+            <i class="lin" style="width:90%"></i><i class="lin" style="width:70%"></i>
+            7.2 Ocupante: <span class="pii">Fulano de Tal</span> [nome oculto].
+            <i class="lin" style="width:94%"></i><i class="lin" style="width:86%"></i><i class="lin" style="width:60%"></i><i class="lin" style="width:92%"></i><i class="lin" style="width:80%"></i><i class="lin" style="width:88%"></i><i class="lin" style="width:74%"></i>
+          </div><div class="visor-nav"><button class="btn btn-secondary btn-sm"><span data-i="esquerda"></span>p. 6</button><button class="btn btn-secondary btn-sm">p. 8<span data-i="direita"></span></button></div></div>
+          <p class="caption muted">Nomes e CPFs ficam ocultos. O original está no site oficial.</p>
+        </aside></div>
+      </div></div>
+  </section>
+</main>
+</body>
+</html>

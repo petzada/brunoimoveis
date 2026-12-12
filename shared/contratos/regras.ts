@@ -260,6 +260,14 @@ export interface ResultadoFinanceiro {
   economiaCentavos?: number // morar
   medianaArrematacaoComparadaCentavos?: number // mediana de arrematação × área (D43)
   lanceMaximoCentavos?: number
+  /** Por que não há lance máximo (quando `lanceMaximoCentavos` falta). Pedido serial #26. */
+  lanceMaximoMotivo?: string
+  /** Valor financiado (SAC), quando o perfil financia e o imóvel aceita. Pedido serial #26. */
+  financiadoCentavos?: number
+  /** FGTS usado na compra. Pedido serial #26. */
+  fgtsUsadoCentavos?: number
+  /** 1ª parcela do financiamento (SAC). Pedido serial #26. */
+  primeiraParcelaCentavos?: number
   avisos: string[]
 }
 
@@ -279,6 +287,10 @@ export const resultadoFinanceiroSchema = z.object({
   economiaCentavos: z.number().int().optional(),
   medianaArrematacaoComparadaCentavos: z.number().int().optional(),
   lanceMaximoCentavos: z.number().int().optional(),
+  lanceMaximoMotivo: z.string().optional(),
+  financiadoCentavos: z.number().int().optional(),
+  fgtsUsadoCentavos: z.number().int().optional(),
+  primeiraParcelaCentavos: z.number().int().optional(),
   avisos: z.array(z.string()),
 }) satisfies z.ZodType<ResultadoFinanceiro>
 

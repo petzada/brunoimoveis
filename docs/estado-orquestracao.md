@@ -3,10 +3,13 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 1 — Feed sem IA
-- **Passo:** não iniciado (aguardando o fundador responder os pedidos #16–#18 e confirmar os aplicados #1–#15)
-- **Branch da fatia:** —
+- **Passo:** 4 — PR e revisão (frentes A, C, H, I1, I2 e E mescladas; integrador aplicou os seriais; 486 testes, e2e 13/13)
+- **Branch da fatia:** fatia-1-feed-sem-ia
 - **Branches de subagentes:** —
 - **PR:** —
+
+## Autorização do fundador (2026-12-12, noite)
+O fundador autorizou rodar sem ele, **inclusive deploy em produção**: as pausas ⏸️ viram registro (perguntas acumuladas abaixo) e o orquestrador segue até a fatia 6. Limites mantidos: sem contratar plano/serviço pago, sem inventar chaves; recurso sem chave fica desligado por flag. Telas sem mockup aprovado continuam sem código (D31); a frente E desenhou os mockups restantes para aprovação.
 
 ## Histórico
 | Fatia | PR | Merge | Observações |
@@ -16,8 +19,10 @@
 ## Design (D31)
 - Mockups aprovados: fatia 1 — landing, entrar, onboarding, feed (abre no mapa) e ficha, em `docs/telas/fatia1-*.html`,
   com a base em `docs/telas/tokens.css`, `componentes.css` e os guias. Fotos livres em `docs/telas/fotos/`.
-- Ainda sem mockup (não codificar a tela antes de aprovar): Pergunte, upload e ficha de upload, favoritos, comparar,
+- Mockups desenhados em 2026-12-12 (fatia2-*, fatia3-mapa, fatia4-*, fatia5-*), **aguardando aprovação**. Até aprovar, não codificar: Pergunte, upload e ficha de upload, favoritos, comparar,
   perfis, conta, glossário e painel interno. Pedir ao fundador quando a fatia chegar nelas.
 
 ## Pendências para o fundador
 - Rodada final de design: ícones do app e ilustrações de estado vazio/resultado em 3D, tipo sticker (DESIGN.md › Perguntas em aberto).
+- Fatia 1 (pausa virou registro): testar o feed localmente; decidir #25, #27, #28 (12 dúvidas do Bruno), #34, #35, #37, #40, #41, #45 (premissas: perfil de R$ 50 mil dá 0 Cabe em 751 apartamentos), #46.
+- Design: aprovar os mockups das fatias 2–5 e responder as 8 perguntas em DESIGN.md › Perguntas em aberto.

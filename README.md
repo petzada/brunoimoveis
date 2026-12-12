@@ -11,3 +11,13 @@ de cada pessoa, com cada informação ligada ao trecho do documento de onde saiu
 - Premissas do cálculo (validação do Bruno): [docs/premissas.md](docs/premissas.md)
 
 Status: documentação fechada; implementação começa pela tarefa serial T0 (fundação).
+
+## Rodar localmente
+
+```sh
+pnpm install --frozen-lockfile
+pnpm db:migrate:local          # D1 local em .wrangler/state
+pnpm dev:motor                 # motor local (outro terminal, porta 8787)
+pnpm coleta:local              # UMA coleta real da Caixa no D1 local (PORTA_MOTOR se a 8787 estiver ocupada)
+pnpm dev                       # web local, lendo o mesmo D1
+```

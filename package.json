@@ -20,6 +20,7 @@
     "e2e": "playwright test",
     "evals": "evalite run",
     "db:migrate:local": "wrangler d1 migrations apply leiloes --local --persist-to .wrangler/state",
+    "coleta:local": "node scripts/coleta-local.mjs",
     "db:sql": "drizzle-kit export --config drizzle.config.ts"
   },
   "packageManager": "pnpm@12.16.0",

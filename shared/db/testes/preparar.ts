@@ -13,3 +13,19 @@ if (sobras.length > 0) {
   )
 }
 await applyD1Migrations(env.DB, env.MIGRATIONS_DE_TESTE)
+
+// Trava de rede (AGENTS.md regra 8): nenhum teste chama serviço externo real. O `fetch` global só
+// alcança hosts de teste; quem precisa de rede usa um `fetch` simulado (`vi.stubGlobal`, ou o `fetch`
+// injetado nas dependências). Um teste que escape para a internet falha aqui, com o host no erro.
+const HOSTS_DE_TESTE =
+  /(^|\.)(teste|test|invalid|localhost|example)$|(^|\.)example\.(com|org|net)$|^127\.0\.0\.1$|^\[::1\]$/
+const fetchOriginal = globalThis.fetch
+globalThis.fetch = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
+  const url = new URL(entrada instanceof Request ? entrada.url : String(entrada))
+  if (!HOSTS_DE_TESTE.test(url.hostname)) {
+    throw new Error(
+      `Teste tentou sair para a rede (${url.hostname}): use um fetch simulado (AGENTS.md regra 8).`,
+    )
+  }
+  return fetchOriginal(entrada, init)
+}) as typeof fetch
