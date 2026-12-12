@@ -105,6 +105,8 @@ export function planejarSincronizacao(entrada: {
   existentes: ImovelExistente[]
   coletados: ItemColetado[]
   volumeAnterior: number | null
+  /** Chaves vistas na fonte que não normalizaram: o imóvel segue lá, então não se encerra. */
+  preservar?: ReadonlySet<string>
 }): PlanoDeSincronizacao {
   const porChave = new Map<string, ItemColetado>()
   for (const item of entrada.coletados) porChave.set(item.dados.chaveFonte, item)
@@ -153,7 +155,13 @@ export function planejarSincronizacao(entrada: {
   }
 
   for (const existente of entrada.existentes) {
-    if (existente.status === 'encerrado' || porChave.has(existente.chaveFonte)) continue
+    if (
+      existente.status === 'encerrado' ||
+      porChave.has(existente.chaveFonte) ||
+      entrada.preservar?.has(existente.chaveFonte)
+    ) {
+      continue
+    }
     plano.encerrar.push({
       existente,
       eventos: [

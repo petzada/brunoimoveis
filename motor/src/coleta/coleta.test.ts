@@ -13,10 +13,10 @@ import {
 } from '../../../shared/coleta/testes/rede-simulada'
 import { buscarPorTexto, tirarDaBusca } from '../../../shared/db/busca'
 import { imovelDaLinha } from '../../../shared/db/conversores'
-import { global } from '../../../shared/db/dono'
+import { EscopoGlobal, global } from '../../../shared/db/dono'
 import { fonte, imovel, imovelEvento } from '../../../shared/db/schema'
-import { gravarFlag } from '../../../shared/flags'
-import { executarColeta, ufsAtivas, type AmbienteDaColeta } from './coleta'
+import { flagLigada, gravarFlag, listarFlags } from '../../../shared/flags'
+import { executarColeta, POR_BLOQUEIO, ufsAtivas, type AmbienteDaColeta } from './coleta'
 import { modulo } from './index'
 
 const ROBOTS = 'https://venda-imoveis.caixa.gov.br/robots.txt'
@@ -260,6 +260,105 @@ describe('coleta da Caixa', () => {
     const { rodar, rede } = preparar(csvSintetico)
     expect(await rodar(DIA_1)).toEqual({ situacao: 'desligada' })
     expect(rede.pedidas).toEqual([])
+  })
+})
+
+describe('correções da revisão do PR #2', () => {
+  it('bloqueio desliga a flag do coletor: a rotina do dia seguinte não bate de novo na fonte', async () => {
+    await preparar(csvSintetico).rodar(DIA_1)
+    await preparar(() => new Response(null, { status: 403 })).rodar(DIA_2)
+    expect(alertas).toEqual(['coletor_bloqueado'])
+    const [flag] = await listarFlags(env.DB).then((todas) =>
+      todas.filter((f) => f.chave === 'coletor_caixa'),
+    )
+    expect(flag).toMatchObject({ ligada: false, atualizadoPor: POR_BLOQUEIO })
+
+    const enviadas: unknown[] = []
+    const ambiente = {
+      ...env,
+      FILA_COLETA: { send: async (corpo: unknown) => void enviadas.push(corpo) },
+    } as unknown as typeof env
+    await modulo.rotina!({ ambiente, execucao: createExecutionContext(), agora: DIA_2.getTime() })
+    expect(enviadas).toEqual([])
+  })
+
+  it('robots.txt com 5xx é falha passageira: volta para a fila, sem bloqueio nem flag desligada', async () => {
+    const fora = redeSimulada({ [ROBOTS]: () => new Response('erro', { status: 503 }) })
+    await expect(
+      executarColeta('caixa', {
+        ambiente: env,
+        rede: { fetch: fora.fetch, esperar: semEspera },
+        log: () => {},
+      }),
+    ).rejects.toThrow(/robots.txt da Caixa respondeu 503/)
+    expect(alertas).toEqual([])
+    expect(await flagLigada(env.DB, 'coletor_caixa')).toBe(true)
+  })
+
+  it('linha com ID válido que não normaliza (sem cidade) não encerra o imóvel', async () => {
+    await preparar(csvSintetico).rodar(DIA_1)
+    const quebrada = preparar(
+      csvCom((linhas) =>
+        linhas.map((linha) =>
+          linha.startsWith(' 8800000000030 ') ? linha.replace('SAO PAULO ;', ';') : linha,
+        ),
+      ),
+    )
+    const resultado = await quebrada.rodar(DIA_2)
+    expect(resultado).toMatchObject({ situacao: 'concluida', resumo: { encerrados: 0 } })
+    const [linha] = await global(env.DB).selecionar(imovel, eq(imovel.chaveFonte, '8800000000030'))
+    expect(linha!.status).toBe('ativo')
+  })
+
+  it('atualização não apaga o que outras etapas preencheram (leiloeiro, quartos)', async () => {
+    await preparar(csvSintetico).rodar(DIA_1)
+    await global(env.DB).atualizar(
+      imovel,
+      { leiloeiro: 'Leiloeiro Sintético', quartos: 3 },
+      eq(imovel.chaveFonte, '8800000000002'),
+    )
+    // Preço muda e a descrição perde os quartos: a coluna fica como estava.
+    await preparar(
+      csvCom((linhas) =>
+        linhas.map((linha) =>
+          linha.startsWith(' 8800000000002 ')
+            ? linha.replace('258.319,03;', '199.999,99;').replace(' 2 qto(s),', '')
+            : linha,
+        ),
+      ),
+    ).rodar(DIA_2)
+    const [alterado] = await global(env.DB).selecionar(
+      imovel,
+      eq(imovel.chaveFonte, '8800000000002'),
+    )
+    expect(alterado).toMatchObject({
+      precoCentavos: 19999999,
+      leiloeiro: 'Leiloeiro Sintético',
+      quartos: 3,
+    })
+  })
+
+  it('falha no meio da gravação: o que foi gravado já está na fila de compatibilidade', async () => {
+    const { rodar, enviadas } = preparar(csvSintetico)
+    const original = EscopoGlobal.prototype.lote
+    let chamadas = 0
+    const lote = vi.spyOn(EscopoGlobal.prototype, 'lote').mockImplementation(function (
+      this: EscopoGlobal,
+      consultas,
+    ) {
+      chamadas++
+      if (chamadas === 2) return Promise.reject(new Error('D1 caiu')) as never
+      return original.call(this, consultas)
+    })
+    await expect(rodar(DIA_1)).rejects.toThrow(/D1 caiu/)
+    lote.mockRestore()
+    const gravados = await global(env.DB).selecionarCampos({ id: imovel.id }, imovel)
+    expect(gravados.length).toBeGreaterThan(0)
+    expect(new Set(enviadas)).toEqual(new Set(gravados.map((g) => ({ imovelId: g.id }))))
+    expect(await linhaDaFonte()).toMatchObject({
+      ativa: false,
+      ultimaColetaErro: expect.stringMatching(/sincronização: D1 caiu/),
+    })
   })
 })
 

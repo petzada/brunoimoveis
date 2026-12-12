@@ -19,7 +19,7 @@ import {
   type Coletor,
   type ContextoColeta,
 } from '../../../shared/contratos/portas'
-import { flagLigada } from '../../../shared/flags'
+import { flagLigada, gravarFlag } from '../../../shared/flags'
 
 export type AmbienteDaColeta = Pick<
   AmbienteDoMotor,
@@ -39,10 +39,21 @@ export function ufsAtivas(texto: string | undefined): string[] {
     .filter((uf) => /^[A-Z]{2}$/.test(uf))
 }
 
-/** Coletores implementados. Mega e Frazão chegam no M1 (coleta.md §3–4). */
-export const COLETORES: Partial<Record<FonteColetada, (ambiente: AmbienteDaColeta) => Coletor>> = {
-  caixa: (ambiente) => coletorCaixa(ufsAtivas(ambiente.UFS_ATIVAS)),
+/** Extras que a coleta passa ao coletor. */
+export interface ExtrasDoColetor {
+  /** Chave vista na fonte que não normalizou (o imóvel não é encerrado). */
+  aoRejeitar: (chaveFonte: string) => void
 }
+
+/** Coletores implementados. Mega e Frazão chegam no M1 (coleta.md §3–4). */
+export const COLETORES: Partial<
+  Record<FonteColetada, (ambiente: AmbienteDaColeta, extras: ExtrasDoColetor) => Coletor>
+> = {
+  caixa: (ambiente, extras) => coletorCaixa(ufsAtivas(ambiente.UFS_ATIVAS), extras),
+}
+
+/** Quem desliga a flag do coletor ao detectar bloqueio (`flag.atualizado_por`). */
+export const POR_BLOQUEIO = 'motor:coleta (bloqueio detectado)'
 
 export interface DependenciasDaColeta {
   ambiente: AmbienteDaColeta
@@ -98,8 +109,10 @@ export async function executarColeta(
   }
 
   const coletados: ItemColetado[] = []
+  const preservar = new Set<string>()
+  const extras: ExtrasDoColetor = { aoRejeitar: (chave) => preservar.add(chave) }
   try {
-    for await (const bruto of criarColetor(ambiente).listar(contexto)) {
+    for await (const bruto of criarColetor(ambiente, extras).listar(contexto)) {
       const dados = normalizarImovel(bruto)
       coletados.push({ dados, hash: await hashConteudo(dados) })
     }
@@ -114,9 +127,16 @@ export async function executarColeta(
         ...(robots ? { robotsOk: false } : {}),
         erro: motivo,
       })
+      // A fonte PARA (AGENTS.md regra 5): desliga a flag do coletor, senão a rotina das 05:00 bateria
+      // de novo, todo dia, em quem nos bloqueou. Religar é decisão da equipe, no painel.
+      await gravarFlag(ambiente.DB, `coletor_${fonte}`, { ligada: false }, POR_BLOQUEIO)
       await alertarEquipe(
         'coletor_bloqueado',
-        { fonte, motivo, acao: 'coleta parada; nada foi alterado no catálogo' },
+        {
+          fonte,
+          motivo,
+          acao: `coleta parada e flag coletor_${fonte} desligada; nada foi alterado no catálogo. Religar à mão no painel.`,
+        },
         ambiente,
       )
       log('coleta_bloqueada', { fonte, motivo })
@@ -129,12 +149,27 @@ export async function executarColeta(
   }
 
   const anterior = await lerFonte(ambiente.DB, fonte)
-  const resumo = await sincronizarFonte(ambiente.DB, fonte, coletados, {
-    agora: inicio,
-    volumeAnterior: anterior?.ultimaColetaItens ?? null,
-    log,
-  })
-  await enfileirarCompatibilidade(ambiente, resumo.idsParaCompatibilidade)
+  let resumo: ResumoDaSincronizacao
+  try {
+    resumo = await sincronizarFonte(ambiente.DB, fonte, coletados, {
+      agora: inicio,
+      volumeAnterior: anterior?.ultimaColetaItens ?? null,
+      log,
+      preservar,
+      // Enfileira a cada lote confirmado: uma falha no meio não perde a compatibilidade do que já
+      // foi gravado (na nova tentativa esses imóveis aparecem como inalterados).
+      aoGravar: (ids) => enfileirarCompatibilidade(ambiente, ids),
+    })
+  } catch (erro) {
+    const motivo = erro instanceof Error ? erro.message : String(erro)
+    await registrarColetaDaFonte(ambiente.DB, fonte, {
+      em: inicio,
+      ativa: false,
+      erro: `sincronização: ${motivo}`,
+    })
+    log('coleta_falhou', { fonte, motivo, etapa: 'sincronizacao' })
+    throw erro
+  }
 
   const { idsParaCompatibilidade: _ids, ...semIds } = resumo
   if (resumo.quedaDeVolume) {

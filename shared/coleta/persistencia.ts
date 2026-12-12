@@ -39,6 +39,27 @@ function colunasDaColeta(dados: DadosDoImovel) {
   }
 }
 
+/**
+ * Colunas que outras etapas preenchem depois da coleta (indexador de editais A3, análise da matrícula):
+ * na ATUALIZAÇÃO, um nulo da fonte não apaga o que já está lá (coleta.md §2.1: "falhou → fica nulo e a
+ * análise preenche").
+ */
+const PREENCHIDAS_DEPOIS = [
+  'leiloeiro',
+  'areaPrivativaM2',
+  'areaTotalM2',
+  'quartos',
+  'vagas',
+] as const
+
+function colunasDaAtualizacao(dados: DadosDoImovel) {
+  const colunas: Record<string, unknown> = { ...colunasDaColeta(dados) }
+  for (const chave of PREENCHIDAS_DEPOIS) {
+    if (colunas[chave] === null || colunas[chave] === undefined) delete colunas[chave]
+  }
+  return colunas as ReturnType<typeof colunasDaColeta>
+}
+
 function linhasDeEvento(imovelId: string, eventos: EventoPlanejado[], em: string) {
   return eventos.map((evento) => ({
     id: novoId('evt'),
@@ -142,6 +163,14 @@ export async function sincronizarFonte(
     agora: Date
     volumeAnterior: number | null
     log?: (evento: string, dados?: Record<string, unknown>) => void
+    /** Chaves vistas na fonte que não normalizaram (não são encerradas). */
+    preservar?: ReadonlySet<string>
+    /**
+     * Chamado depois de cada lote confirmado no D1, com os imóveis gravados nele (novos, alterados ou
+     * encerrados). O motor enfileira a compatibilidade aqui: se um lote seguinte falhar, os já
+     * gravados não se perdem (na nova tentativa eles aparecem como inalterados).
+     */
+    aoGravar?: (imovelIds: string[]) => Promise<void>
   },
 ): Promise<ResumoDaSincronizacao> {
   const banco = global(d1)
@@ -151,6 +180,7 @@ export async function sincronizarFonte(
     existentes,
     coletados,
     volumeAnterior: opcoes.volumeAnterior,
+    preservar: opcoes.preservar,
   })
 
   // Duplicidade entre fontes, só para quem ainda não existe nesta fonte.
@@ -177,8 +207,16 @@ export async function sincronizarFonte(
     return true
   })
 
+  type Instrucao = Parameters<typeof banco.lote>[0][number]
   const idsParaCompatibilidade: string[] = []
-  const instrucoes: Parameters<typeof banco.lote>[0][number][] = []
+  // Instruções agrupadas por imóvel: um grupo nunca é partido entre lotes, para o `aoGravar` saber
+  // exatamente quais imóveis cada lote confirmou.
+  const grupos: { ids: string[]; instrucoes: Instrucao[] }[] = []
+  let instrucoes: Instrucao[] = []
+  const fecharGrupo = (id?: string) => {
+    grupos.push({ ids: id ? [id] : [], instrucoes })
+    instrucoes = []
+  }
   const busca: Parameters<typeof indexarNaBusca>[1] = []
   const paraBusca = (id: string, dados: DadosDoImovel) =>
     busca.push({
@@ -206,6 +244,7 @@ export async function sincronizarFonte(
     }
     idsParaCompatibilidade.push(id)
     paraBusca(id, item.dados)
+    fecharGrupo(id)
   }
 
   for (const { existente, item, eventos } of plano.alterados) {
@@ -213,7 +252,7 @@ export async function sincronizarFonte(
       banco.atualizar(
         imovel,
         {
-          ...colunasDaColeta(item.dados),
+          ...colunasDaAtualizacao(item.dados),
           status: 'ativo',
           hashConteudo: item.hash,
           vistoUltimoEm: em,
@@ -226,6 +265,7 @@ export async function sincronizarFonte(
     }
     idsParaCompatibilidade.push(existente.id)
     paraBusca(existente.id, item.dados)
+    fecharGrupo(existente.id)
   }
 
   for (const pedaco of emPedacos(plano.inalterados, IDS_POR_INSTRUCAO)) {
@@ -239,6 +279,7 @@ export async function sincronizarFonte(
         ),
       ),
     )
+    fecharGrupo()
   }
 
   for (const { existente, eventos } of plano.encerrar) {
@@ -247,13 +288,32 @@ export async function sincronizarFonte(
       instrucoes.push(banco.inserir(imovelEvento, evento))
     }
     idsParaCompatibilidade.push(existente.id)
+    fecharGrupo(existente.id)
   }
 
-  for (const pedaco of emPedacos(instrucoes, POR_LOTE)) {
-    await banco.lote(pedaco as Parameters<typeof banco.lote>[0])
+  let lote: Instrucao[] = []
+  let idsDoLote: string[] = []
+  const gravarLote = async () => {
+    if (lote.length === 0) return
+    await banco.lote(lote as Parameters<typeof banco.lote>[0])
+    // Busca e compatibilidade logo depois do lote: numa nova tentativa, os imóveis deste lote já
+    // aparecem como inalterados e não passariam por aqui de novo.
+    const doLote = new Set(idsDoLote)
+    await indexarNaBusca(
+      d1,
+      busca.filter((itemDaBusca) => doLote.has(itemDaBusca.imovelId)),
+    )
+    if (idsDoLote.length > 0) await opcoes.aoGravar?.(idsDoLote)
+    lote = []
+    idsDoLote = []
   }
+  for (const grupo of grupos) {
+    if (lote.length > 0 && lote.length + grupo.instrucoes.length > POR_LOTE) await gravarLote()
+    lote.push(...grupo.instrucoes)
+    idsDoLote.push(...grupo.ids)
+  }
+  await gravarLote()
   // Imóvel encerrado continua na busca: o feed filtra pelo status (shared/db/busca.ts).
-  await indexarNaBusca(d1, busca)
 
   return {
     coletados: coletados.length,

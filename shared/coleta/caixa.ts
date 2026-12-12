@@ -70,7 +70,9 @@ function campos(linha: string): string[] {
   let entreAspas = false
   for (let i = 0; i < linha.length; i++) {
     const c = linha[i]
-    if (c === '"') {
+    // Aspas só abrem no começo do campo (o CSV da Caixa não usa aspas: uma `"` solta no meio de uma
+    // descrição, como `Sala 2"`, não pode engolir os `;` seguintes e desalinhar as colunas).
+    if (c === '"' && (entreAspas || atual.trim() === '')) {
       if (entreAspas && linha[i + 1] === '"') {
         atual += '"'
         i++
@@ -156,11 +158,18 @@ export function normalizarLinhaCaixa(linha: LinhaCsvCaixa, ufPedida: string): Li
   if (!/^[A-Z]{2}$/.test(uf)) return { ok: false, motivo: 'UF inválida' }
   if (!linha.cidade) return { ok: false, motivo: 'sem cidade' }
 
+  // O link vai para um `href` que a pessoa clica: só `https` no domínio da Caixa. Qualquer outro
+  // (esquema `javascript:`, outro domínio, texto quebrado) vira a página de detalhe montada pelo ID.
   let linkOficial = urlDoDetalhe(id13)
   try {
-    if (linha.link) linkOficial = new URL(linha.link).toString()
+    if (linha.link) {
+      const link = new URL(linha.link)
+      if (link.protocol === 'https:' && link.host === new URL(BASE_CAIXA).host) {
+        linkOficial = link.toString()
+      }
+    }
   } catch {
-    // Link estranho: fica o da página de detalhe montado pelo ID.
+    // Link estranho: fica o da página de detalhe.
   }
 
   const opcional = <T>(valor: T | null | undefined) => (valor === null ? undefined : valor)
@@ -196,12 +205,26 @@ export class RobotsNaoPermite extends Error {
   }
 }
 
+export interface OpcoesDoColetorCaixa {
+  /**
+   * Chamado com a chave (ID13) de cada linha que tem ID válido mas não normalizou: o imóvel continua
+   * na fonte, então a sincronização não pode encerrá-lo (coleta.md §5).
+   */
+  aoRejeitar?: (chaveFonte: string) => void
+}
+
 /** Coletor da Caixa para as UFs pedidas. Linhas que não normalizam vão para o log e são puladas. */
-export function coletorCaixa(ufs: string[]): Coletor {
+export function coletorCaixa(ufs: string[], opcoes: OpcoesDoColetorCaixa = {}): Coletor {
   return {
     fonte: 'caixa',
     async *listar(ctx: ContextoColeta) {
-      const regras = await regrasDaResposta(await ctx.fetch(`${BASE_CAIXA}/robots.txt`))
+      const respostaRobots = await ctx.fetch(`${BASE_CAIXA}/robots.txt`)
+      // 5xx no robots.txt é falha passageira da fonte: volta para a fila (não é bloqueio nem "o
+      // robots proíbe"; tratar como bloqueio desligaria o coletor por um erro do servidor).
+      if (respostaRobots.status >= 500) {
+        throw new Error(`robots.txt da Caixa respondeu ${respostaRobots.status}`)
+      }
+      const regras = await regrasDaResposta(respostaRobots)
       for (const uf of ufs) {
         const url = urlDoCsv(uf)
         const caminho = new URL(url).pathname
@@ -216,6 +239,8 @@ export function coletorCaixa(ufs: string[]): Coletor {
           if (resultado.ok) yield resultado.imovel
           else {
             rejeitadas++
+            const id13 = idCaixa13(linha.id)
+            if (id13) opcoes.aoRejeitar?.(id13)
             ctx.log('linha_caixa_rejeitada', { uf, motivo: resultado.motivo })
           }
         }

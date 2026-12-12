@@ -144,3 +144,34 @@ describe('coletor da Caixa', () => {
     await expect(listar(rede)).rejects.toThrow(/respondeu 500/)
   })
 })
+
+describe('correções da revisão do PR #2', () => {
+  const linha = (meio: string) =>
+    `${CABECALHO}\n 8800000000001 ;SP ;SAO PAULO ;MOOCA ;RUA X, N. 1 ;100.000,00;200.000,00;50.00;Não;${meio};Venda Online;https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=8800000000001`
+
+  it('aspas soltas no meio do campo não desalinham as colunas', () => {
+    const [registro] = lerCsvCaixa(linha('Sala 2" com vista; ruim')).linhas
+    // A descrição tem um `;` fora de aspas: vira duas colunas, mas a modalidade e o link ficam no lugar.
+    expect(registro).toMatchObject({ preco: '100.000,00', descricao: 'Sala 2" com vista' })
+    const [semPontoEVirgula] = lerCsvCaixa(linha('Sala 2" com vista')).linhas
+    expect(semPontoEVirgula).toMatchObject({
+      descricao: 'Sala 2" com vista',
+      modalidade: 'Venda Online',
+      link: expect.stringContaining('venda-imoveis.caixa.gov.br'),
+    })
+  })
+
+  it('link oficial só aceita https no domínio da Caixa', () => {
+    const [registro] = lerCsvCaixa(linha('Casa')).linhas
+    for (const link of [
+      'javascript:alert(1)',
+      'https://golpe.exemplo/x',
+      'http://venda-imoveis.caixa.gov.br/x',
+    ]) {
+      const resultado = normalizarLinhaCaixa({ ...registro!, link }, 'SP')
+      expect(resultado.ok && resultado.imovel.linkOficial).toMatch(
+        /^https:\/\/venda-imoveis\.caixa\.gov\.br\/sistema\/detalhe-imovel/,
+      )
+    }
+  })
+})

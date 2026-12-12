@@ -88,3 +88,17 @@ describe('fetch da coleta', () => {
     expect(esperas).toEqual([700, 2000])
   })
 })
+
+describe('página de desafio com status de erro (revisão do PR #2)', () => {
+  it('503 com HTML de desafio do anti-bot é bloqueio, não falha comum', async () => {
+    const rede = redeSimulada({
+      [CSV]: () =>
+        new Response('<html><script src="/cdn-cgi/challenge-platform/x.js"></script></html>', {
+          status: 503,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        }),
+    })
+    const buscar = criarFetchDaColeta({ fetch: rede.fetch, esperar: semEspera })
+    await expect(buscar(CSV)).rejects.toThrow(BloqueioDetectado)
+  })
+})

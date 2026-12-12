@@ -15,7 +15,7 @@ export const INTERVALO_PADRAO_MS = 2000
 /** Redirecionamentos seguidos à mão, sempre no mesmo domínio. */
 const MAXIMO_DE_REDIRECIONAMENTOS = 3
 
-const SINAIS_DE_BLOQUEIO = /perfdrive|captcha|radware|shieldsquare/i
+const SINAIS_DE_BLOQUEIO = /perfdrive|captcha|radware|shieldsquare|cf-chl|challenge-platform/i
 
 export interface OpcoesDoFetchDaColeta {
   /** `fetch` de verdade (Worker) ou simulado (testes). */
@@ -86,7 +86,8 @@ export function criarFetchDaColeta(
       if (resposta.status === 403) throw bloqueio(atual, '403')
       if (resposta.status === 429) throw bloqueio(atual, '429 (limite de taxa da fonte)')
       const tipo = resposta.headers.get('content-type') ?? ''
-      if (resposta.ok && tipo.includes('text/html')) {
+      // A página de desafio do anti-bot pode vir com qualquer status (200, 503…): olha o HTML sempre.
+      if (tipo.includes('text/html')) {
         const corpo = await resposta.clone().text()
         if (SINAIS_DE_BLOQUEIO.test(corpo)) throw bloqueio(atual, 'página de captcha/anti-bot')
       }
