@@ -188,6 +188,13 @@ export interface DadosMercado {
   nArrematacao?: number
   aluguelM2Centavos?: number
   referenciaAluguel?: string // AAAA-MM
+  /**
+   * De onde vêm as medianas (fatia 3, para o bloco de mercado da ficha): o distrito
+   * (`chaveDeLugar`) ou `''` quando é o município inteiro, e o fim do período de 12 meses (AAAA-MM-DD).
+   * As regras (C) não leem estes campos.
+   */
+  distritoMercado?: string
+  periodoFimMercado?: string
 }
 
 export const dadosMercadoSchema = z.object({
@@ -200,6 +207,8 @@ export const dadosMercadoSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}$/)
     .optional(),
+  distritoMercado: z.string().optional(),
+  periodoFimMercado: z.iso.date().optional(),
 }) satisfies z.ZodType<DadosMercado>
 
 /** Ajustes do usuário naquele imóvel (tabela ajuste_usuario). Prevalecem sobre tudo. */
