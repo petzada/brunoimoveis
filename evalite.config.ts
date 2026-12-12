@@ -8,4 +8,6 @@ export default defineConfig({
   maxConcurrency: 4,
   // As suites reais só rodam de novo quando o código da análise ou os prompts mudam.
   forceRerunTriggers: ['shared/analise/**/*.ts', 'evals/**/*'],
+  // Fora: dependências e as worktrees dos subagentes (`.claude/worktrees/`), que têm cópias das suites.
+  viteConfig: { test: { exclude: ['**/node_modules/**', '.claude/**'] } },
 })
