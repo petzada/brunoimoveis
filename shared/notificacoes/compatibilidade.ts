@@ -16,7 +16,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { AmbienteComum } from '../contratos/ambiente'
-import { analiseSchema, type Analise } from '../contratos/analise'
+import type { Analise } from '../contratos/analise'
 import type { MensagensDasFilas } from '../contratos/filas'
 import {
   compatibilidadeSchema,
@@ -28,7 +28,7 @@ import {
   type PerfilFinanceiro,
   type Premissas,
 } from '../contratos/regras'
-import { ajustesDasLinhas, imovelDaLinha } from '../db/conversores'
+import { ajustesDasLinhas, analiseDaLinha, imovelDaLinha } from '../db/conversores'
 import {
   entreUsuarios,
   global,
@@ -117,24 +117,6 @@ function emPedacos<T>(itens: T[], tamanho: number): T[][] {
 
 function mensagemDoErro(erro: unknown): string {
   return (erro instanceof Error ? erro.message : String(erro)).slice(0, 300)
-}
-
-/** `Analise` do contrato a partir da linha, ou `null` se ainda não está completa ou não casa. */
-function analiseDaLinha(linha: Linha<typeof analise>): Analise | null {
-  const lida = analiseSchema.safeParse({
-    id: linha.id,
-    imovelId: linha.imovelId,
-    documentoIds: linha.documentoIds,
-    campos: linha.campos,
-    riscos: linha.riscos ?? [],
-    resumo: linha.resumo ?? '',
-    versaoPrompt: linha.versaoPrompt,
-    modelos: linha.modelos,
-    custoUsd: linha.custoUsd,
-    status: linha.status,
-    criadaEm: linha.criadaEm,
-  })
-  return lida.success ? (lida.data as Analise) : null
 }
 
 /** Análises do catálogo por id (só linhas sem dono: uploads de usuário nunca entram aqui). */

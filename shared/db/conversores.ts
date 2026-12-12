@@ -7,9 +7,10 @@ import {
   type ChavePremissa,
   type Imovel,
 } from '../contratos/regras'
+import { analiseSchema, type Analise } from '../contratos/analise'
 import type { FonteId, Modalidade, StatusImovel, TipoImovel } from '../contratos/dominio'
 import type { Linha } from './dono'
-import type { ajusteUsuario, imovel } from './schema'
+import type { ajusteUsuario, analise, imovel } from './schema'
 
 const semNulo = <T>(valor: T | null): T | undefined => (valor === null ? undefined : valor)
 
@@ -37,6 +38,28 @@ export function imovelDaLinha(linha: Linha<typeof imovel>): Imovel {
     lat: semNulo(linha.lat),
     lng: semNulo(linha.lng),
   }
+}
+
+/**
+ * `Analise` do contrato a partir da linha de `analise`, ou `null` se ainda não está completa ou não
+ * casa com o `analiseSchema` (pendente, em lote, falhou ou sem campos). Usada pelo job de
+ * compatibilidade (H1) e pela ficha (I2), para as duas montarem a mesma `EntradaRegras`.
+ */
+export function analiseDaLinha(linha: Linha<typeof analise>): Analise | null {
+  const lida = analiseSchema.safeParse({
+    id: linha.id,
+    imovelId: linha.imovelId,
+    documentoIds: linha.documentoIds,
+    campos: linha.campos,
+    riscos: linha.riscos ?? [],
+    resumo: linha.resumo ?? '',
+    versaoPrompt: linha.versaoPrompt,
+    modelos: linha.modelos,
+    custoUsd: linha.custoUsd,
+    status: linha.status,
+    criadaEm: linha.criadaEm,
+  })
+  return lida.success ? (lida.data as Analise) : null
 }
 
 /**
