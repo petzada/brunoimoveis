@@ -199,9 +199,6 @@ export function criarAuth(ambiente: AmbienteDoLogin, opcoes: OpcoesDoLogin = {})
       },
     },
     rateLimit: { enabled: true, window: 60, max: 30 },
-    // IP do cliente pelo cabeçalho que a Cloudflare põe e o cliente não forja. O padrão
-    // (`x-forwarded-for`) aceita o valor que o cliente manda: o limite por IP e o `ip` gravado na
-    // sessão ficariam nas mãos de quem pede (revisão de segurança Z.4).
     plugins: [
       magicLink({
         expiresIn: VALIDADE_DO_LINK_MIN * 60,
