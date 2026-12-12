@@ -1,0 +1,23 @@
+node_modules
+.next
+out
+build
+dist
+coverage
+*.log
+.env*
+pnpm-lock.yaml
+.claude
+docs
+*.md
+.open-next
+.wrangler
+.dados-locais
+playwright-report
+test-results
+shared/db/migrations
+shared/db/seeds
+public/sw.js
+
+# Gerado por scripts/tokens.mjs a partir de docs/telas/tokens.css
+src/app/tokens.css

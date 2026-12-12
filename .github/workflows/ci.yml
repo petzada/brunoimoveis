@@ -1,0 +1,118 @@
+name: CI
+
+# Roda em todo PR (AGENTS.md regra 9: o orquestrador só faz o squash-merge com o CI verde) e no push
+# da main. Adaptado do Garimpo (D20). Nenhum passo chama serviço externo real: os testes usam o D1
+# descartável do ambiente de Workers e os simuladores.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  estatico:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Segredo vazado em código ou histórico. Binário oficial com checksum conferido; saída sem o
+      # valor (`--redact`).
+      - name: Segredos no código (gitleaks)
+        env:
+          GITLEAKS_VERSAO: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          pacote="gitleaks_${GITLEAKS_VERSAO}_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/$pacote" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSAO/$pacote"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$pacote" | sha256sum --check --quiet
+          tar -xzf "$RUNNER_TEMP/$pacote" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .
+
+      # D38: dado pessoal real nunca vai para o git. CPF formatado em qualquer arquivo versionado
+      # derruba o CI (fixture é sintética e monta o número sem o formato literal).
+      - name: CPF no código
+        run: |
+          if git grep -nE '\b[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}\b' -- . ':!pnpm-lock.yaml'; then
+            echo "::error::CPF formatado em arquivo versionado (D38)."; exit 1
+          fi
+
+      - uses: ./.github/actions/preparar
+
+      # Vulnerabilidade alta ou crítica no que vai para produção.
+      - name: Dependências vulneráveis (pnpm audit)
+        run: pnpm audit --prod --audit-level high
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: |
+          pnpm exec next typegen
+          pnpm typecheck
+
+  testes:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/preparar
+      - name: Testes
+        run: pnpm test
+
+  fumaca:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/preparar
+
+      - name: Build da web (OpenNext)
+        run: pnpm build
+
+      - name: Build do motor (sem publicar)
+        run: pnpm build:motor
+
+      - name: Instalar o Chromium do Playwright
+        run: pnpm exec playwright install chromium
+
+      - name: Teste de fumaça
+        run: pnpm e2e
+
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Status único exigido na main: verde só com os três jobs verdes (ou pulados, em PR draft).
+  qualidade:
+    if: always() && github.event.pull_request.draft != true
+    needs: [estatico, testes, fumaca]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Resultado dos jobs
+        env:
+          RESULTADOS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTADOS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTADOS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

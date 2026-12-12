@@ -3,9 +3,9 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 0 — Fundação
-- **Passo:** não iniciado
-- **Branch da fatia:** —
-- **Branches de subagentes:** —
+- **Passo:** 3 — integração (T0 mesclado; install, typecheck, lint e test verdes; build em andamento)
+- **Branch da fatia:** fatia-0-fundacao
+- **Branches de subagentes:** worktree-agent-a3e89a4229bc49b72 (T0, mesclada)
 - **PR:** —
 
 ## Histórico

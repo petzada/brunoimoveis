@@ -1,0 +1,2 @@
+# Arquivos locais ignorados pelo git que um worktree novo precisa copiar do checkout principal.
+.dev.vars

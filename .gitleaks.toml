@@ -1,0 +1,9 @@
+# gitleaks (CI, job "estatico"): regras padrão + exceção só para os segredos FICTÍCIOS de teste do
+# Better Auth (vitest.config.mts, shared/auth/auth.test.ts, playwright.config.ts). O gitleaks varre
+# o histórico, então trocar o valor não basta: a exceção casa só com estes textos exatos.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "BETTER_AUTH_SECRET fictício dos testes"
+regexes = ['''^segredo-(de-teste|do-e2e)-com-mais-de-32-caracteres$''']

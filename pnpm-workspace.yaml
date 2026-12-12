@@ -1,0 +1,18 @@
+# Pacotes autorizados a rodar script de instalação (o pnpm bloqueia os demais). Igual ao Garimpo.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  sharp: true
+
+# Versão nova de pacote só entra depois de 1 dia publicada (em minutos): a maioria dos pacotes
+# comprometidos é retirada do registro nas primeiras horas (regra do Garimpo).
+minimumReleaseAge: 1440
+
+# Correções de segurança em dependência transitiva, até o pacote pai atualizar (copiadas do Garimpo).
+# esbuild: GHSA-67mh-4wv8-2f99 (via drizzle-kit > @esbuild-kit/core-utils, preso em ~0.18).
+# terser: GHSA-6jpm-p5cq-9q44 (via vite). minimatch: GHSA-g3hv-75wg-m249 e afins.
+overrides:
+  ws: ^8.23.0
+  'terser@<5.51.3': ^5.51.3
+  'esbuild@<0.25.0': ^0.25.0
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10

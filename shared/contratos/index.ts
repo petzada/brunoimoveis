@@ -1,0 +1,15 @@
+// Contratos compartilhados (docs/specs/contratos.md). Tipos, Zod schemas e interfaces que mais de
+// uma frente usa. Mudar qualquer arquivo daqui é tarefa serial (AGENTS.md).
+export * from './dominio'
+export * from './analise'
+export * from './regras'
+export * from './portas'
+export * from './filas'
+export * from './rastreio'
+export * from './flags'
+export * from './conta'
+export * from './tempo'
+export * from './ids'
+export * from './email'
+export * from './alertas-equipe'
+export type * from './ambiente'

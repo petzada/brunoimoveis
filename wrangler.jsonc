@@ -1,0 +1,60 @@
+// Worker `leiloes-web`: Next.js pelo OpenNext. IDs de produção são placeholders até a fatia 6
+// (deploy). No local, `pnpm dev` e `pnpm preview` usam D1, R2 e filas locais (.wrangler/state).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "leiloes-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "routes": [{ "pattern": "leiloes.marct.co", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "leiloes",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "shared/db/migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "leiloes" }],
+  // A web só publica nas filas (upload F8 → analise; perfil alterado → compatibilidade; login,
+  // convites e lista de espera → notificar). Quem consome é o motor. Mesma lista do motor para os
+  // tipos (`FilasDoAmbiente`) baterem.
+  "queues": {
+    "producers": [
+      { "binding": "FILA_COLETA", "queue": "leiloes-coleta" },
+      { "binding": "FILA_DOCUMENTOS", "queue": "leiloes-documentos" },
+      { "binding": "FILA_ANALISE", "queue": "leiloes-analise" },
+      { "binding": "FILA_LOTE_ANALISE", "queue": "leiloes-lote-analise" },
+      { "binding": "FILA_ENRIQUECER", "queue": "leiloes-enriquecer" },
+      { "binding": "FILA_GEOCODIFICAR", "queue": "leiloes-geocodificar" },
+      { "binding": "FILA_COMPATIBILIDADE", "queue": "leiloes-compatibilidade" },
+      { "binding": "FILA_NOTIFICAR", "queue": "leiloes-notificar" },
+    ],
+  },
+  // Limites de taxa (operacao.md §5). `namespace_id` é um número escolhido por nós, único na conta.
+  "ratelimits": [
+    { "name": "LIMITE_LOGIN", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
+    {
+      "name": "LIMITE_LISTA_ESPERA",
+      "namespace_id": "4102",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    { "name": "LIMITE_UPLOAD", "namespace_id": "4103", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMITE_CHAT", "namespace_id": "4104", "simple": { "limit": 20, "period": 60 } },
+  ],
+  "vars": {
+    "URL_BASE": "https://leiloes.marct.co",
+    "UFS_ATIVAS": "SP",
+    // OpenFreeMap (D42): estilo público, sem chave.
+    "MAPA_ESTILO_URL": "https://tiles.openfreemap.org/styles/liberty",
+    "EMAIL_REMETENTE": "Leilões <leiloes@marct.co>",
+  },
+  // Segredos (operacao.md §2; sobem pelo deploy.yml): BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID,
+  // GOOGLE_CLIENT_SECRET, MILLIONSEND_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY,
+  // CHAVE_CIFRA_PERFIL, CHAVE_CIFRA_PII, SENTRY_DSN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
+  // EMAILS_FUNDADORES. A lista tipada fica em shared/contratos/ambiente.ts.
+}

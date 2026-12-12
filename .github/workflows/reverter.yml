@@ -1,0 +1,68 @@
+name: reverter
+
+# Volta a produção para a versão anterior, sem build: `gh workflow run reverter.yml --ref main`
+# (os dois Workers) ou `-f alvo=motor` / `-f alvo=web`. Com `-f versao=<id>`, volta um Worker só para
+# essa versão (`wrangler deployments list --name <worker>`). Código volta; o banco não (migrations são
+# expand/contract). Só manual (AGENTS.md regra 9). Adaptado do Garimpo (D20).
+on:
+  workflow_dispatch:
+    inputs:
+      alvo:
+        description: Qual Worker volta
+        type: choice
+        options: [ambos, motor, web]
+        default: ambos
+      versao:
+        description: Versão exata (só com um Worker no alvo). Vazio = a anterior.
+        type: string
+        default: ''
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reverter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: producao
+      url: https://leiloes.marct.co
+    env:
+      ALVO: ${{ inputs.alvo }}
+      VERSAO: ${{ inputs.versao }}
+    steps:
+      - name: Só a main reverte
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::A reversão só roda a partir da main (pedido: $GITHUB_REF)."; exit 1
+          fi
+          if [ -n "$VERSAO" ] && [ "$ALVO" = "ambos" ]; then
+            echo "::error::Versão exata vale para um Worker só: escolha motor ou web."; exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/preparar
+
+      # O motor volta primeiro, como no deploy ele é publicado primeiro.
+      - name: Reverter o motor
+        if: inputs.alvo == 'ambos' || inputs.alvo == 'motor'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler rollback $VERSAO --name leiloes-motor --message "reverter.yml" -y
+
+      - name: Reverter a web
+        if: inputs.alvo == 'ambos' || inputs.alvo == 'web'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler rollback $VERSAO --name leiloes-web --message "reverter.yml" -y
+
+      - name: Commit que ficou no ar
+        run: |
+          sleep 10
+          echo "web: $(curl --silent https://leiloes.marct.co/saude)"
