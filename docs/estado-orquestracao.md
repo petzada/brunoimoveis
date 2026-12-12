@@ -3,8 +3,8 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 1 — Feed sem IA
-- **Passo:** não iniciado (aguardando o fundador responder os pedidos #16–#18 e confirmar os aplicados #1–#15)
-- **Branch da fatia:** —
+- **Passo:** 1 — preparo serial (aplicando #16–#18)
+- **Branch da fatia:** fatia-1-feed-sem-ia
 - **Branches de subagentes:** —
 - **PR:** —
 
