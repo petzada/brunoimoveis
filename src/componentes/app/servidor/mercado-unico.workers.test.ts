@@ -66,7 +66,7 @@ describe('mercado único: feed e ficha', () => {
     await recalcularCompatibilidade(
       d1,
       { perfilId: perfil.id },
-      { avaliar: avaliarCompatibilidade, chavePerfil: env.CHAVE_CIFRA_PERFIL },
+      { avaliar: avaliarCompatibilidade, chavePerfil: env.CHAVE_CIFRA_PERFIL ?? '' },
     )
 
     const origens: Record<string, string | undefined> = {}
