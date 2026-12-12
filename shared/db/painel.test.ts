@@ -1,7 +1,7 @@
 // Camada de dados do painel interno (fatia 5, I3) e do glossário público (I1/I2). Dados sintéticos.
 import type { D1Database } from '@cloudflare/workers-types'
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { camposVazios, type Analise } from '../contratos/analise'
 import { novoId } from '../contratos/ids'
 import { CHAVES_EDITAVEIS_DE_PREMISSA, pedidoDeReprocessarSchema } from '../contratos/painel'
@@ -164,6 +164,14 @@ describe('premissas', () => {
 })
 
 describe('regras de modalidade e glossário', () => {
+  // As sementes da G (migration 0011) já povoam as duas tabelas; estes testes partem delas vazias.
+  beforeEach(async () => {
+    await bancoDeTeste().batch([
+      bancoDeTeste().prepare('delete from glossario'),
+      bancoDeTeste().prepare('delete from regra_modalidade'),
+    ])
+  })
+
   it('regra: cria, troca e marca o revisor', async () => {
     const d1 = bancoDeTeste()
     const agora = new Date('2026-12-12T12:00:00.000Z')

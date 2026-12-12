@@ -224,6 +224,8 @@ describe('carregarLeitura', () => {
 
   it('concluída: riscos por gravidade, selos dos campos, resumo e documentos sem nome nem CPF', async () => {
     const { imovelId, edital, matricula } = await cenarioCompleto()
+    // A semente da G (migration 0011) traz o termo como rascunho; o teste quer um publicado.
+    await global(d1).apagar(glossario, eq(glossario.chave, 'imissao_na_posse'))
     await global(d1)
       .inserir(glossario, {
         chave: 'imissao_na_posse',
