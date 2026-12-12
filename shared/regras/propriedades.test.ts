@@ -11,7 +11,12 @@ const opcional = <T>(arb: fc.Arbitrary<T>) => fc.option(arb, { nil: undefined })
 const entradaArb: fc.Arbitrary<EntradaRegras> = fc
   .record({
     tipo: fc.constantFrom('apartamento', 'casa', 'terreno', 'comercial'),
-    modalidade: fc.constantFrom('leilao_sfi', 'licitacao_aberta', 'venda_direta_online', 'venda_online'),
+    modalidade: fc.constantFrom(
+      'leilao_sfi',
+      'licitacao_aberta',
+      'venda_direta_online',
+      'venda_online',
+    ),
     cidade: fc.constantFrom('SAO PAULO', 'Campinas'),
     preco: opcional(fc.integer({ min: 1_000_000, max: 500_000_000 })),
     avaliacao: opcional(fc.integer({ min: 1_000_000, max: 800_000_000 })),
@@ -95,7 +100,10 @@ describe('propriedades das regras', () => {
         fc.integer({ min: 0, max: 400_000_000 }),
         fc.integer({ min: 0, max: 100_000_000 }),
         (e, lance, aumento) => {
-          const menor = calcularFinanceiro({ ...e, ajustes: { ...e.ajustes, lanceCentavos: lance } })
+          const menor = calcularFinanceiro({
+            ...e,
+            ajustes: { ...e.ajustes, lanceCentavos: lance },
+          })
           const maior = calcularFinanceiro({
             ...e,
             ajustes: { ...e.ajustes, lanceCentavos: lance + aumento },

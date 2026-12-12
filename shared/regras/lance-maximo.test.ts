@@ -58,7 +58,9 @@ describe('lance máximo para a margem-alvo (C4)', () => {
       motivo: 'Sem valor de mercado para calcular a margem.',
     })
     expect(
-      lanceMaximo(fazerEntrada({ imovel: { avaliacaoCentavos: undefined, precoCentavos: undefined } })),
+      lanceMaximo(
+        fazerEntrada({ imovel: { avaliacaoCentavos: undefined, precoCentavos: undefined } }),
+      ),
     ).toEqual({ lanceCentavos: null, motivo: 'Sem lance mínimo nem avaliação para calcular.' })
     expect(lanceMaximo(fazerEntrada({ perfil: { objetivo: 'morar' } }))).toEqual({
       lanceCentavos: null,

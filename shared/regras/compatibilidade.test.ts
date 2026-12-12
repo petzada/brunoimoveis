@@ -71,12 +71,16 @@ describe('compatibilidade e nota (C5)', () => {
   })
 
   it('bairros: cidade inteira, bairro escolhido, distrito, fora e sem bairro', () => {
-    const cidades = (bairros: string[]) => ({ cidades: [{ uf: 'SP', cidade: 'São Paulo', bairros }] })
+    const cidades = (bairros: string[]) => ({
+      cidades: [{ uf: 'SP', cidade: 'São Paulo', bairros }],
+    })
     expect(compat({ perfil: cidades([]) }).resultado).toBe('cabe')
     expect(compat({ perfil: cidades(['Moóca']) }).resultado).toBe('cabe')
     expect(
-      compat({ perfil: cidades(['Mooca']), imovel: { bairro: 'PARQUE DA MOOCA', distrito: 'MOOCA' } })
-        .resultado,
+      compat({
+        perfil: cidades(['Mooca']),
+        imovel: { bairro: 'PARQUE DA MOOCA', distrito: 'MOOCA' },
+      }).resultado,
     ).toBe('cabe')
     const fora = compat({ perfil: cidades(['Vila Mariana']) })
     expect(fora.resultado).toBe('nao_cabe')
@@ -108,9 +112,9 @@ describe('compatibilidade e nota (C5)', () => {
     expect(c.resultado).toBe('cabe')
     expect(c.motivos.map((m) => m.texto)).toContain('Reforma estimada acima do que você aceita')
     expect(c.nota).toBe(compat().nota - 3)
-    expect(compat({ perfil: { aceitaReforma: 'nenhuma' }, ajustes: { nivelReforma: 'nenhuma' } }).nota).toBe(
-      compat({ ajustes: { nivelReforma: 'nenhuma' } }).nota,
-    )
+    expect(
+      compat({ perfil: { aceitaReforma: 'nenhuma' }, ajustes: { nivelReforma: 'nenhuma' } }).nota,
+    ).toBe(compat({ ajustes: { nivelReforma: 'nenhuma' } }).nota)
   })
 
   it('riscos da análise: alto e médio pesam, baixo e repetido não', () => {
@@ -133,7 +137,9 @@ describe('compatibilidade e nota (C5)', () => {
   it('condomínio sem valor: risco alto derivado, sem repetir o da análise', () => {
     const campos = { condominio_atrasado_responsavel: campo('comprador' as const) }
     const derivado = compat({ analise: fazerAnalise(campos) })
-    expect(derivado.motivos[1].texto).toBe('Dívida de condomínio por sua conta, sem valor informado')
+    expect(derivado.motivos[1].texto).toBe(
+      'Dívida de condomínio por sua conta, sem valor informado',
+    )
     const daAnalise = compat({
       analise: fazerAnalise(campos, [risco('divida_condominio_comprador', 'alto', 'Condomínio')]),
     })
@@ -161,17 +167,28 @@ describe('compatibilidade e nota (C5)', () => {
     const semAluguel = compat({ perfil: { objetivo: 'alugar' } })
     expect(codigos(semAluguel)).not.toContain('retorno')
     const morar = compat({ perfil: { objetivo: 'morar' } })
-    expect(morar.motivos.map((m) => m.texto)).toContain('Custa R$ 24 mil abaixo do valor de mercado')
-    const caro = compat({ perfil: { objetivo: 'morar' }, ajustes: { valorMercadoCentavos: 20_000_000 } })
+    expect(morar.motivos.map((m) => m.texto)).toContain(
+      'Custa R$ 24 mil abaixo do valor de mercado',
+    )
+    const caro = compat({
+      perfil: { objetivo: 'morar' },
+      ajustes: { valorMercadoCentavos: 20_000_000 },
+    })
     expect(caro.motivos.map((m) => m.texto)).toContain('Custa R$ 76 mil acima do valor de mercado')
-    const semValor = compat({ perfil: { objetivo: 'morar' }, imovel: { avaliacaoCentavos: undefined } })
+    const semValor = compat({
+      perfil: { objetivo: 'morar' },
+      imovel: { avaliacaoCentavos: undefined },
+    })
     expect(codigos(semValor)).not.toContain('retorno')
     const positiva = compat({ ajustes: { valorMercadoCentavos: 45_000_000 } })
     expect(positiva.motivos.map((m) => m.texto)).toContain('Margem estimada de 42,4%')
     expect(positiva.financeiro.lanceMaximoCentavos).toBeGreaterThan(20_000_000)
     // Alvo zero: qualquer ganho dá o máximo do componente.
     const pouca = compat({ ajustes: { valorMercadoCentavos: 36_000_000 } })
-    const alvoZero = compat({ perfil: { margemAlvo: 0 }, ajustes: { valorMercadoCentavos: 36_000_000 } })
+    const alvoZero = compat({
+      perfil: { margemAlvo: 0 },
+      ajustes: { valorMercadoCentavos: 36_000_000 },
+    })
     expect(alvoZero.nota).toBeGreaterThan(pouca.nota)
   })
 

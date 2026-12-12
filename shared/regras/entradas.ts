@@ -3,12 +3,7 @@
 // Campo `nao_informado` (ou sem valor) é como se não existisse: cai na premissa conservadora.
 import type { ChaveCampo, ValoresAnalise } from '../contratos/analise'
 import type { Citacao } from '../contratos/dominio'
-import type {
-  ChavePremissa,
-  EntradaRegras,
-  ItemCusto,
-  NivelReforma,
-} from '../contratos/regras'
+import type { ChavePremissa, EntradaRegras, ItemCusto, NivelReforma } from '../contratos/regras'
 
 export type Origem = ItemCusto['origem']
 
@@ -120,9 +115,7 @@ export type EstadoOcupacao = 'ocupado' | 'desocupado' | 'nao_informado'
  * Ocupação: ajuste > campo da análise > não informado. `firme` = veio de ajuste ou de campo
  * verificado/corrigido (só assim exclui do perfil que não aceita ocupado, regras.md §8.1).
  */
-export function ocupacao(
-  e: EntradaRegras,
-): ValorComOrigem<EstadoOcupacao> & { firme: boolean } {
+export function ocupacao(e: EntradaRegras): ValorComOrigem<EstadoOcupacao> & { firme: boolean } {
   if (e.ajustes.ocupado !== undefined) {
     return { valor: e.ajustes.ocupado ? 'ocupado' : 'desocupado', origem: 'usuario', firme: true }
   }
@@ -164,12 +157,7 @@ export function simNao(
 
 /** Texto comparável: sem acento, minúsculo, espaços simples. */
 export function normalizar(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
 export function ehSaoPaulo(e: EntradaRegras): boolean {

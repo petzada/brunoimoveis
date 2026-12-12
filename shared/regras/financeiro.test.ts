@@ -73,7 +73,11 @@ describe('custo de aquisição e posse (C1)', () => {
     expect(item(depois.itens, 'lance')).toBe(18_000_000)
     expect(depois.itens[0].rotulo).toBe('Lance mínimo do 2º leilão')
     expect(depois.itens[0].origem).toBe('edital')
-    const antes = fin({ imovel: { modalidade: 'leilao_sfi' }, analise, agora: new Date('2026-12-01') })
+    const antes = fin({
+      imovel: { modalidade: 'leilao_sfi' },
+      analise,
+      agora: new Date('2026-12-01'),
+    })
     expect(item(antes.itens, 'lance')).toBe(30_000_000)
     // Lance do edital não verificado perde para o CSV.
     const naoVerificado = fin({
@@ -91,10 +95,16 @@ describe('custo de aquisição e posse (C1)', () => {
 
   it('lance do usuário prevalece; sem preço usa a avaliação; sem nada fica 0 com aviso', () => {
     const seu = fin({ ajustes: { lanceCentavos: 25_000_000 } })
-    expect(seu.itens[0]).toMatchObject({ valorCentavos: 25_000_000, origem: 'usuario', rotulo: 'Seu lance' })
+    expect(seu.itens[0]).toMatchObject({
+      valorCentavos: 25_000_000,
+      origem: 'usuario',
+      rotulo: 'Seu lance',
+    })
     const semPreco = fin({ imovel: { precoCentavos: undefined } })
     expect(item(semPreco.itens, 'lance')).toBe(30_000_000)
-    expect(semPreco.avisos).toContain('O lance mínimo não foi informado: a conta usa o valor de avaliação.')
+    expect(semPreco.avisos).toContain(
+      'O lance mínimo não foi informado: a conta usa o valor de avaliação.',
+    )
     const nada = fin({ imovel: { precoCentavos: undefined, avaliacaoCentavos: undefined } })
     expect(item(nada.itens, 'lance')).toBe(0)
     expect(nada.avisos).toContain('Sem lance mínimo nem avaliação: os custos ficaram incompletos.')
@@ -137,13 +147,17 @@ describe('custo de aquisição e posse (C1)', () => {
       }),
     })
     expect(item(comValor.itens, 'iptu_atrasado')).toBe(123_456)
-    const semValor = fin({ analise: fazerAnalise({ iptu_atrasado_responsavel: campo('comprador') }) })
+    const semValor = fin({
+      analise: fazerAnalise({ iptu_atrasado_responsavel: campo('comprador') }),
+    })
     expect(item(semValor.itens, 'iptu_atrasado')).toBe(240_000)
     expect(semValor.avisos).toContain(
       'O IPTU atrasado é por sua conta e o valor não foi informado: estimamos 1 ano de IPTU.',
     )
     // Sem avaliação, a estimativa usa o lance.
-    expect(item(fin({ imovel: { avaliacaoCentavos: undefined } }).itens, 'iptu_atrasado')).toBe(160_000)
+    expect(item(fin({ imovel: { avaliacaoCentavos: undefined } }).itens, 'iptu_atrasado')).toBe(
+      160_000,
+    )
   })
 
   it('condomínio atrasado nunca soma valor inventado', () => {
@@ -235,9 +249,13 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     expect(item(r.itens, 'juros_posse')).toBe(Math.round(parcelas))
     expect(r.custoTotalCentavos).toBe(28_070_000 + Math.round(parcelas))
     expect(r.dinheiroNecessarioCentavos).toBe(r.custoTotalCentavos - financiado)
-    expect(r.avisos.some((a) =>
-      /^Conta com financiamento de R\$ 160 mil \(SAC, 420 meses, 1ª parcela de R\$ [\d.]+\), sujeito à aprovação do banco\.$/.test(a),
-    )).toBe(true)
+    expect(
+      r.avisos.some((a) =>
+        /^Conta com financiamento de R\$ 160 mil \(SAC, 420 meses, 1ª parcela de R\$ [\d.]+\), sujeito à aprovação do banco\.$/.test(
+          a,
+        ),
+      ),
+    ).toBe(true)
   })
 
   it('a renda limita o financiamento pela 1ª parcela', () => {
@@ -256,8 +274,13 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     const naoAceita = fin({ perfil: comFinanciamento.perfil })
     expect(naoAceita.dinheiroNecessarioCentavos).toBe(28_070_000)
     expect(naoAceita.avisos).toContain('Este imóvel não aceita financiamento: a conta é à vista.')
-    const naoSabe = fin({ imovel: { aceitaFinanciamento: undefined }, perfil: comFinanciamento.perfil })
-    expect(naoSabe.avisos).toContain('Não sabemos se este imóvel aceita financiamento: a conta é à vista.')
+    const naoSabe = fin({
+      imovel: { aceitaFinanciamento: undefined },
+      perfil: comFinanciamento.perfil,
+    })
+    expect(naoSabe.avisos).toContain(
+      'Não sabemos se este imóvel aceita financiamento: a conta é à vista.',
+    )
     const semRenda = fin({ ...comFinanciamento, perfil: { usaFinanciamento: true } })
     expect(semRenda.avisos).toContain('Informe sua renda para a conta considerar o financiamento.')
     expect(semRenda.dinheiroNecessarioCentavos).toBe(28_070_000)
@@ -273,7 +296,9 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     const perfil = { usaFgts: true, fgtsCentavos: 5_000_000 }
     const semEdital = fin({ perfil })
     expect(semEdital.dinheiroNecessarioCentavos).toBe(28_070_000)
-    expect(semEdital.avisos).toContain('O edital não confirma que aceita FGTS: a conta não usa seu FGTS.')
+    expect(semEdital.avisos).toContain(
+      'O edital não confirma que aceita FGTS: a conta não usa seu FGTS.',
+    )
     const comEdital = fin({ perfil, analise: fazerAnalise({ aceita_fgts: campo('sim') }) })
     expect(comEdital.dinheiroNecessarioCentavos).toBe(23_070_000)
     const muitoFgts = fin({
@@ -297,7 +322,10 @@ describe('retorno por objetivo (C3)', () => {
     expect(r.margemLiquida).toBeCloseTo(-81_500 / 28_070_000, 10)
     expect(r.avisos).toContain(AVISO_AVALIACAO)
     expect(r.avisos).toContain(AVISO_IR)
-    expect(r.itens.filter((i) => i.momento === 'venda').map((i) => i.chave)).toEqual(['corretagem', 'ir'])
+    expect(r.itens.filter((i) => i.momento === 'venda').map((i) => i.chave)).toEqual([
+      'corretagem',
+      'ir',
+    ])
   })
 
   it('mediana do distrito vence a avaliação; ajuste vence tudo', () => {
@@ -350,8 +378,13 @@ describe('retorno por objetivo (C3)', () => {
   it('alugar sem aluguel de referência, e prejuízo sem payback', () => {
     const sem = fin({ perfil: { objetivo: 'alugar' } })
     expect(sem.yieldLiquidoAnual).toBeUndefined()
-    expect(sem.avisos).toContain('Sem aluguel de referência para este imóvel: informe o aluguel esperado.')
-    const prejuizo = fin({ perfil: { objetivo: 'alugar' }, ajustes: { aluguelMensalCentavos: 1_000 } })
+    expect(sem.avisos).toContain(
+      'Sem aluguel de referência para este imóvel: informe o aluguel esperado.',
+    )
+    const prejuizo = fin({
+      perfil: { objetivo: 'alugar' },
+      ajustes: { aluguelMensalCentavos: 1_000 },
+    })
     expect(prejuizo.yieldLiquidoAnual).toBeLessThan(0)
     expect(prejuizo.paybackMeses).toBeUndefined()
   })
@@ -360,7 +393,10 @@ describe('retorno por objetivo (C3)', () => {
     const r = fin({ perfil: { objetivo: 'morar' } })
     expect(r.economiaCentavos).toBe(30_000_000 - 27_590_000)
     expect(r.margemLiquida).toBeUndefined()
-    const semValor = fin({ perfil: { objetivo: 'morar' }, imovel: { avaliacaoCentavos: undefined } })
+    const semValor = fin({
+      perfil: { objetivo: 'morar' },
+      imovel: { avaliacaoCentavos: undefined },
+    })
     expect(semValor.economiaCentavos).toBeUndefined()
   })
 
