@@ -121,6 +121,7 @@ export function avaliar(e: EntradaRegras): Compatibilidade {
   const lanceMax = buscarLanceMaximo(e, calc)
   const financeiro: ResultadoFinanceiro = { ...calc.resultado }
   if (lanceMax.lanceCentavos !== null) financeiro.lanceMaximoCentavos = lanceMax.lanceCentavos
+  else if (lanceMax.motivo) financeiro.lanceMaximoMotivo = lanceMax.motivo
   const { perfil, imovel } = e
   const motivos: Motivo[] = []
 
@@ -129,9 +130,19 @@ export function avaliar(e: EntradaRegras): Compatibilidade {
     (c) => c.uf === imovel.uf && normalizar(c.cidade) === normalizar(imovel.cidade),
   )
   const bairros = (cidade?.bairros ?? []).map(normalizar)
-  const noBairro =
-    bairros.length === 0 ||
-    [imovel.bairro, imovel.distrito].some((b) => b !== undefined && bairros.includes(normalizar(b)))
+  const confere = (nome: string | undefined) =>
+    nome !== undefined && bairros.includes(normalizar(nome))
+  // Os atalhos de zona do onboarding gravam nomes de DISTRITO, e o imóvel da Caixa traz o bairro do
+  // anúncio. Sem o distrito do imóvel (geocodificação, A5 na fatia 3), um bairro que não bate não
+  // prova que o imóvel está fora: ele não é excluído, só perde pontos de região e ganha um motivo
+  // (pedido serial #43). Com o distrito preenchido, não bater exclui.
+  const regiao: 'dentro' | 'fora' | 'sem_confirmacao' =
+    bairros.length === 0 || confere(imovel.bairro) || confere(imovel.distrito)
+      ? 'dentro'
+      : imovel.distrito !== undefined
+        ? 'fora'
+        : 'sem_confirmacao'
+  const noBairro = regiao !== 'fora'
   const tipoOk = perfil.tipos.includes(imovel.tipo)
   if (!cidade) {
     motivos.push({
@@ -142,9 +153,7 @@ export function avaliar(e: EntradaRegras): Compatibilidade {
   } else if (!noBairro) {
     motivos.push({
       codigo: 'fora_dos_bairros',
-      texto: imovel.bairro
-        ? `Fora dos bairros que você escolheu (${imovel.bairro})`
-        : 'Bairro não informado, e seu perfil escolhe bairros',
+      texto: `Fora dos bairros que você escolheu (${imovel.bairro ?? imovel.distrito})`,
       peso: PESO_EXCLUSAO,
     })
   }
@@ -200,7 +209,9 @@ export function avaliar(e: EntradaRegras): Compatibilidade {
   const pontosRetornoFinal = retorno ?? 50
   // Região/tipo: cidade (e bairro) do perfil + tipo do perfil. A proximidade do centroide das
   // cidades fica pendente (não há coordenada das cidades do perfil; pedido serial).
-  const pontosRegiao = (cidade && noBairro ? 50 : 0) + (tipoOk ? 50 : 0)
+  // Bairro sem confirmação (sem distrito, pedido serial #43) vale metade.
+  const pontosBairro = regiao === 'dentro' ? 50 : regiao === 'sem_confirmacao' ? 25 : 0
+  const pontosRegiao = (cidade ? pontosBairro : 0) + (tipoOk ? 50 : 0)
   const componentes: [number, number][] = [
     [pesoDinheiro, faixa.pontos],
     [num(e, 'peso_retorno'), pontosRetornoFinal],
@@ -226,6 +237,15 @@ export function avaliar(e: EntradaRegras): Compatibilidade {
   const textoRetorno = motivoRetorno(e, financeiro)
   if (textoRetorno) {
     motivos.push({ codigo: 'retorno', texto: textoRetorno, peso: num(e, 'peso_retorno') })
+  }
+  if (cidade && regiao === 'sem_confirmacao') {
+    motivos.push({
+      codigo: 'bairro_sem_confirmacao',
+      texto: imovel.bairro
+        ? `Bairro ${imovel.bairro}: ainda não confirmamos se fica na região escolhida`
+        : 'Bairro não informado: ainda não confirmamos se fica na região escolhida',
+      peso: num(e, 'penalidade_risco_medio'),
+    })
   }
   if (calc.ocupacao.valor === 'nao_informado' && calc.mesesDesocupacao > 0) {
     motivos.push({

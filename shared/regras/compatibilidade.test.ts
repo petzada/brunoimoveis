@@ -82,11 +82,25 @@ describe('compatibilidade e nota (C5)', () => {
         imovel: { bairro: 'PARQUE DA MOOCA', distrito: 'MOOCA' },
       }).resultado,
     ).toBe('cabe')
-    const fora = compat({ perfil: cidades(['Vila Mariana']) })
+    // Com o distrito do imóvel, não bater exclui.
+    const fora = compat({ perfil: cidades(['Vila Mariana']), imovel: { distrito: 'MOOCA' } })
     expect(fora.resultado).toBe('nao_cabe')
     expect(fora.motivos[0].texto).toBe('Fora dos bairros que você escolheu (MOOCA)')
+    // Sem o distrito (A5, fatia 3), o bairro do anúncio não prova que está fora: não exclui, perde
+    // pontos de região e ganha um motivo (pedido serial #43).
+    const dentro = compat({ perfil: cidades(['Mooca']) })
+    const semDistrito = compat({ perfil: cidades(['Vila Mariana']) })
+    expect(semDistrito.resultado).toBe('cabe')
+    expect(codigos(semDistrito)).toContain('bairro_sem_confirmacao')
+    expect(semDistrito.motivos.find((m) => m.codigo === 'bairro_sem_confirmacao')?.texto).toBe(
+      'Bairro MOOCA: ainda não confirmamos se fica na região escolhida',
+    )
+    expect(semDistrito.nota).toBeLessThan(dentro.nota)
     const semBairro = compat({ perfil: cidades(['Vila Mariana']), imovel: { bairro: undefined } })
-    expect(semBairro.motivos[0].texto).toBe('Bairro não informado, e seu perfil escolhe bairros')
+    expect(semBairro.resultado).toBe('cabe')
+    expect(semBairro.motivos.find((m) => m.codigo === 'bairro_sem_confirmacao')?.texto).toBe(
+      'Bairro não informado: ainda não confirmamos se fica na região escolhida',
+    )
   })
 
   it('ocupado só exclui quando é firme (verificado ou ajuste) e o perfil não aceita', () => {

@@ -580,6 +580,8 @@ const CASOS: Caso[] = [
     nome: '25 Paraisópolis, apto, fora dos bairros do perfil',
     imovel: {
       bairro: 'PARAISOPOLIS',
+      // Distrito explícito: sem ele o bairro não exclui (pedido serial #43).
+      distrito: 'VILA ANDRADE',
       tipo: 'apartamento',
       modalidade: 'venda_online',
       precoCentavos: 17_653_606,
