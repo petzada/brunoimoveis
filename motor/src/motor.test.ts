@@ -29,7 +29,9 @@ describe('registro do motor', () => {
 
 describe('filas', () => {
   it('mensagem válida vai para o módulo e é confirmada', async () => {
-    const consumir = vi.spyOn(MODULOS.coleta, 'consumir')
+    // Mock obrigatório: o consumidor real da coleta iria à Caixa (AGENTS.md regra 8). A coleta tem
+    // testes próprios com rede simulada (motor/src/coleta/coleta.test.ts).
+    const consumir = vi.spyOn(MODULOS.coleta, 'consumir').mockResolvedValue()
     const lote = createMessageBatch(FILA_NA_CLOUDFLARE.coleta, [
       { id: 'm1', timestamp: new Date(), body: { fonte: 'caixa' }, attempts: 1 },
     ])
