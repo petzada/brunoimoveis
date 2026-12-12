@@ -83,6 +83,8 @@
       {
         "queue": "leiloes-geocodificar",
         "max_batch_size": 10,
+        // OpenCage grátis: 1 req/s; o intervalo do cliente vale por isolate (pedido #71 b).
+        "max_concurrency": 1,
         "max_retries": 5,
         "dead_letter_queue": "leiloes-geocodificar-mortas",
       },

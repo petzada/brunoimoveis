@@ -6,7 +6,8 @@ import { area, moedaCurta, porcentagem } from './formato'
 import { Icone, type NomeDoIcone } from './icone'
 import { LugarDaFoto, SeloResultado } from './pecas'
 
-function complemento(card: CardDoFeed): string {
+/** "margem 27%", "faltam R$ 12 mil"… (também no card do pino do mapa). */
+export function complementoDoCard(card: CardDoFeed): string {
   if (card.analisePendente) return 'sem o edital'
   if (card.faltaCentavos) return `faltam ${moedaCurta(card.faltaCentavos)}`
   if (!card.retorno) return ''
@@ -28,7 +29,7 @@ function tomDoMotivo(card: CardDoFeed): { classe: string; icone: NomeDoIcone } {
 
 export function CardImovel({ card, perfilId }: { card: CardDoFeed; perfilId?: string }) {
   const href = `/imovel/${card.id}${perfilId ? `?perfil=${perfilId}` : ''}`
-  const extra = complemento(card)
+  const extra = complementoDoCard(card)
   const tom = tomDoMotivo(card)
   const local = [card.bairro, card.cidade].filter(Boolean).join(', ')
   return (

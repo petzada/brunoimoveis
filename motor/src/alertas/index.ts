@@ -15,6 +15,7 @@ import type { ModuloDoMotor } from '../modulo'
 export interface DependenciasDosAlertas {
   /** As regras da frente C. Os testes passam `avaliarCompatibilidadeFalsa`. */
   avaliar: DependenciasDoRecalculo['avaliar']
+  /** Padrão: `dadosMercado` da frente D sobre o D1 do ambiente (a mesma da ficha). */
   mercado?: DependenciasDoRecalculo['mercado']
   /** `fetch` do envio de e-mail (testes usam um simulado). */
   fetch?: typeof fetch

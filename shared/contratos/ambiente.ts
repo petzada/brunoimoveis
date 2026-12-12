@@ -62,6 +62,14 @@ export interface AmbienteComum extends FilasDoAmbiente {
   /** Idem para o OpenRouter (Jev, D39): `http://localhost:8788/openrouter/api/v1` no local. */
   OPENROUTER_BASE_URL?: string
   /**
+   * API pública do DataJud fora da produção (fatia 3): `http://localhost:8788/datajud` no local; nos
+   * testes, endereço fictício com o `fetch` do simulador em memória. Ignorado em produção
+   * (`enderecoDoServico` em `./mercado`).
+   */
+  DATAJUD_BASE_URL?: string
+  /** Idem para o OpenCage (fallback da geocodificação): `http://localhost:8788/opencage/geocode/v1`. */
+  OPENCAGE_BASE_URL?: string
+  /**
    * E-mails (separados por vírgula) que nascem com o papel `fundador` e passam pela trava de
    * convite. Segredo (dado pessoal: não vai para o git).
    */

@@ -30,6 +30,7 @@
     "shared/**/*.ts",
     "shared/**/*.tsx",
     "simulador/**/*.ts",
+    "ferramentas/**/*.ts",
     "e2e/**/*.ts",
     "evals/**/*.ts",
     "*.ts",

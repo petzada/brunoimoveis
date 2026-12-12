@@ -1,6 +1,7 @@
-// Feed "cabe no seu bolso" (F5; mockup docs/telas/fatia1-feed-ficha.html › Feed, "Lista").
-// Abas Cabe / Apertado / Não cabe com contagem, busca, filtros, ordem e paginação. O mapa é da
-// fatia 3: o atalho "Mapa" aparece no lugar do mockup, desligado ("em breve").
+// Feed "cabe no seu bolso" (F5; mockup docs/telas/fatia1-feed-ficha.html › Feed, "Mapa", "Lista" e
+// "Desktop 1280"). Abas Cabe / Apertado / Não cabe com contagem, busca, filtros, ordem e paginação.
+// No celular o feed abre no mapa (`?vista=lista` leva à lista, a um toque); no desktop a lista fica
+// ao lado do mapa. O mapa usa os mesmos filtros da lista (`/api/mapa`).
 import { cx } from '@/componentes/app/classes'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -21,6 +22,7 @@ import {
   TrocaDePerfil,
 } from '@/componentes/app/feed-cliente'
 import { imoveis, inteiro, moedaCurta, resumoDoPerfil } from '@/componentes/app/formato'
+import { MapaDoFeed } from '@/componentes/app/mapa-do-feed'
 import { Icone } from '@/componentes/app/icone'
 import { Aviso, NavegacaoInferior, TopoDoApp } from '@/componentes/app/pecas'
 import {
@@ -35,6 +37,9 @@ import { contextoDaPagina } from '@/componentes/app/servidor/pagina'
 export const metadata = { title: 'Início' }
 
 type Parametros = Promise<Record<string, string | string[] | undefined>>
+
+/** Vista do celular: o feed abre no mapa (mockup aprovado); no desktop as duas aparecem juntas. */
+type Vista = 'mapa' | 'lista'
 
 function paraUrl(parametros: Record<string, string | string[] | undefined>): URLSearchParams {
   const url = new URLSearchParams()
@@ -51,9 +56,11 @@ function linkDoFeed(
   perfilId: string,
   filtros: FiltrosDoFeed,
   mudar: Partial<FiltrosDoFeed> = {},
+  vista: Vista = 'mapa',
 ): string {
   const f = { ...filtros, ...mudar }
   const url = new URLSearchParams({ perfil: perfilId })
+  if (vista === 'lista') url.set('vista', 'lista')
   if (f.resultado !== 'cabe') url.set('resultado', f.resultado)
   if (f.tipos.length) url.set('tipo', f.tipos.join(','))
   if (f.financiamento) url.set('financiamento', '1')
@@ -84,6 +91,18 @@ function titulo(feed: Feed, dinheiro: number): string {
   return n === 1 ? '1 imóvel não cabe hoje' : `${imoveis(n)} não cabem hoje`
 }
 
+/** Folha de baixo do mapa no celular: "23 imóveis cabem" (mockup fatia1 › Mapa). */
+function rotuloDaFolha(feed: Feed): string {
+  const n = feed.contagens[feed.filtros.resultado]
+  const quantos = n === 0 ? 'Nenhum imóvel' : imoveis(n)
+  const um = n <= 1
+  if (feed.filtros.resultado === 'cabe') return `${quantos} ${um ? 'cabe' : 'cabem'}`
+  if (feed.filtros.resultado === 'apertado') {
+    return `${quantos} ${um ? 'fica apertado' : 'ficam apertados'}`
+  }
+  return `${quantos} ${um ? 'não cabe' : 'não cabem'}`
+}
+
 export default async function Inicio({ searchParams }: { searchParams: Parametros }) {
   const parametros = await searchParams
   const pedido = typeof parametros.perfil === 'string' ? parametros.perfil : null
@@ -112,9 +131,17 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
   ).catch(() => undefined)
 
   const recalculando = parametros.recalculando === '1'
+  // Sem `?vista=`, o celular abre no mapa; com a aba vazia, na lista (o estado "nenhum cabe" com os
+  // 3 mais próximos e as saídas é da lista, mockup fatia1).
+  const vista: Vista =
+    parametros.vista === 'lista' || parametros.vista === 'mapa'
+      ? parametros.vista
+      : feed.contagens[filtros.resultado] === 0
+        ? 'lista'
+        : 'mapa'
   const resumo = resumoDoPerfil(ativo)
   const listaDePerfis = todos.map((p) => ({ id: p.id, nome: p.nome, resumo: resumoDoPerfil(p) }))
-  const consulta = new URL(linkDoFeed(ativo.id, filtros), 'http://x').searchParams.toString()
+  const consulta = new URL(linkDoFeed(ativo.id, filtros, {}, vista), 'http://x').searchParams.toString()
   const comFiltro = temFiltroDeImovel(filtros)
   const n = feed.contagens[filtros.resultado]
 
@@ -137,84 +164,117 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
     </div>
   )
 
+  const comMapa = feed.estado === 'pronto'
+  const mapaAberto = comMapa && vista === 'mapa'
+  const linkDaLista = linkDoFeed(ativo.id, filtros, {}, 'lista')
+  const linkDoMapa = `${linkDoFeed(ativo.id, filtros, {}, 'mapa')}&vista=mapa`
+  const consultaDoMapa = new URLSearchParams(consulta)
+  consultaDoMapa.delete('ordem')
+  consultaDoMapa.delete('vista')
+
   return (
     <>
       <LembrarPerfil perfilId={ativo.id} />
       <TopoDoApp />
-      <main className="dfeed pad" style={{ flex: 1 }}>
-        {mostrarAvisoExclusao && <AvisoExclusaoCancelada canceladaEm={canceladaEm} />}
-        {feed.estado === 'calculando' ? (
-          <EstadoCalculando />
-        ) : feed.estado === 'catalogo_vazio' ? (
-          <>
-            {cabecalho}
-            <div className="tela-centro" style={{ marginTop: 24 }}>
-              <div className="vazio-ilu">
-                <Icone nome="casa" />
+      <main
+        className={cx('dfeed pad', comMapa && 'com-mapa', mapaAberto && 'vista-mapa')}
+        style={{ flex: 1 }}
+      >
+        <div className="feed-coluna">
+          {mostrarAvisoExclusao && <AvisoExclusaoCancelada canceladaEm={canceladaEm} />}
+          {feed.estado === 'calculando' ? (
+            <EstadoCalculando />
+          ) : feed.estado === 'catalogo_vazio' ? (
+            <>
+              {cabecalho}
+              <div className="tela-centro" style={{ marginTop: 24 }}>
+                <div className="vazio-ilu">
+                  <Icone nome="casa" />
+                </div>
+                <h2>Ainda não há imóveis em São Paulo</h2>
+                <p>
+                  A coleta dos leilões ainda não trouxe imóveis. Seu perfil está salvo e a lista
+                  aparece aqui quando chegarem.
+                </p>
               </div>
-              <h2>Ainda não há imóveis em São Paulo</h2>
-              <p>
-                A coleta dos leilões ainda não trouxe imóveis. Seu perfil está salvo e a lista
-                aparece aqui quando chegarem.
-              </p>
-            </div>
-          </>
-        ) : (
-          <>
-            {cabecalho}
-            {recalculando && (
-              <>
-                <Aviso
-                  tipo="info"
-                  icone="relogio"
-                  titulo="Recalculando com o perfil novo"
-                  papel="status"
-                >
-                  A lista se atualiza sozinha em alguns segundos.
-                </Aviso>
-                <AutoAtualizar intervaloMs={4_000} limiteMs={40_000} />
-              </>
-            )}
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-              <div className="lg:flex-1">
-                <BuscaDoFeed valorInicial={filtros.busca} />
+            </>
+          ) : (
+            <>
+              <div className="feed-so-lista">{cabecalho}</div>
+              {recalculando && (
+                <div className="feed-so-lista">
+                  <Aviso
+                    tipo="info"
+                    icone="relogio"
+                    titulo="Recalculando com o perfil novo"
+                    papel="status"
+                  >
+                    A lista se atualiza sozinha em alguns segundos.
+                  </Aviso>
+                  <AutoAtualizar intervaloMs={4_000} limiteMs={40_000} />
+                </div>
+              )}
+              <div className="feed-controles flex flex-col gap-3 lg:flex-row lg:items-center">
+                <div className="lg:flex-1">
+                  <BuscaDoFeed valorInicial={filtros.busca} />
+                </div>
+                <nav className="abas" aria-label="Resultado">
+                  {ABAS.map((aba) => {
+                    const sel = filtros.resultado === aba.valor
+                    return (
+                      <Link
+                        key={aba.valor}
+                        href={linkDoFeed(ativo.id, filtros, { resultado: aba.valor }, vista)}
+                        className={cx('aba', sel && 'is-sel')}
+                        aria-current={sel ? 'page' : undefined}
+                      >
+                        {aba.rotulo}{' '}
+                        <span className="cont">{inteiro(feed.contagens[aba.valor])}</span>
+                      </Link>
+                    )
+                  })}
+                </nav>
               </div>
-              <nav className="abas" aria-label="Resultado">
-                {ABAS.map((aba) => {
-                  const sel = filtros.resultado === aba.valor
-                  return (
-                    <Link
-                      key={aba.valor}
-                      href={linkDoFeed(ativo.id, filtros, { resultado: aba.valor })}
-                      className={cx('aba', sel && 'is-sel')}
-                      aria-current={sel ? 'page' : undefined}
-                    >
-                      {aba.rotulo}{' '}
-                      <span className="cont">{inteiro(feed.contagens[aba.valor])}</span>
-                    </Link>
-                  )
-                })}
-              </nav>
-            </div>
-            <Filtros perfilId={ativo.id} filtros={filtros} />
-            <ConteudoDoFeed
-              feed={feed}
+              <div className="feed-so-lista">
+                <Filtros perfilId={ativo.id} filtros={filtros} vista={vista} />
+              </div>
+              <div className="feed-so-lista feed-lista">
+                <ConteudoDoFeed
+                  feed={feed}
+                  perfilId={ativo.id}
+                  consulta={consulta}
+                  comFiltro={comFiltro}
+                  quantidade={n}
+                  linkDoMapa={linkDoMapa}
+                  linkLimpar={linkDoFeed(
+                    ativo.id,
+                    filtros,
+                    { tipos: [], financiamento: false, desocupado: false, busca: '' },
+                    vista,
+                  )}
+                  linkApertados={linkDoFeed(ativo.id, filtros, { resultado: 'apertado' }, vista)}
+                  linkOrdem={linkDoFeed(
+                    ativo.id,
+                    filtros,
+                    { ordem: filtros.ordem === 'folga' ? 'nota' : 'folga' },
+                    vista,
+                  )}
+                />
+              </div>
+            </>
+          )}
+        </div>
+        {comMapa && (
+          <section className="feed-mapa" aria-label="Mapa dos imóveis">
+            <MapaDoFeed
               perfilId={ativo.id}
-              consulta={consulta}
-              comFiltro={comFiltro}
-              quantidade={n}
-              linkLimpar={linkDoFeed(ativo.id, filtros, {
-                tipos: [],
-                financiamento: false,
-                desocupado: false,
-                busca: '',
-              })}
-              linkApertados={linkDoFeed(ativo.id, filtros, { resultado: 'apertado' })}
-              linkOrdem={linkDoFeed(ativo.id, filtros, {
-                ordem: filtros.ordem === 'folga' ? 'nota' : 'folga',
-              })}
+              consulta={consultaDoMapa.toString()}
+              estiloUrl={sessao.ambiente.MAPA_ESTILO_URL || null}
+              rotuloDaFolha={rotuloDaFolha(feed)}
+              linkDaLista={linkDaLista}
+              vistaMapa={mapaAberto}
             />
-          </>
+          </section>
         )}
       </main>
       <NavegacaoInferior />
@@ -254,7 +314,15 @@ const CHIPS_DE_TIPO = [
   { valor: 'casa', rotulo: 'Casa' },
 ] as const
 
-function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFeed }) {
+function Filtros({
+  perfilId,
+  filtros,
+  vista,
+}: {
+  perfilId: string
+  filtros: FiltrosDoFeed
+  vista: Vista
+}) {
   return (
     <div
       className="filtros flex items-center gap-2 overflow-x-auto lg:flex-wrap"
@@ -269,7 +337,7 @@ function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFe
         return (
           <Link
             key={chip.valor}
-            href={linkDoFeed(perfilId, filtros, { tipos })}
+            href={linkDoFeed(perfilId, filtros, { tipos }, vista)}
             className={cx('chip', sel && 'is-sel')}
             aria-pressed={sel}
             role="button"
@@ -280,7 +348,7 @@ function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFe
         )
       })}
       <Link
-        href={linkDoFeed(perfilId, filtros, { financiamento: !filtros.financiamento })}
+        href={linkDoFeed(perfilId, filtros, { financiamento: !filtros.financiamento }, vista)}
         className={cx('chip', filtros.financiamento && 'is-sel')}
         aria-pressed={filtros.financiamento}
         role="button"
@@ -289,7 +357,7 @@ function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFe
         Aceita financiamento
       </Link>
       <Link
-        href={linkDoFeed(perfilId, filtros, { desocupado: !filtros.desocupado })}
+        href={linkDoFeed(perfilId, filtros, { desocupado: !filtros.desocupado }, vista)}
         className={cx('chip', filtros.desocupado && 'is-sel')}
         aria-pressed={filtros.desocupado}
         role="button"
@@ -307,6 +375,7 @@ function ConteudoDoFeed({
   consulta,
   comFiltro,
   quantidade,
+  linkDoMapa,
   linkLimpar,
   linkApertados,
   linkOrdem,
@@ -316,6 +385,7 @@ function ConteudoDoFeed({
   consulta: string
   comFiltro: boolean
   quantidade: number
+  linkDoMapa: string
   linkLimpar: string
   linkApertados: string
   linkOrdem: string
@@ -330,22 +400,14 @@ function ConteudoDoFeed({
         <Link href={linkOrdem} className="small">
           {filtros.ordem === 'folga' ? 'Por nota' : 'Por folga'}
         </Link>
-        <a
-          className="small is-desligado"
-          aria-disabled="true"
-          title="O mapa chega em breve"
-          style={{
-            display: 'inline-flex',
-            gap: 4,
-            alignItems: 'center',
-            color: 'var(--color-text-muted)',
-            cursor: 'not-allowed',
-          }}
+        <Link
+          href={linkDoMapa}
+          className="small so-celular"
+          style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}
         >
           <Icone nome="mapa" pequeno />
           Mapa
-          <span className="sr-only"> (em breve)</span>
-        </a>
+        </Link>
       </span>
     </div>
   )

@@ -10,7 +10,11 @@
 // - `/anthropic/v1/messages` e `/anthropic/v1/messages/batches…`: a API da Anthropic (Messages com
 //   Citations e Batch API), em `./anthropic.ts`. Chave em `x-api-key` (ou `Authorization: Bearer`).
 // - `/openrouter/api/v1/chat/completions`: o Jev pelo OpenRouter (`./openrouter.ts`).
-// - `/roteiros` (GET/POST): as respostas roteirizadas da IA (`{ anthropic: [...], openrouter: [...] }`).
+// - `/datajud/api_publica_{tribunal}/_search` (POST): a API pública do DataJud (`./datajud.ts`), com
+//   `Authorization: APIKey <chave>`. Roteiros: encontrado, não encontrado, tribunal fora do ar.
+// - `/opencage/geocode/v1/json` (GET): o geocoder de fallback (`./opencage.ts`), chave em `key`.
+// - `/roteiros` (GET/POST): as respostas roteirizadas
+//   (`{ anthropic: [...], openrouter: [...], datajud: [...], opencage: [...] }`).
 //   Nos testes, use `simuladorEmMemoria({ roteiros })` de `./memoria.ts`.
 // - `/`: painel. `POST /limpar` apaga tudo.
 //
@@ -18,6 +22,8 @@
 // A chave de cada provedor tem de ser igual a `CHAVE_DO_SIMULADOR` (padrão `simulador`), como no
 // `.dev.vars.example`.
 import { tratarAnthropic, type RoteiroAnthropic } from './anthropic'
+import { tratarDatajud, type RoteiroDatajud } from './datajud'
+import { tratarOpencage, type RoteiroOpencage } from './opencage'
 import { tratarOpenRouter, type RoteiroOpenRouter } from './openrouter'
 
 export interface KvSimples {
@@ -35,10 +41,19 @@ export interface ChamadaDeIa {
   em: string
 }
 
-/** Respostas roteirizadas da IA (ver `./anthropic.ts` e `./openrouter.ts`). */
+/** Respostas roteirizadas (ver `./anthropic.ts`, `./openrouter.ts`, `./datajud.ts`, `./opencage.ts`). */
 export interface Roteiros {
   anthropic: RoteiroAnthropic[]
   openrouter: RoteiroOpenRouter[]
+  datajud: RoteiroDatajud[]
+  opencage: RoteiroOpencage[]
+}
+
+export const ROTEIROS_VAZIOS: Roteiros = {
+  anthropic: [],
+  openrouter: [],
+  datajud: [],
+  opencage: [],
 }
 
 export interface AmbienteDoSimulador {
@@ -210,7 +225,7 @@ async function whatsmiau(pedido: Request, caminho: string, env: AmbienteDoSimula
 }
 
 export async function lerRoteiros(kv: KvSimples): Promise<Roteiros> {
-  const vazio: Roteiros = { anthropic: [], openrouter: [] }
+  const vazio: Roteiros = { ...ROTEIROS_VAZIOS }
   const bruto = await kv.get(CHAVE_DOS_ROTEIROS)
   if (!bruto) return vazio
   try {
@@ -223,7 +238,12 @@ export async function lerRoteiros(kv: KvSimples): Promise<Roteiros> {
 export async function gravarRoteiros(kv: KvSimples, roteiros: Partial<Roteiros>): Promise<void> {
   await kv.put(
     CHAVE_DOS_ROTEIROS,
-    JSON.stringify({ anthropic: roteiros.anthropic ?? [], openrouter: roteiros.openrouter ?? [] }),
+    JSON.stringify({
+      anthropic: roteiros.anthropic ?? [],
+      openrouter: roteiros.openrouter ?? [],
+      datajud: roteiros.datajud ?? [],
+      opencage: roteiros.opencage ?? [],
+    }),
   )
 }
 
@@ -290,6 +310,24 @@ async function openrouter(pedido: Request, caminho: string, env: AmbienteDoSimul
   )
   await registrarChamada(env, 'openrouter', caminho, chamada)
   return resposta
+}
+
+async function datajud(pedido: Request, caminho: string, env: AmbienteDoSimulador) {
+  const chave = pedido.headers.get('authorization')?.replace(/^APIKey\s+/i, '')
+  if (!mesmoSegredo(chave, chaveDoSimulador(env))) {
+    return json({ erro: 'Unauthorized', mensagem: 'APIKey inválida' }, 401)
+  }
+  return tratarDatajud(pedido, caminho, (await lerRoteiros(env.ESTADO)).datajud)
+}
+
+async function opencage(pedido: Request, caminho: string, env: AmbienteDoSimulador, url: URL) {
+  return tratarOpencage(
+    pedido,
+    caminho,
+    url,
+    (await lerRoteiros(env.ESTADO)).opencage,
+    chaveDoSimulador(env),
+  )
 }
 
 const ESCAPES: Record<string, string> = {
@@ -359,6 +397,12 @@ export async function tratar(pedido: Request, env: AmbienteDoSimulador): Promise
   }
   if (pathname.startsWith('/openrouter/')) {
     return openrouter(pedido, pathname.slice('/openrouter'.length), env)
+  }
+  if (pathname.startsWith('/datajud/')) {
+    return datajud(pedido, pathname.slice('/datajud'.length), env)
+  }
+  if (pathname.startsWith('/opencage/')) {
+    return opencage(pedido, pathname.slice('/opencage'.length), env, url)
   }
   if (pathname === '/roteiros' && pedido.method === 'GET') {
     return json(await lerRoteiros(env.ESTADO))

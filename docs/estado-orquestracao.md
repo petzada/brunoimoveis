@@ -2,10 +2,10 @@
 
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
-- **Fatia atual:** 2 — Documentos e IA
-- **Passo:** 4 — integração concluída (707 testes, e2e 14/14, evals 12/12, build ok); push e PR
-- **Branch da fatia:** fatia-2-documentos-ia
-- **Branches de subagentes:** G (worktree-agent-ab48350d0daab2cf8, pronta), I3 (worktree-agent-a696c06c812712ab9, pronta), A (worktree-agent-a304756575f84e4ba), B (worktree-agent-acebd524c8650bc57), I2 (worktree-agent-ac63bad397a19c0d7) — A, B e I2 retomadas após o limite semanal de uso (parou ~manhã de 12/12, reabriu às 13h)
+- **Fatia atual:** 3 — Mercado e mapa
+- **Passo:** 4 — integração concluída (881 testes, e2e 15, evals 12/12, cobertura de mercado 100% na capital); PR
+- **Branch da fatia:** fatia-3-mercado-mapa
+- **Branches de subagentes:** —
 - **PR:** —
 
 ## Autorização do fundador (2026-12-12, noite)
@@ -14,6 +14,7 @@ O fundador autorizou rodar sem ele, **inclusive deploy em produção**: as pausa
 ## Histórico
 | Fatia | PR | Merge | Observações |
 |---|---|---|---|
+| 2 — Documentos e IA | [#3](https://github.com/petzada/brunoimoveis/pull/3) | 2821185 (squash) | A, B, G, I2, I3 + integrador (#54–#68, máscara [NOME_n], migration 0006) + revisor (7 bugs: limite de 100 variáveis do D1 em lotes e revisões, análise presa em pendente, filtro de "recomendamos" nos riscos, nome após quebra de linha, ficha 500 com texto corrompido). 710 testes, e2e 14/14, evals 12/12. Pontos abertos do revisor em #69. |
 | 1 — Feed sem IA | [#2](https://github.com/petzada/brunoimoveis/pull/2) | squash | A, C, H, I1, I2, E + integrador + revisor (12 bugs corrigidos em regras e coleta). 499 testes, e2e 13/13. Ponta a ponta local: perfil R$ 50 mil → 0 Cabe/751 (#45). Pausa ⏸️ virou registro (autorização noturna). |
 | 0 — Fundação | [#1](https://github.com/petzada/brunoimoveis/pull/1) | d66351f (squash) | T0 + revisão (isolamento no upsert, `analise.modelos` como lista, `.gitleaks.toml`). 193 testes. Pedidos #1–#15 aplicados; #16–#18 com o fundador. Licenças a rever na fatia 6: `@img/sharp-win32-x64` (LGPL, só local), CLI `sentry` (FSL-1.1), `evalite` sem licença declarada no pnpm. Login Google sem convite sem teste (sem simulador do Google). |
 
@@ -24,6 +25,7 @@ O fundador autorizou rodar sem ele, **inclusive deploy em produção**: as pausa
   perfis, conta, glossário e painel interno. Pedir ao fundador quando a fatia chegar nelas.
 
 ## Pendências para o fundador
+- Fatia 2: decidir #52 (transcrição manda imagem sem máscara), #53, #57, #59, #62, #63, #64b, #66, #67c e os pontos do revisor em #69; aprovar o mockup fatia2 da ficha (Riscos/Documentos).
 - Rodada final de design: ícones do app e ilustrações de estado vazio/resultado em 3D, tipo sticker (DESIGN.md › Perguntas em aberto).
 - Fatia 1 (pausa virou registro): testar o feed localmente; decidir #25, #27, #28 (12 dúvidas do Bruno), #34, #35, #37, #40, #41, #45 (premissas: perfil de R$ 50 mil dá 0 Cabe em 751 apartamentos), #46.
 - Design: aprovar os mockups das fatias 2–5 e responder as 8 perguntas em DESIGN.md › Perguntas em aberto.

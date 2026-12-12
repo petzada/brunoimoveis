@@ -348,6 +348,18 @@ passa um falso e o motor passa o que chama o Claude Haiku. Outros contratos da f
 - `shared/contratos/conteudo.ts` (frente G): `TermoGlossario` e `RegraModalidade`, com os schemas dos seeds
   (`seedGlossarioSchema`, `seedRegrasModalidadeSchema`: chaves e modalidades únicas).
 
+- `shared/contratos/mercado.ts` (fatia 3): `chaveDeLugar`, `PrecoM2`/`precoM2Schema` (`NATUREZAS_PRECO_M2`,
+  `MUNICIPIO_INTEIRO = ''`), `AluguelM2`/`aluguelM2Schema` (`TODOS_OS_DORMITORIOS = 0`), `ResultadoGeocodificacao`
+  (`FONTES_GEO`, `PRECISOES_GEO_BOAS`, `LIMITE_DIARIO_OPENCAGE`), `CaixaDoMapa`/`caixaDoMapaSchema` (`?bbox=oeste,sul,
+  leste,norte`), `PinDoMapa`/`pinDoMapaSchema`, `numeroCnjCanonico`/`digitosDoNumeroCnj`/`NUMERO_CNJ`,
+  `SituacaoProcesso`, `ConsultaDatajud`/`consultaDatajudSchema` (tribunal fora do ar ≠ processo inexistente),
+  `ProcessoCitadoConsultado` (bloco da ficha), `respostaDatajudSchema` (o `_search` do DataJud) e
+  `enderecoDoServico(env, 'datajud' | 'opencage')`: em produção sempre o oficial; no local e nos testes
+  `DATAJUD_BASE_URL`/`OPENCAGE_BASE_URL` (o simulador: `/datajud`, `/opencage/geocode/v1`; vazio lança). O simulador
+  em memória aceita roteiros `datajud` (`encontrado`, `nao_encontrado`, `fora_do_ar` 503, `tempo_esgotado` 504; alias
+  desconhecido dá 404) e `opencage` (ponto, sem resultado, erro 402/403/429). `DadosMercado` ganhou `distritoMercado`
+  e `periodoFimMercado` (opcionais, para a ficha; as regras não leem).
+
 A frente C expõe só funções puras (`shared/regras/index.ts`, ver `regras.md`). O T0 cria esse arquivo como **stub**
 com estas assinaturas (lançando `Error('não implementado')`, mais um `avaliarCompatibilidadeFalsa` determinístico para
 testes de outras frentes); a frente C substitui o corpo sem mudar a assinatura.
@@ -372,7 +384,7 @@ globais (catálogo); 👤 são por usuário.
 | Tabela | Colunas principais | Índices |
 |---|---|---|
 | 🌐 `fonte` | id (FonteId), nome, ativa (a última coleta respondeu normalmente; falso em bloqueio ou erro), robots_ok (o robots.txt lido na última coleta permite a lista), tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro. O liga/desliga do coletor é só a flag `coletor_<fonte>` (D44) | — |
-| 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, analise_pedida_em, analise_pedida_documentos (json: ids ordenados; a fila `documentos` enfileira `analise` uma vez por conjunto, com `marcarAnalisePedida`), visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade) |
+| 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, geo_fonte (`geocodebr`/`opencage`), geo_fallback_em (fallback online tentado, com ou sem resultado), geo_em (quando a coordenada atual foi gravada; 0008), tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, analise_pedida_em, analise_pedida_documentos (json: ids ordenados; a fila `documentos` enfileira `analise` uma vez por conjunto, com `marcarAnalisePedida`), visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade); (geo_fallback_em); (geo_em) |
 | 🌐 `imovel_fts` | FTS5: `imovel_id UNINDEXED`, endereco, bairro, cidade, descricao; tokenizer `unicode61 remove_diacritics 2`. Uma linha por imóvel; acesso só por `shared/db/busca.ts` (`indexarNaBusca`/`tirarDaBusca` pela frente A, `buscarPorTexto` pelo feed) | — |
 | 🌐 `imovel_evento` | id, imovel_id, tipo (`novo`/`preco`/`praca`/`status`/`documento`), antes (json), depois (json), em | (imovel_id, em) |
 | 🌐 `imovel_foto` | id, imovel_id, r2_key, url_origem, credito, ordem, apagar_em | (imovel_id) |
@@ -382,9 +394,9 @@ globais (catálogo); 👤 são por usuário.
 | 🌐 `lote_analise` | id, batch_id_anthropic, etapa (`extracao`/`riscos`), status (`montando`/`enviado`/`concluido`/`falhou`), itens (json: analiseIds), criado_em, enviado_em, concluido_em, custo_usd, erro | (status) |
 | 🌐/👤 `analise` | id, imovel_id, usuario_id (upload), documento_ids (json), campos (json), riscos (json), resumo, versao_prompt, modelos (json), custo_usd, status, lote_id, erro (motivo da falha, sem dado pessoal), criada_em, concluida_em, paginas_sem_texto (json `Analise.paginasSemTexto`; nulo = todas lidas) | (imovel_id), (status) |
 | 🌐 `campo_revisao` | id, analise_id (só análise do catálogo), campo, motivo (`MotivoRevisao`), valor_sugerido (json), valor_corrigido (json), revisado_por, revisado_em, criado_em | (revisado_em nulo); (analise_id); único (analise_id, campo) onde revisado_em é nulo |
-| 🌐 `processo_citado` | id, analise_id, numero_cnj, tribunal, classe, ultimo_movimento, ultimo_movimento_em, consultado_em | (analise_id) |
-| 🌐 `preco_m2` | id, municipio, distrito, tipo, natureza (`mercado`/`arrematacao`), mediana_centavos_m2, n, periodo_inicio, periodo_fim, fonte | único (municipio, distrito, tipo, natureza, periodo_fim) |
-| 🌐 `aluguel_m2` | municipio, uf, dormitorios (`0` = todos os dormitórios), centavos_m2, referencia (AAAA-MM) | PK (municipio, uf, dormitorios, referencia) |
+| 🌐 `processo_citado` | id, analise_id (só análise do catálogo), numero_cnj (com máscara, `numeroCnjCanonico`; em `numero_invalido`, o texto da análise), descricao, situacao (`SituacaoProcesso`: `pendente`/`encontrado`/`nao_encontrado`/`tribunal_indisponivel`/`numero_invalido`), tribunal (alias do DataJud: `tjsp`, `trf3`…), classe, ultimo_movimento, ultimo_movimento_em, consultado_em (última resposta do tribunal), tentado_em (última tentativa) | (analise_id); único (analise_id, numero_cnj) |
+| 🌐 `preco_m2` | id, municipio e distrito em `chaveDeLugar` (distrito `''` = município inteiro), tipo, natureza (`mercado`/`arrematacao`), mediana_centavos_m2, n, periodo_inicio, periodo_fim, fonte | único (municipio, distrito, tipo, natureza, periodo_fim) |
+| 🌐 `aluguel_m2` | municipio (`chaveDeLugar`), uf, dormitorios (`0` = todos os dormitórios), centavos_m2, referencia (AAAA-MM) | PK (municipio, uf, dormitorios, referencia) |
 | 🌐 `enriquecimento` | imovel_id, alagamento_dist_m, score_localizacao, detalhes (json), calculado_em | PK imovel_id |
 | 🌐 `premissa` | chave, valor, descricao, fonte, atualizado_por, atualizado_em | PK chave |
 | 🌐 `regra_modalidade` | modalidade, texto_md, citacao_fonte, revisado_por, revisado_em | PK modalidade |
@@ -432,6 +444,35 @@ e a semente da flag `transcricao_llm`, desligada). O dono é `usuarioId | null` 
   `corrigirCampo` (fecha a revisão e grava o campo como `corrigido`/`especialista`
   no mesmo lote; quem chama enfileira `compatibilidade` com o `imovelId` devolvido).
 
+Camada de dados da fatia 3 (migration `0007_mercado_e_mapa`; contratos em `shared/contratos/mercado.ts`). Município e
+distrito sempre em `chaveDeLugar` (caixa alta, sem acento: a grafia do CSV da Caixa), tanto em `imovel.distrito` (A)
+quanto em `preco_m2`/`aluguel_m2` (D):
+
+- `shared/db/mercado.ts` (frente D): `gravarPrecosM2(d1, PrecoM2[])` (upsert pela chave única, valida com
+  `precoM2Schema`, em pedaços de 9 linhas num `batch`), `precosM2Vigentes(d1, { municipio, tipo, distritos,
+  naturezas? })` (o `periodo_fim` mais recente por distrito e natureza; peça `[distrito, '']` para ter o município na
+  mesma ida), `gravarAlugueisM2(d1, AluguelM2[])` e `aluguelM2Vigente(d1, { municipio, uf, dormitorios? })` (cai para
+  `dormitorios = 0` = todos). Os scripts offline podem aplicar o SQL equivalente pelo wrangler, com as mesmas chaves.
+- `shared/db/geocodificacao.ts` (frente A, A5): `imoveisSemCoordenada(d1, { ufs?, limite?, depoisDe? })` (ativos sem
+  `lat`, por id), `imoveisParaFallback(d1, …)` (sem coordenada ou abaixo de `logradouro`, e `geo_fallback_em` nulo),
+  `gravarGeocodificacao(d1, imovelId, ResultadoGeocodificacao)` / `gravarGeocodificacoes(d1, itens)` (calcula o
+  `geohash6` se não vier; `distrito` ausente não mexe, `null` apaga; fonte `opencage` marca `geo_fallback_em`),
+  `registrarFallbackSemResultado(d1, imovelId)` e `consultasDeFallbackDesde(d1, desde)` (cota de
+  `LIMITE_DIARIO_OPENCAGE`). Quem grava coordenada nova enfileira `compatibilidade` do imóvel. Toda gravação marca
+  `geo_em` (migration `0008_geo_em`); o lote offline grava pelo wrangler e não alcança a fila, então a rotina das
+  05:00 do módulo `coleta` enfileira `compatibilidade` dos `geo_fonte = 'geocodebr'` com `geo_em` nas últimas 48 h
+  (`geocodificadosPeloLoteDesde`; pedido #71 a).
+- `shared/db/processos.ts` (frente D, D.3): `registrarProcessosCitados(d1, analiseId, ProcessoCitado[])` (só análise
+  do catálogo; idempotente; fora do padrão CNJ ou com dígito verificador errado → `numero_invalido`, sem consulta), `processosAConsultar(d1, analiseId, agora)` (pendentes, tribunal fora do ar ou resposta
+  com mais de `DIAS_PARA_REVALIDAR_PROCESSO`), `gravarConsultaDatajud(d1, processoId, ConsultaDatajud)` (fora do ar
+  mantém classe, movimento e `consultado_em` da última resposta boa; `numero_invalido` não muda),
+  `processosDaAnalise`, `processosDoImovel(d1, imovelId)` (ficha, I2) e `imoveisComProcessosParaRevalidar(d1, agora)`
+  (rotina diária do módulo `enriquecimento`, 06:30).
+- `shared/db/dono.ts` (frente I2, `/api/mapa`): `doUsuario(d1, id).pinsDoMapa(onde, { caixa?, limite?, depoisDe? })`
+  → `PinDoMapa[]` (`onde` é o mesmo filtro do feed: perfil, resultado e subconsulta de imóveis; só imóveis com
+  coordenada; paginado por id no SQL; usa 8 parâmetros além dos de `onde`, que deve ficar abaixo de 90) e
+  `contarSemCoordenada(onde)`. Ambos filtrados pelos perfis do usuário (teste de isolamento).
+
 ### R2
 | Prefixo | Visibilidade | Conteúdo |
 |---|---|---|
@@ -450,7 +491,7 @@ e a semente da flag `transcricao_llm`, desligada). O dono é `usuarioId | null` 
 | `analise` | `{ imovelId \| null, documentoIds, modo, usuarioId? }` | documentos / upload F8 → frente B: extrai o texto de cada documento ainda `pendente` (grava `textos/`, `paginas`, `texto_status`; reaproveita `textos/{sha256}.json` se já existir) e analisa (lote ou imediato). `usuarioId` é o dono no upload: obrigatório quando `imovelId` é nulo (pedido #58) |
 | `lote_analise` | `{ loteId }` | cron a cada 30 min → envia e coleta lotes da Batch API |
 | `enriquecer` | `{ imovelId }` | análise concluída → frente D: DataJud e dados de mercado |
-| `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada depois do lote offline → frente A: fallback OpenCage |
+| `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada (ou abaixo de `logradouro`) depois do lote offline → frente A: fallback OpenCage |
 | `compatibilidade` | `{ imovelId } \| { perfilId }` | imóvel novo/alterado ou perfil alterado → recalcula |
 | `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier`. Convenção: `dados.destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`) e `dados.destinoId` (id da linha correspondente: `usuario.id`, `lead.id`, `lista_espera.id`, `convite.id`) dizem a quem a mensagem se refere e viram `notificacao.destino_tipo`/`destino_id` |
 
@@ -458,6 +499,7 @@ e a semente da flag `transcricao_llm`, desligada). O dono é `usuarioId | null` 
 |---|---|
 | `*/1 * * * *` | Dispatcher de jobs (padrão do Garimpo) |
 | 05:00 | Coleta de todas as fontes ativas |
+| 06:30 | Enriquecimento (frente D): enfileira `enriquecer` dos imóveis ativos com processo pendente, tribunal fora do ar ou consulta ao DataJud com mais de 7 dias |
 | a cada 30 min | Lotes da Batch API |
 | 08:00 | Resumo diário (Iniciante) e semanal às segundas (Grátis) |
 | 03:00 | Manutenção (`motor/src/manutencao`, frente H): fotos, uploads e PDFs vencidos apagados; contas marcadas para exclusão apagadas. O **encerramento** de imóveis sumidos acontece na coleta (frente A), não aqui |
@@ -494,8 +536,9 @@ da conta), `perfil_criado`, `perfil_editado`,
 | `/api/perfis` | GET/POST | usuário | Lista e cria perfis (cota por plano) |
 | `/api/perfis/:id` | GET/PUT/DELETE | dono | |
 | `/api/feed` | GET | usuário | `?perfil=&resultado=&cidade=&tipo=&ordem=&cursor=` → imóveis + compatibilidade |
-| `/api/mapa` | GET | usuário | `?perfil=&bbox=` → pontos leves (id, lat, lng, resultado, preço) |
+| `/api/mapa` | GET | usuário | `?perfil=&bbox=oeste,sul,leste,norte` (`caixaDoMapaSchema`) + os filtros do feed (`resultado` = aba, padrão `cabe`; `tipo`, `financiamento=1`, `desocupado=1`, `busca`) + cursor `depoisDe` (id do último pino) e `limite` (≤ 1000) → `{ pins: PinDoMapa[], proximo: string \| null, semCoordenada: number \| null }` (`semCoordenada` só na 1ª página: quantos da aba ficam fora do mapa) — frente I2 (pedido #72) |
 | `/api/imoveis/:id` | GET | usuário | Ficha: imóvel + análise + financeiro (com ajustes) + enriquecimento |
+| `/api/imoveis/:id?card=1` | GET | usuário | Só `{ card: CardDoFeed }`: o card do pino tocado no mapa, com os números da compatibilidade gravada (os do feed); 404 se o imóvel não está no perfil — frente I2 (pedido #72) |
 | `/api/imoveis/:id/ajustes` | PUT | usuário | Ajustes de premissas daquele imóvel → recalcula |
 | `/api/imoveis/:id/documentos` | GET | usuário | Documentos do catálogo ligados ao imóvel (papel, páginas, estado do texto, quantas citações) — frente I2 |
 | `/api/imoveis/:id/documentos/:documentoId/paginas/:pagina` | GET | usuário | Texto **mascarado** da página (R2), com os trechos citados e quem cita; 404 se o documento não for do catálogo ligado ao imóvel. O PDF original não é servido (tem os dados sem máscara): o original é o link do site oficial — frente I2 |

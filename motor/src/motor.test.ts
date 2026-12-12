@@ -24,6 +24,7 @@ describe('registro do motor', () => {
     expect(nomes(emSaoPaulo(8, 0))).toEqual(['analise', 'alertas'])
     expect(nomes(emSaoPaulo(8, 30))).toEqual(['analise'])
     expect(nomes(emSaoPaulo(8, 31))).toEqual([])
+    expect(nomes(emSaoPaulo(6, 30))).toEqual(['analise', 'enriquecimento'])
   })
 })
 

@@ -39,6 +39,7 @@ import {
 import { perfilDaLinha } from '../db/perfis'
 import { carregarPremissas } from '../db/premissas'
 import { ajusteUsuario, analise, compatibilidade, imovel, perfilFinanceiro } from '../db/schema'
+import { dadosMercado } from '../mercado/dados-mercado'
 
 export type AlvoDoRecalculo = MensagensDasFilas['compatibilidade']
 
@@ -49,8 +50,8 @@ export interface DependenciasDoRecalculo {
   /** `CHAVE_CIFRA_PERFIL` (base64), para abrir os valores do perfil. */
   chavePerfil: string
   /**
-   * Dados de mercado do imóvel (frente D, `dadosMercado`). Enquanto D não entrega, vazio: as regras
-   * usam a avaliação como valor de mercado e avisam (fatia 1).
+   * Dados de mercado do imóvel. Padrão: `dadosMercado(d1, imovel)` da frente D, a mesma que a ficha
+   * usa (o "precisa ter" e a margem do feed e da ficha batem). Os testes podem passar outra.
    */
   mercado?: (imovel: Imovel) => DadosMercado | Promise<DadosMercado>
   /** Relógio (testes). */
@@ -132,6 +133,23 @@ async function carregarAnalises(d1: D1Database, ids: string[]): Promise<Map<stri
   return porId
 }
 
+/**
+ * `dadosMercado` lembrando cada consulta pelo que ela usa (lugar, tipo e dormitórios): recalcular um
+ * perfil contra milhares de imóveis faz centenas de consultas, não milhares.
+ */
+function mercadoComMemoria(d1: D1Database): (alvo: Imovel) => Promise<DadosMercado> {
+  const memoria = new Map<string, Promise<DadosMercado>>()
+  return (alvo) => {
+    const chave = [alvo.uf, alvo.cidade, alvo.distrito ?? '', alvo.tipo, alvo.quartos ?? ''].join('|')
+    let dados = memoria.get(chave)
+    if (!dados) {
+      dados = dadosMercado(d1, alvo)
+      memoria.set(chave, dados)
+    }
+    return dados
+  }
+}
+
 interface Par {
   perfil: PerfilFinanceiro
   imovel: Linha<typeof imovel>
@@ -156,7 +174,7 @@ async function calcular(
     ctx.d1,
     pares.map((par) => par.imovel.analiseId).filter((id): id is string => Boolean(id)),
   )
-  const mercadoDe = ctx.deps.mercado ?? (() => ({}))
+  const mercadoDe = ctx.deps.mercado ?? mercadoComMemoria(ctx.d1)
   const linhas: CompatibilidadeCalculada[] = []
   let primeiroErro: string | null = null
   for (const par of pares) {

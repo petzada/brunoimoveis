@@ -141,6 +141,12 @@ export const imovel = sqliteTable(
     lng: real('lng'),
     geoPrecisao: text('geo_precisao'),
     geohash6: text('geohash6'),
+    /** `geocodebr` (lote offline) ou `opencage` (fallback). Migration 0007. */
+    geoFonte: text('geo_fonte'),
+    /** Quando o fallback online foi tentado (com ou sem resultado); nulo = nunca. Migration 0007. */
+    geoFallbackEm: data('geo_fallback_em'),
+    /** Quando a coordenada atual foi gravada (lote offline ou fallback). Migration 0008. */
+    geoEm: data('geo_em'),
     tipo: text('tipo').notNull(),
     areaPrivativaM2: real('area_privativa_m2'),
     areaTotalM2: real('area_total_m2'),
@@ -170,6 +176,8 @@ export const imovel = sqliteTable(
     index('imovel_uf_cidade_status_idx').on(t.uf, t.cidade, t.status),
     index('imovel_geohash6_idx').on(t.geohash6),
     index('imovel_status_modalidade_idx').on(t.status, t.modalidade),
+    index('imovel_geo_fallback_em_idx').on(t.geoFallbackEm),
+    index('imovel_geo_em_idx').on(t.geoEm),
   ],
 )
 
@@ -391,14 +399,26 @@ export const processoCitado = sqliteTable(
     analiseId: text('analise_id')
       .notNull()
       .references(() => analise.id, { onDelete: 'cascade' }),
+    /** Com máscara (`numeroCnjCanonico`); em `numero_invalido`, o texto como veio da análise. */
     numeroCnj: text('numero_cnj').notNull(),
+    /** Alias do DataJud (`tjsp`, `trf3`…). */
     tribunal: text('tribunal'),
     classe: text('classe'),
     ultimoMovimento: text('ultimo_movimento'),
     ultimoMovimentoEm: data('ultimo_movimento_em'),
+    /** Última vez que o tribunal respondeu (encontrado ou não). */
     consultadoEm: data('consultado_em'),
+    /** Descrição curta da análise. Migration 0007. */
+    descricao: text('descricao'),
+    /** `SituacaoProcesso` (shared/contratos/mercado.ts). Migration 0007. */
+    situacao: text('situacao').notNull().default('pendente'),
+    /** Última tentativa de consulta, inclusive com o tribunal fora do ar. Migration 0007. */
+    tentadoEm: data('tentado_em'),
   },
-  (t) => [index('processo_citado_analise_idx').on(t.analiseId)],
+  (t) => [
+    index('processo_citado_analise_idx').on(t.analiseId),
+    uniqueIndex('processo_citado_analise_numero_uq').on(t.analiseId, t.numeroCnj),
+  ],
 )
 
 export const precoM2 = sqliteTable(
