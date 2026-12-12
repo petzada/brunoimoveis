@@ -20,7 +20,6 @@
     "e2e": "playwright test",
     "evals": "evalite run",
     "db:migrate:local": "wrangler d1 migrations apply leiloes --local --persist-to .wrangler/state",
-    "db:seed:local": "wrangler d1 execute leiloes --local --persist-to .wrangler/state --file shared/db/seeds/0001_inicial.sql",
     "db:sql": "drizzle-kit export --config drizzle.config.ts"
   },
   "packageManager": "pnpm@12.16.0",
