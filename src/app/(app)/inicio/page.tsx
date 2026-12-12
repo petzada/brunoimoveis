@@ -95,11 +95,12 @@ function titulo(feed: Feed, dinheiro: number): string {
 function rotuloDaFolha(feed: Feed): string {
   const n = feed.contagens[feed.filtros.resultado]
   const quantos = n === 0 ? 'Nenhum imóvel' : imoveis(n)
-  if (feed.filtros.resultado === 'cabe') return `${quantos} ${n === 1 ? 'cabe' : 'cabem'}`
+  const um = n <= 1
+  if (feed.filtros.resultado === 'cabe') return `${quantos} ${um ? 'cabe' : 'cabem'}`
   if (feed.filtros.resultado === 'apertado') {
-    return `${quantos} ${n === 1 ? 'fica apertado' : 'ficam apertados'}`
+    return `${quantos} ${um ? 'fica apertado' : 'ficam apertados'}`
   }
-  return `${quantos} ${n === 1 ? 'não cabe' : 'não cabem'}`
+  return `${quantos} ${um ? 'não cabe' : 'não cabem'}`
 }
 
 export default async function Inicio({ searchParams }: { searchParams: Parametros }) {
@@ -111,7 +112,6 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
 
   const filtros = filtrosDaUrl(paraUrl(parametros))
   filtros.cursor = 0
-  const vista: Vista = parametros.vista === 'lista' ? 'lista' : 'mapa'
   const [feed, plano, canceladaEm] = await Promise.all([
     carregarFeed(sessao, ativo, filtros),
     planoEfetivo(sessao.ambiente.DB, sessao.usuarioId),
@@ -131,6 +131,14 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
   ).catch(() => undefined)
 
   const recalculando = parametros.recalculando === '1'
+  // Sem `?vista=`, o celular abre no mapa; com a aba vazia, na lista (o estado "nenhum cabe" com os
+  // 3 mais próximos e as saídas é da lista, mockup fatia1).
+  const vista: Vista =
+    parametros.vista === 'lista' || parametros.vista === 'mapa'
+      ? parametros.vista
+      : feed.contagens[filtros.resultado] === 0
+        ? 'lista'
+        : 'mapa'
   const resumo = resumoDoPerfil(ativo)
   const listaDePerfis = todos.map((p) => ({ id: p.id, nome: p.nome, resumo: resumoDoPerfil(p) }))
   const consulta = new URL(linkDoFeed(ativo.id, filtros, {}, vista), 'http://x').searchParams.toString()
@@ -159,7 +167,7 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
   const comMapa = feed.estado === 'pronto'
   const mapaAberto = comMapa && vista === 'mapa'
   const linkDaLista = linkDoFeed(ativo.id, filtros, {}, 'lista')
-  const linkDoMapa = linkDoFeed(ativo.id, filtros, {}, 'mapa')
+  const linkDoMapa = `${linkDoFeed(ativo.id, filtros, {}, 'mapa')}&vista=mapa`
   const consultaDoMapa = new URLSearchParams(consulta)
   consultaDoMapa.delete('ordem')
   consultaDoMapa.delete('vista')
