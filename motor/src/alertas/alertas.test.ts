@@ -159,7 +159,7 @@ describe('rotina de alertas até o e-mail', () => {
     expect(recebidos).toHaveLength(1)
     const url = `http://localhost:3000/api/descadastro?token=${await tokenDeDescadastro(env.DB, usuarioId)}`
     expect(recebidos[0]!.cabecalhos).toEqual(cabecalhosDeDescadastro(url))
-    expect(recebidos[0]!.assunto).toBe('1 imóvel novo para o seu perfil')
+    expect(recebidos[0]!.assunto).toBe('Novidades no seu perfil: 1 imóvel')
     expect(recebidos[0]!.html).toContain(url.replace(/&/g, '&amp;'))
     expect(recebidos[0]!.html).not.toMatch(/<img|<script/i)
     expect(

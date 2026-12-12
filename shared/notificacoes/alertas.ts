@@ -51,7 +51,7 @@ import {
   tokenDeDescadastro,
   type EventoDeFavorito,
 } from '../db/notificacoes'
-import { compatibilidade, imovel, perfilFinanceiro } from '../db/schema'
+import { compatibilidade, imovel, imovelEvento, perfilFinanceiro } from '../db/schema'
 import type { DadosDoAlerta, ImovelDoAlerta, ModeloDeAlerta } from '../email/modelos'
 import { ehModeloDeAlerta } from '../email/modelos'
 
@@ -258,6 +258,17 @@ export async function dadosDosItens(
     ).map((p) => [p.id, p.nome]),
   )
   const compatibilidades = await eu.compatibilidades(inArray(compatibilidade.imovelId, ids))
+  // Preço antes da queda (motivo `preco_caiu`: a `referencia` é o id do evento, catálogo público).
+  const idsDeEventos = itens
+    .filter((item) => item.motivo === 'preco_caiu' && item.referencia)
+    .map((item) => item.referencia)
+  const precosAnteriores = new Map(
+    idsDeEventos.length === 0
+      ? []
+      : (await global(d1).selecionar(imovelEvento, inArray(imovelEvento.id, idsDeEventos))).map(
+          (evento) => [evento.id, numero(evento.antes, 'precoCentavos')],
+        ),
+  )
 
   const dados: ImovelDoAlerta[] = []
   for (const item of itens) {
@@ -278,18 +289,28 @@ export async function dadosDosItens(
           PESO[b.resultado as ResultadoCompatibilidade] -
             PESO[a.resultado as ResultadoCompatibilidade] || b.nota - a.nota,
       )[0]
+    const custoTotal = (escolhida?.financeiro as { custoTotalCentavos?: unknown } | undefined)
+      ?.custoTotalCentavos
+    const bairro = [linha.bairro, linha.distrito].find((parte) => Boolean(parte?.trim()))
     dados.push({
       imovelId: linha.id,
       motivo: item.motivo,
       tipo: linha.tipo,
-      local: [linha.bairro, linha.cidade]
-        .filter((parte): parte is string => Boolean(parte?.trim()))
-        .map(nomeProprio)
-        .join(', '),
+      bairro: bairro ? nomeProprio(bairro) : null,
+      cidade: nomeProprio(linha.cidade),
       precoCentavos: linha.precoCentavos ?? null,
+      precoAnteriorCentavos:
+        item.motivo === 'preco_caiu' ? (precosAnteriores.get(item.referencia) ?? null) : null,
+      custoTotalCentavos:
+        typeof custoTotal === 'number' && Number.isFinite(custoTotal) && custoTotal >= 0
+          ? Math.round(custoTotal)
+          : null,
       resultado: (escolhida?.resultado as ResultadoCompatibilidade | undefined) ?? null,
       perfil: escolhida ? (nomes.get(escolhida.perfilId) ?? null) : null,
-      dataLeilao: proximoLeilao(linha, agora),
+      dataLeilao:
+        item.motivo === 'leilao_48h' && item.referencia
+          ? item.referencia
+          : proximoLeilao(linha, agora),
     })
   }
   return dados
@@ -347,6 +368,7 @@ export async function mensagemDeAlerta(
     itens: imoveis,
     excedentes: excedentes.length,
     urlDescadastro: urlDeDescadastro(ambiente.URL_BASE, await tokenDeDescadastro(d1, usuarioId)),
+    janela: janela.toISOString(),
   }
   return { destino: destinatario.email, modelo, dados, chaveIdempotencia: chave }
 }
@@ -440,12 +462,19 @@ export async function rodarAlertas(
 /**
  * Na hora do envio de um alerta ou resumo: o e-mail atual do usuário, se a conta existe, não está
  * marcada para exclusão e os alertas por e-mail continuam ligados (a pessoa pode ter se descadastrado
- * depois de a mensagem entrar na fila). `null` = não enviar. Outros modelos passam direto.
+ * depois de a mensagem entrar na fila). `null` = não enviar. `conta_apagada` só sai se a conta já não
+ * existe (entrar de novo cancela a exclusão). Outros modelos passam direto.
  */
 export async function destinoAtualDoAlerta(
   d1: D1Database,
   mensagem: MensagemSaida,
 ): Promise<string | null> {
+  if (mensagem.modelo === 'conta_apagada') {
+    // Só depois de a conta sumir de fato (a manutenção enfileira antes de apagar; ./conta.ts).
+    const usuarioId = mensagem.dados.destinoId
+    if (typeof usuarioId !== 'string') return null
+    return (await doUsuario(d1, usuarioId).eu()) ? null : mensagem.destino
+  }
   if (!ehModeloDeAlerta(mensagem.modelo)) return mensagem.destino
   const usuarioId = mensagem.dados.destinoId
   if (mensagem.dados.destinoTipo !== 'usuario' || typeof usuarioId !== 'string') return null

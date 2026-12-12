@@ -12,12 +12,11 @@ import {
   Heading,
   Hr,
   Html,
-  Link,
   Preview,
   Section,
   Text,
 } from 'react-email'
-import { AVISO_LEGAL, NOME_DO_PRODUTO, RODAPE } from './textos'
+import { NOME_DO_PRODUTO } from './textos'
 
 /** Papéis de `docs/telas/tokens.css` (só os que o e-mail usa). */
 export const COR = {
@@ -59,18 +58,15 @@ export const ESTILO = {
   rodape: { margin: '0 0 8px', fontSize: '12px', lineHeight: '16px', color: COR.textoFraco },
 } as const
 
-export interface LinksDoRodape {
-  /** Link de descadastro de um clique (alertas e resumos). */
-  descadastro?: string
-  /** `/conta`, para mudar a frequência. */
-  preferencias?: string
-}
-
+/**
+ * Moldura de todo e-mail: marca, título, conteúdo e rodapé. `rodape` são as linhas já montadas (as
+ * do texto da G e o aviso legal, `./texto.tsx`), cada uma num parágrafo pequeno.
+ */
 export function Moldura(props: {
   previa: string
   titulo: string
   children: ReactNode
-  rodape?: LinksDoRodape
+  rodape: ReactNode[]
 }) {
   const { previa, titulo, children, rodape } = props
   return (
@@ -88,23 +84,11 @@ export function Moldura(props: {
           </Heading>
           {children}
           <Hr style={ESTILO.linha} />
-          {rodape?.descadastro || rodape?.preferencias ? (
-            <Text style={ESTILO.rodape}>
-              {RODAPE.porQueRecebe}{' '}
-              {rodape.preferencias ? (
-                <Link href={rodape.preferencias} style={ESTILO.link}>
-                  {RODAPE.preferencias}
-                </Link>
-              ) : null}
-              {rodape.preferencias && rodape.descadastro ? ' · ' : null}
-              {rodape.descadastro ? (
-                <Link href={rodape.descadastro} style={ESTILO.link}>
-                  {RODAPE.descadastro}
-                </Link>
-              ) : null}
+          {rodape.map((linha, i) => (
+            <Text key={i} style={ESTILO.rodape}>
+              {linha}
             </Text>
-          ) : null}
-          <Text style={ESTILO.rodape}>{AVISO_LEGAL}</Text>
+          ))}
         </Container>
       </Body>
     </Html>

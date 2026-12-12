@@ -179,7 +179,11 @@ describe('alerta imediato', () => {
     const dados = mensagem!.dados as unknown as DadosDoAlerta
     expect(dados.itens).toHaveLength(5)
     expect(dados.excedentes).toBe(2)
-    expect(dados.itens[0]).toMatchObject({ motivo: 'novo', local: 'Vila Mariana, Sao Paulo' })
+    expect(dados.itens[0]).toMatchObject({
+      motivo: 'novo',
+      bairro: 'Vila Mariana',
+      cidade: 'Sao Paulo',
+    })
     expect(dados.urlDescadastro).toBe(
       `http://localhost:3000/api/descadastro?token=${await tokenDeDescadastro(d1, usuarioId)}`,
     )

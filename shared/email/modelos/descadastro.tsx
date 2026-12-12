@@ -1,20 +1,26 @@
 // Página pública do link de descadastro (`/api/descadastro`, frente H; mockup "Descadastro" em
-// `docs/telas/fatia5-conta-perfis-glossario-painel.html`). Mesma moldura visual dos e-mails, servida
-// como página: HTML estático, sem script, sem imagem, sem fonte externa.
+// `docs/telas/fatia5-conta-perfis-glossario-painel.html`, AINDA NÃO APROVADO: exceção à D31 registrada
+// no pedido #88, porque o descadastro é obrigatório). Mesma moldura visual dos e-mails, servida
+// como página: HTML estático, sem script, sem imagem, sem fonte externa. Textos da G
+// (`paginaDeDescadastro`); "desfazer" e "só o semanal" ainda com texto provisório (`COMPLEMENTOS`).
 //
 // O `GET` só mostra a confirmação (antivírus e pré-visualizações abrem links sozinhos; pedido #82b);
 // quem desliga é o `POST` do botão ou o one-click do cliente de e-mail (RFC 8058).
 import type { ReactNode } from 'react'
 import { Body, Container, Head, Heading, Html, Link, Text } from 'react-email'
 import { COR, ESTILO } from './moldura'
-import { AVISO_LEGAL, DESCADASTRO, NOME_DO_PRODUTO } from './textos'
+import { AVISO_LEGAL, COMPLEMENTOS, NOME_DO_PRODUTO, TEXTOS } from './textos'
+
+const G = TEXTOS.paginaDeDescadastro
+const EXTRA = COMPLEMENTOS.descadastro
 
 export type EstadoDaPaginaDeDescadastro =
   | { tipo: 'confirmar' }
-  | { tipo: 'feito'; emailMascarado: string | null }
+  | { tipo: 'feito' }
   | { tipo: 'religado' }
   | { tipo: 'semanal' }
   | { tipo: 'invalido' }
+  | { tipo: 'erro' }
 
 /** O que o botão da página pede ao `POST` (campo `acao`). */
 export const ACOES_DO_DESCADASTRO = ['parar', 'desfazer', 'semanal'] as const
@@ -52,7 +58,7 @@ function Pagina(props: { titulo: string; children: ReactNode }) {
   return (
     <Html lang="pt-BR">
       <Head>
-        <title>{`${DESCADASTRO.tituloDaAba} · ${NOME_DO_PRODUTO}`}</title>
+        <title>{`${EXTRA.tituloDaAba} · ${NOME_DO_PRODUTO}`}</title>
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="robots" content="noindex" />
         <meta name="referrer" content="no-referrer" />
@@ -81,62 +87,71 @@ export function PaginaDeDescadastro(props: {
   urlBase: string
 }) {
   const { estado, acaoDoFormulario, urlBase } = props
-  const conta = (
-    <Text style={ESTILO.fraco}>
-      <Link href={`${urlBase}/conta`} style={ESTILO.link}>
-        {DESCADASTRO.conta}
+  const linkPara = (href: string, rotulo: string) => (
+    <Text style={{ margin: '24px 0' }}>
+      <Link href={href} style={ESTILO.link}>
+        {rotulo}
       </Link>
     </Text>
   )
   switch (estado.tipo) {
     case 'confirmar':
       return (
-        <Pagina titulo={DESCADASTRO.confirmar.titulo}>
-          <Text style={ESTILO.texto}>{DESCADASTRO.confirmar.corpo}</Text>
+        <Pagina titulo={G.confirmar.titulo}>
+          <Text style={ESTILO.texto}>{G.confirmar.texto}</Text>
           <Formulario acaoDoFormulario={acaoDoFormulario} acao="parar">
-            {DESCADASTRO.confirmar.botao}
+            {G.confirmar.botao}
           </Formulario>
           <Formulario acaoDoFormulario={acaoDoFormulario} acao="semanal" secundario>
-            {DESCADASTRO.confirmar.semanal}
+            {EXTRA.soSemanal}
           </Formulario>
-          {conta}
         </Pagina>
       )
     case 'feito':
       return (
-        <Pagina titulo={DESCADASTRO.feito.titulo}>
-          <Text style={ESTILO.texto}>{DESCADASTRO.feito.corpo(estado.emailMascarado)}</Text>
+        <Pagina titulo={G.feito.titulo}>
+          <Text style={ESTILO.texto}>{G.feito.texto}</Text>
           <Formulario acaoDoFormulario={acaoDoFormulario} acao="desfazer" secundario>
-            {DESCADASTRO.feito.desfazer}
+            {EXTRA.desfazer}
           </Formulario>
           <Formulario acaoDoFormulario={acaoDoFormulario} acao="semanal" secundario>
-            {DESCADASTRO.feito.semanal}
+            {EXTRA.escolherSemanal}
           </Formulario>
+          {G.feito.link ? linkPara(`${urlBase}/conta`, G.feito.link) : null}
         </Pagina>
       )
     case 'religado':
       return (
-        <Pagina titulo={DESCADASTRO.religado.titulo}>
-          <Text style={ESTILO.texto}>{DESCADASTRO.religado.corpo}</Text>
-          {conta}
+        <Pagina titulo={EXTRA.religado.titulo}>
+          <Text style={ESTILO.texto}>{EXTRA.religado.texto}</Text>
+          {G.feito.link ? linkPara(`${urlBase}/conta`, G.feito.link) : null}
         </Pagina>
       )
     case 'semanal':
       return (
-        <Pagina titulo={DESCADASTRO.semanal.titulo}>
-          <Text style={ESTILO.texto}>{DESCADASTRO.semanal.corpo}</Text>
-          {conta}
+        <Pagina titulo={EXTRA.semanal.titulo}>
+          <Text style={ESTILO.texto}>{EXTRA.semanal.texto}</Text>
+          {G.feito.link ? linkPara(`${urlBase}/conta`, G.feito.link) : null}
         </Pagina>
       )
     case 'invalido':
       return (
-        <Pagina titulo={DESCADASTRO.invalido.titulo}>
-          <Text style={ESTILO.texto}>{DESCADASTRO.invalido.corpo}</Text>
+        <Pagina titulo={G.invalido.titulo}>
+          <Text style={ESTILO.texto}>{G.invalido.texto}</Text>
           <Text style={{ margin: '24px 0' }}>
             <Link href={`${urlBase}/entrar`} style={ESTILO.botao}>
-              {DESCADASTRO.invalido.botao}
+              {G.invalido.link ?? G.invalido.botao}
             </Link>
           </Text>
+        </Pagina>
+      )
+    case 'erro':
+      return (
+        <Pagina titulo={G.erro.titulo}>
+          <Text style={ESTILO.texto}>{G.erro.texto}</Text>
+          <Formulario acaoDoFormulario={acaoDoFormulario} acao="parar">
+            {G.erro.botao ?? G.confirmar.botao}
+          </Formulario>
         </Pagina>
       )
   }

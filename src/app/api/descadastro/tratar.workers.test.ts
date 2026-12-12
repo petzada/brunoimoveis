@@ -39,7 +39,7 @@ describe('GET', () => {
     expect(resposta.headers.get('Referrer-Policy')).toBe('no-referrer')
     expect(resposta.headers.get('X-Robots-Tag')).toBe('noindex')
     const html = await resposta.text()
-    expect(html).toContain('Parar os alertas por e-mail?')
+    expect(html).toContain('Parar de receber alertas?')
     expect(html).toContain(`action="/api/descadastro?token=${token}"`)
     expect((await prefs(usuarioId)).emailLigado).toBe(true)
   })
@@ -47,7 +47,7 @@ describe('GET', () => {
   it('token fora do formato: 404 com a página de link inválido', async () => {
     const resposta = await tratarGetDoDescadastro(new Request(url('curto')), AMBIENTE)
     expect(resposta.status).toBe(404)
-    expect(await resposta.text()).toContain('Este link não vale mais')
+    expect(await resposta.text()).toContain('Link inválido ou antigo')
   })
 })
 
@@ -71,9 +71,9 @@ describe('POST', () => {
     expect(parar.status).toBe(200)
     const htmlParar = await parar.text()
     expect(htmlParar).toContain('Pronto, você não recebe mais alertas')
-    // O e-mail aparece mascarado, nunca inteiro.
+    // A página não mostra o e-mail da pessoa (nem mascarado: o texto da G não pede).
     expect(htmlParar).not.toContain(email)
-    expect(htmlParar).toContain(`${email[0]}•••@`)
+    expect(htmlParar).not.toContain(email.split('@')[1]!)
     expect((await prefs(usuarioId)).emailLigado).toBe(false)
 
     const desfazer = await tratarPostDoDescadastro(post(token, { acao: 'desfazer' }), AMBIENTE)
@@ -93,6 +93,29 @@ describe('POST', () => {
     const outra = await pessoa()
     await tratarPostDoDescadastro(new Request(url(outra.token), { method: 'POST' }), AMBIENTE)
     expect((await prefs(outra.usuarioId)).emailLigado).toBe(false)
+  })
+
+  it('banco fora: 503 com a página "não deu certo agora" e o botão de tentar de novo', async () => {
+    const { token } = await pessoa()
+    const quebrado = {
+      ...AMBIENTE,
+      DB: {
+        prepare: () => {
+          throw new Error('D1 fora')
+        },
+        batch: () => Promise.reject(new Error('D1 fora')),
+      } as unknown as typeof AMBIENTE.DB,
+    }
+    const pagina = await tratarPostDoDescadastro(post(token, { acao: 'parar' }), quebrado)
+    expect(pagina.status).toBe(503)
+    const html = await pagina.text()
+    expect(html).toContain('Não deu certo agora')
+    expect(html).toContain('value="parar"')
+    const umClique = await tratarPostDoDescadastro(
+      post(token, { 'List-Unsubscribe': 'One-Click' }),
+      quebrado,
+    )
+    expect(umClique.status).toBe(503)
   })
 
   it('token desconhecido: 404 e nenhuma conta muda', async () => {

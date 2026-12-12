@@ -10,13 +10,12 @@
 // - `POST` do formulário da página, campo `acao`: `parar` (padrão) desliga; `desfazer` religa;
 //   `semanal` religa só com o resumo semanal. Responde a página do novo estado.
 // - Token que não existe: 404 (página ou texto curto no one-click).
+// - Banco fora no POST: 503 com a página "não deu certo agora" e o botão para tentar de novo.
 import type { AmbienteDaWeb } from '@shared/contratos/ambiente'
 import { tokenDeDescadastroSchema } from '@shared/contratos/notificacoes'
-import { doUsuario } from '@shared/db/dono'
 import { descadastrarPorToken, gravarPreferencias } from '@shared/db/notificacoes'
 import {
   ACOES_DO_DESCADASTRO,
-  emailMascarado,
   paginaDeDescadastro,
   type AcaoDoDescadastro,
   type EstadoDaPaginaDeDescadastro,
@@ -97,32 +96,33 @@ export async function tratarPostDoDescadastro(
 ): Promise<Response> {
   const token = tokenDaUrl(requisicao)
   const { umClique, acao } = await lerPost(requisicao)
-  const dono = token ? await descadastrarPorToken(ambiente.DB, token) : null
-  if (!dono) {
-    return umClique
-      ? new Response('link inválido', { status: 404, headers: TEXTO })
-      : pagina({ tipo: 'invalido' }, ambiente, null, 404)
-  }
-  if (umClique) return new Response('ok', { status: 200, headers: TEXTO })
+  try {
+    const dono = token ? await descadastrarPorToken(ambiente.DB, token) : null
+    if (!dono) {
+      return umClique
+        ? new Response('link inválido', { status: 404, headers: TEXTO })
+        : pagina({ tipo: 'invalido' }, ambiente, null, 404)
+    }
+    if (umClique) return new Response('ok', { status: 200, headers: TEXTO })
 
-  if (acao === 'desfazer') {
-    await gravarPreferencias(ambiente.DB, dono.usuarioId, { emailLigado: true }, opcoes.agora)
-    return pagina({ tipo: 'religado' }, ambiente, token, 200)
+    if (acao === 'desfazer') {
+      await gravarPreferencias(ambiente.DB, dono.usuarioId, { emailLigado: true }, opcoes.agora)
+      return pagina({ tipo: 'religado' }, ambiente, token, 200)
+    }
+    if (acao === 'semanal') {
+      await gravarPreferencias(
+        ambiente.DB,
+        dono.usuarioId,
+        { emailLigado: true, frequencia: 'semanal' },
+        opcoes.agora,
+      )
+      return pagina({ tipo: 'semanal' }, ambiente, token, 200)
+    }
+    return pagina({ tipo: 'feito' }, ambiente, token, 200)
+  } catch (erro) {
+    console.error('descadastro: falhou', { erro: erro instanceof Error ? erro.name : 'erro' })
+    return umClique
+      ? new Response('tente de novo', { status: 503, headers: TEXTO })
+      : pagina({ tipo: 'erro' }, ambiente, token, 503)
   }
-  if (acao === 'semanal') {
-    await gravarPreferencias(
-      ambiente.DB,
-      dono.usuarioId,
-      { emailLigado: true, frequencia: 'semanal' },
-      opcoes.agora,
-    )
-    return pagina({ tipo: 'semanal' }, ambiente, token, 200)
-  }
-  const email = (await doUsuario(ambiente.DB, dono.usuarioId).eu())?.email ?? null
-  return pagina(
-    { tipo: 'feito', emailMascarado: email ? emailMascarado(email) : null },
-    ambiente,
-    token,
-    200,
-  )
 }

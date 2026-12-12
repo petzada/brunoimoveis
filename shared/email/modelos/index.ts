@@ -1,37 +1,33 @@
 // Modelos de e-mail (frente H, H3; notificacoes.md §3), em react-email com a identidade do DESIGN.md.
 // `montarEmail(modelo, dados, contexto)` desenha o e-mail de uma `MensagemSaida` da fila `notificar`.
-// Fora da fila: `emailDeLogin` (o link mágico do Better Auth), `emailDeContaApagada` (manutenção) e
-// `paginaDeDescadastro` (a rota pública `/api/descadastro`).
+// Fora da fila: `emailDeLogin` (o link mágico do Better Auth) e `paginaDeDescadastro` (a rota pública
+// `/api/descadastro`).
 //
-// Português simples, sem recomendação de compra, com o aviso legal no rodapé. Sem imagem, pixel ou
-// script: nenhum rastreador nosso. Textos provisórios em `./textos.ts` (a frente G entrega os finais).
+// Textos da frente G (`docs/conteudo/emails.json`, via `./textos.ts`), português simples, sem
+// recomendação de compra, com o aviso legal no rodapé. Sem imagem, pixel ou script: nenhum
+// rastreador nosso (o rastreio da MillionSend fica desligado no domínio; `shared/email/millionsend.ts`).
 import { render } from '@react-email/render'
 import type { ReactElement } from 'react'
 import type { EmailParaEnviar } from '../../contratos/email'
 import { cabecalhosDeDescadastro } from '../../contratos/notificacoes'
 import type { ModeloMensagem } from '../../contratos/portas'
-import { DIAS_DE_RETENCAO_DO_UPLOAD } from '../../contratos/upload'
 import { VALIDADE_DO_LINK_MIN } from '../link-magico'
-import { assuntoDoAlerta, EmailDeAlerta, type VarianteDoAlerta } from './alerta'
+import { EmailDeAlerta, valoresDoAlerta } from './alerta'
 import {
   dadosDaAnaliseProntaSchema,
+  dadosDaExclusaoPedidaSchema,
   dadosDaListaDeEsperaSchema,
   dadosDoAlertaSchema,
   dadosDoLoginSchema,
 } from './dados'
 import { PaginaDeDescadastro, type EstadoDaPaginaDeDescadastro } from './descadastro'
-import {
-  EmailDaListaDeEspera,
-  EmailDeAnalisePronta,
-  EmailDeContaApagada,
-  EmailDeConvite,
-  EmailDeLogin,
-} from './simples'
-import { ANALISE_PRONTA, CONTA_APAGADA, CONVITE, LISTA_ESPERA, LOGIN } from './textos'
-import { dataEmSaoPaulo, semBarraNoFim } from './util'
+import { preencherTexto } from '../../contratos/conteudo'
+import { EmailDeTexto, type Valores } from './texto'
+import { textoDoModelo } from './textos'
+import { dataEmSaoPaulo, dataHoraEmSaoPaulo, diaEmSaoPauloCurto, semBarraNoFim } from './util'
 
-export { AVISO_LEGAL } from './textos'
-export { dataEmSaoPaulo, emailMascarado } from './util'
+export { AVISO_LEGAL, TEXTOS } from './textos'
+export { dataEmSaoPaulo, emailMascarado, enderecoDoRemetente } from './util'
 export {
   dadosDoAlertaSchema,
   imovelDoAlertaSchema,
@@ -55,6 +51,13 @@ export interface EmailMontado {
 export interface ContextoDoModelo {
   /** `URL_BASE` do Worker. */
   urlBase: string
+  /**
+   * Endereço de contato citado nos e-mails da conta (`{{emailContato}}`). Hoje é o do remetente
+   * (`EMAIL_REMETENTE`), até o fundador preencher o do encarregado (pedido #88).
+   */
+  emailContato?: string
+  /** Relógio (testes). */
+  agora?: Date
 }
 
 /** Modelos que `montarEmail` sabe desenhar. `isca_a`/`isca_b` são do M1 (D14). */
@@ -66,6 +69,8 @@ export const MODELOS_PRONTOS = [
   'resumo_diario',
   'resumo_semanal',
   'analise_pronta',
+  'conta_exclusao_pedida',
+  'conta_apagada',
 ] as const satisfies ModeloMensagem[]
 export type ModeloPronto = (typeof MODELOS_PRONTOS)[number]
 
@@ -81,12 +86,6 @@ export function ehModeloDeAlerta(modelo: ModeloMensagem): modelo is ModeloDeAler
   return (MODELOS_DE_ALERTA as readonly string[]).includes(modelo)
 }
 
-const VARIANTE: Record<ModeloDeAlerta, VarianteDoAlerta> = {
-  alerta_imediato: 'imediato',
-  resumo_diario: 'diario',
-  resumo_semanal: 'semanal',
-}
-
 /** HTML e texto do mesmo elemento (o texto vai junto para clientes sem HTML e para o filtro de spam). */
 async function desenhar(
   assunto: string,
@@ -97,9 +96,15 @@ async function desenhar(
   return cabecalhos ? { assunto, texto, html, cabecalhos } : { assunto, texto, html }
 }
 
+/** Variável do `emailContato` (e-mails da conta): sem endereço configurado, lança. */
+function emailContato(contexto: ContextoDoModelo): string {
+  if (!contexto.emailContato) throw new Error("falta o 'emailContato' no contexto do e-mail")
+  return contexto.emailContato
+}
+
 /**
- * Monta o e-mail do modelo. Modelo que ainda não existe (iscas, M1) ou dados fora do formato lançam
- * (a mensagem vai para a DLQ em vez de sair um e-mail quebrado).
+ * Monta o e-mail do modelo. Modelo que ainda não existe (iscas, M1), dados fora do formato ou
+ * variável do texto sem valor lançam (a mensagem vai para a DLQ em vez de sair um e-mail quebrado).
  */
 export async function montarEmail(
   modelo: ModeloMensagem,
@@ -107,68 +112,74 @@ export async function montarEmail(
   contexto: ContextoDoModelo,
 ): Promise<EmailMontado> {
   const urlBase = semBarraNoFim(contexto.urlBase)
+  const agora = contexto.agora ?? new Date()
+  const transacional = { urlPrivacidade: `${urlBase}/privacidade` }
+  const simples = (
+    modeloDoTexto: Exclude<ModeloPronto, ModeloDeAlerta>,
+    valores: Valores,
+  ): Promise<EmailMontado> => {
+    const texto = textoDoModelo(modeloDoTexto)
+    const todos = { ...transacional, ...valores }
+    return desenhar(preencherTexto(texto.assunto, todos), EmailDeTexto({ texto, valores: todos }))
+  }
   switch (modelo) {
     case 'alerta_imediato':
     case 'resumo_diario':
     case 'resumo_semanal': {
       const lidos = dadosDoAlertaSchema.parse(dados)
-      const variante = VARIANTE[modelo]
+      const valores = valoresDoAlerta(lidos, { urlBase, agora, dia: diaEmSaoPauloCurto })
       return desenhar(
-        assuntoDoAlerta(variante, lidos),
-        EmailDeAlerta({ variante, dados: lidos, urlBase }),
+        preencherTexto(textoDoModelo(modelo).assunto, valores),
+        EmailDeAlerta({ modelo, dados: lidos, valores, urlBase }),
         cabecalhosDeDescadastro(lidos.urlDescadastro),
       )
     }
     case 'login': {
       const { link } = dadosDoLoginSchema.parse(dados)
-      return desenhar(LOGIN.assunto, EmailDeLogin({ link, minutos: VALIDADE_DO_LINK_MIN }))
+      return simples('login', { urlLink: link, validadeMin: String(VALIDADE_DO_LINK_MIN) })
     }
     case 'analise_pronta': {
-      const { analiseId } = dadosDaAnaliseProntaSchema.parse(dados)
-      return desenhar(
-        ANALISE_PRONTA.assunto,
-        EmailDeAnalisePronta({
-          link: `${urlBase}/analises/${encodeURIComponent(analiseId)}`,
-          diasDeRetencao: DIAS_DE_RETENCAO_DO_UPLOAD,
-        }),
-      )
+      const { analiseId, enviadoEm } = dadosDaAnaliseProntaSchema.parse(dados)
+      return simples('analise_pronta', {
+        dataEnvio: dataEmSaoPaulo(enviadoEm ?? agora),
+        urlAnalise: `${urlBase}/analises/${encodeURIComponent(analiseId)}`,
+      })
     }
     case 'lista_espera': {
       const { desde } = dadosDaListaDeEsperaSchema.parse(dados)
-      return desenhar(
-        LISTA_ESPERA.assunto,
-        EmailDaListaDeEspera({
-          desde: desde ? dataEmSaoPaulo(desde) : null,
-          glossario: `${urlBase}/glossario`,
-        }),
-      )
+      return simples('lista_espera', {
+        dataInscricao: dataEmSaoPaulo(desde ?? agora),
+        urlGlossario: `${urlBase}/glossario`,
+      })
     }
     case 'convite':
-      return desenhar(CONVITE.assunto, EmailDeConvite({ link: `${urlBase}/entrar` }))
+      return simples('convite', { urlEntrar: `${urlBase}/entrar` })
+    case 'conta_exclusao_pedida': {
+      const { apagarEm } = dadosDaExclusaoPedidaSchema.parse(dados)
+      return simples('conta_exclusao_pedida', {
+        dataExclusao: dataHoraEmSaoPaulo(apagarEm),
+        urlEntrar: `${urlBase}/entrar`,
+        emailContato: emailContato(contexto),
+      })
+    }
+    case 'conta_apagada':
+      return simples('conta_apagada', { emailContato: emailContato(contexto) })
     default:
       throw new Error(`modelo de e-mail '${modelo}' ainda não existe (M1)`)
   }
 }
 
 /**
- * E-mail do link mágico (modelo `login` definitivo). O envio é do Better Auth (`shared/auth`, serial):
- * o pedido serial #83 (1) troca o modelo provisório de `shared/email/link-magico.ts` por este.
+ * E-mail do link mágico (modelo `login`). O envio é do Better Auth (`shared/auth`): a base dos links
+ * do rodapé é a do próprio link mágico (o mesmo `URL_BASE`).
  */
 export async function emailDeLogin(para: string, link: string): Promise<EmailParaEnviar> {
-  const { assunto, texto, html } = await montarEmail('login', { link }, { urlBase: '' })
+  const { assunto, texto, html } = await montarEmail(
+    'login',
+    { link },
+    { urlBase: new URL(link).origin },
+  )
   return { para, assunto, texto, html }
-}
-
-/**
- * Confirmação de conta apagada (LGPD), enviada pela manutenção depois de apagar a conta. Fora da fila
- * `notificar`: a conta já não existe e o e-mail não fica guardado em lugar nenhum.
- */
-export async function emailDeContaApagada(
-  para: string,
-  chaveDeIdempotencia: string,
-): Promise<EmailParaEnviar> {
-  const { texto, html } = await desenhar(CONTA_APAGADA.assunto, EmailDeContaApagada())
-  return { para, assunto: CONTA_APAGADA.assunto, texto, html, chaveDeIdempotencia }
 }
 
 /** HTML da página pública de descadastro (`/api/descadastro`). */

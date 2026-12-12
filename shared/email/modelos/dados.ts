@@ -12,9 +12,15 @@ export const imovelDoAlertaSchema = z.object({
   motivo: z.enum(MOTIVOS_DE_ALERTA),
   /** `imovel.tipo` (apartamento, casa…). */
   tipo: z.string().min(1),
-  /** "Bairro, Cidade" (sem número nem complemento). */
-  local: z.string().min(1),
+  /** Bairro (ou distrito), já com nome próprio; sem número nem complemento. */
+  bairro: z.string().min(1).nullable(),
+  cidade: z.string().min(1),
+  /** Lance mínimo da praça atual. */
   precoCentavos: z.number().int().nonnegative().nullable(),
+  /** Preço antes da queda (motivo `preco_caiu`, do evento do favorito). */
+  precoAnteriorCentavos: z.number().int().nonnegative().nullable().default(null),
+  /** Custo total estimado no perfil que casou (`compatibilidade.financeiro.custoTotalCentavos`). */
+  custoTotalCentavos: z.number().int().nonnegative().nullable().default(null),
   /** Resultado no perfil do destinatário (nulo nos favoritos sem compatibilidade gravada). */
   resultado: z.enum(RESULTADOS_COMPATIBILIDADE).nullable(),
   /** Nome do perfil do destinatário que casou. */
@@ -22,7 +28,7 @@ export const imovelDoAlertaSchema = z.object({
   /** Próxima data de leilão (ISO), se houver. */
   dataLeilao: z.string().nullable(),
 })
-export type ImovelDoAlerta = z.infer<typeof imovelDoAlertaSchema>
+export type ImovelDoAlerta = z.input<typeof imovelDoAlertaSchema>
 
 /** `alerta_imediato`, `resumo_diario` e `resumo_semanal`. */
 export const dadosDoAlertaSchema = z.object({
@@ -31,14 +37,23 @@ export const dadosDoAlertaSchema = z.object({
   excedentes: z.number().int().nonnegative(),
   /** `urlDeDescadastro(URL_BASE, token)`: rodapé e cabeçalhos `List-Unsubscribe`. */
   urlDescadastro: z.url(),
+  /** Janela da mensagem (ISO): o dia do resumo diário. Sem ela, vale o dia do envio. */
+  janela: z.iso.datetime({ offset: true }).optional(),
 })
-export type DadosDoAlerta = z.infer<typeof dadosDoAlertaSchema>
+export type DadosDoAlerta = z.input<typeof dadosDoAlertaSchema>
 
 /** `login`: o link mágico do Better Auth. */
 export const dadosDoLoginSchema = z.object({ link: z.url() })
 
-/** `analise_pronta` (F8): a análise do upload do destinatário. */
-export const dadosDaAnaliseProntaSchema = z.object({ analiseId: z.string().min(1) })
+/** `analise_pronta` (F8): a análise do upload do destinatário e quando o edital foi enviado. */
+export const dadosDaAnaliseProntaSchema = z.object({
+  analiseId: z.string().min(1),
+  /** `analise.criada_em` (ISO). Sem ela, vale o dia do envio do e-mail. */
+  enviadoEm: z.string().optional(),
+})
+
+/** `conta_exclusao_pedida`: quando a manutenção apaga a conta (`apagarConta`, ISO UTC). */
+export const dadosDaExclusaoPedidaSchema = z.object({ apagarEm: z.iso.datetime({ offset: true }) })
 
 /** `lista_espera`: data da inscrição (ISO), opcional. */
 export const dadosDaListaDeEsperaSchema = z.object({ desde: z.string().optional() })
