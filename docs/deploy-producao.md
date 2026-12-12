@@ -7,16 +7,26 @@ roda (ou autoriza) quando tiver as chaves. Base: [operacao.md](specs/operacao.md
 Ordem: §1 conta → §2 recursos na Cloudflare → §3 domínio → §4 provedores → §5 segredos no GitHub → §6 deploy →
 §7 carga inicial de SP → §8 roteiro de verificação do M0 → §9 reverter.
 
-> Custo: as Queues e o `limits.cpu_ms: 300000` do motor exigem o plano **Workers Paid** (US$ 5/mês + uso). D1, R2,
-> Workers AI e rate limit têm cota grátis que o beta não deve passar. A IA (Anthropic) é paga por uso; o alerta
-> de custo dispara acima de US$ 20/dia (`custo_ia_alerta_usd_dia`). Contratar é decisão do fundador.
+> Custo: o motor exige o plano **Workers Paid** (US$ 5/mês + uso). O motivo não são mais as Queues (desde fev/2026
+> elas existem no plano grátis, com 10 mil operações/dia e retenção de 24 h, que o cron por minuto e as 16 filas
+> passariam), e sim o `limits.cpu_ms: 300000` do motor: `limits` só vale no Workers Paid (no grátis a CPU é de 10 ms
+> por invocação, sem ajuste), e a coleta e a extração de editais passam disso e dos 50 subrequests externos por
+> invocação do grátis. D1, R2, Workers AI e rate limit têm cota grátis que o beta não deve passar. A IA (Anthropic) é
+> paga por uso; o alerta de custo dispara acima de US$ 20/dia (`custo_ia_alerta_usd_dia`). Contratar é decisão do
+> fundador.
+>
+> GitHub: o repositório é privado de conta pessoal. Environment com segredos e regra de branch em repositório
+> privado exigem o **GitHub Pro** (no Free, os segredos do environment `producao` não chegam ao workflow e o deploy
+> para no passo "Segredos obrigatórios cadastrados"). "Exigir aprovação" (required reviewers) e tempo de espera não
+> existem em repositório privado nos planos Free, Pro ou Team.
 
 ---
 
 ## 1. Pré-requisitos
 
 - Conta Cloudflare com a zona `marct.co` (o domínio `leiloes.marct.co` é um custom domain do Worker web).
-- Plano Workers Paid ligado na conta (Queues).
+- Plano Workers Paid ligado na conta (`limits.cpu_ms` do motor; ver o aviso de custo acima).
+- GitHub Pro na conta dona do repositório (environment com segredos em repositório privado).
 - Na máquina: `pnpm install`, `pnpm exec wrangler login` (só para os passos §2 e §7; o deploy é pelo GitHub).
 - `gh auth login` com acesso a `petzada/brunoimoveis`.
 
@@ -29,7 +39,8 @@ pnpm exec wrangler d1 create leiloes
 # R2 (privado; `pdfs/`, `textos/`; `fotos/` só no M1)
 pnpm exec wrangler r2 bucket create leiloes
 
-# Filas: 8 filas + 8 filas de mortas (nomes em shared/contratos/filas.ts; o deploy do motor falha se faltar uma)
+# Filas: 8 filas + 8 filas de mortas (nomes em shared/contratos/filas.ts). O wrangler atual também cria no
+# deploy a fila que faltar (e a de mortas), mas criar antes deixa os nomes conferidos antes do 1º deploy.
 for fila in coleta documentos analise lote-analise enriquecer geocodificar compatibilidade notificar; do
   pnpm exec wrangler queues create "leiloes-$fila"
   pnpm exec wrangler queues create "leiloes-$fila-mortas"
@@ -74,7 +85,8 @@ gh api -X PUT repos/petzada/brunoimoveis/environments/producao \
   -F 'deployment_branch_policy[custom_branch_policies]=true'
 gh api -X POST repos/petzada/brunoimoveis/environments/producao/deployment-branch-policies \
   -f name=main -f type=branch
-# (recomendado) exigir aprovação do fundador antes de cada deploy, no painel Settings › Environments
+# "exigir aprovação" (required reviewers) não existe em repositório privado fora do GitHub Enterprise: o
+# controle é o deploy só manual (`workflow_dispatch`) e só da main
 gh secret set NOME --env producao --repo petzada/brunoimoveis      # pede o valor sem ecoar
 ```
 
@@ -87,7 +99,7 @@ obrigatórios cadastrados", antes de instalar, testar ou tocar na Cloudflare.
 
 | Segredo | Obrigatório | Worker | Onde obter / como gerar |
 |---|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | sim | (só o GitHub) | Painel da Cloudflare › API Tokens: modelo "Edit Cloudflare Workers" + D1 Edit + Queues Edit, restrito à conta e à zona `marct.co` |
+| `CLOUDFLARE_API_TOKEN` | sim | (só o GitHub) | Painel da Cloudflare › API Tokens: modelo "Edit Cloudflare Workers" (inclui Workers Scripts e, na zona, Workers Routes Edit, que o custom domain exige) + D1 Edit + Queues Edit, restrito à conta e à zona `marct.co`. O primeiro deploy cria os dois Workers: o token precisa poder criar Worker, não só editar um que já existe |
 | `CLOUDFLARE_ACCOUNT_ID` | sim | (só o GitHub) | Painel da Cloudflare (barra lateral da conta) |
 | `BETTER_AUTH_SECRET` | sim | web | `openssl rand -hex 32` (≥ 32 caracteres; o deploy confere) |
 | `CHAVE_CIFRA_PERFIL` | sim | web, motor | `openssl rand -base64 32` (o deploy confere 32 bytes). **Nunca trocar depois do 1º deploy**: perfis cifrados ficariam ilegíveis. Guardar no cofre de senhas |
@@ -122,7 +134,8 @@ O workflow, em ordem: só roda da `main` → confere o id do D1 → confere os s
 chaves) → `pnpm install --frozen-lockfile` → `pnpm test` → builds da web e do motor → `wrangler d1 migrations apply
 leiloes --remote` (0001–0011, inclusive as sementes de premissas, flags, fontes, glossário e regras de modalidade)
 → publica o motor e sobe os segredos dele → publica a web e sobe os segredos dela → espera
-`https://leiloes.marct.co/saude` responder com o commit publicado.
+`https://leiloes.marct.co/saude` responder com o commit publicado (até 6 min: no primeiro deploy o custom domain
+ainda emite o certificado).
 
 Conferências depois do deploy:
 - `curl -s https://leiloes.marct.co/saude` → `ok: true`, D1 e R2 ok, `mensagensMortas: 0`, o commit.

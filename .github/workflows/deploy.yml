@@ -121,7 +121,8 @@ jobs:
         run: |
           for worker in leiloes-motor leiloes-web; do
             if ! lista=$(pnpm exec wrangler secret list --name "$worker" --format json 2>"$RUNNER_TEMP/erro.txt"); then
-              if grep -qiE '10007|does not exist|not found' "$RUNNER_TEMP/erro.txt"; then
+              # Só "este Worker não existe" vale como lista vazia; outro erro (token, conta) para aqui.
+              if grep -qE "10007|Worker \"$worker\".* not found" "$RUNNER_TEMP/erro.txt"; then
                 lista='[]'
               else
                 cat "$RUNNER_TEMP/erro.txt"; exit 1
@@ -191,12 +192,14 @@ jobs:
             --opcionais GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET $SEGREDOS_OPCIONAIS \
             | pnpm exec wrangler secret bulk
 
+      # No primeiro deploy o custom domain nasce agora (registro DNS + certificado), o que leva alguns
+      # minutos: até 6 min de espera antes de dar o deploy por falho.
       - name: Conferir que a web responde com este commit
         run: |
-          for tentativa in $(seq 1 12); do
-            commit=$(curl --fail --silent --show-error https://leiloes.marct.co/saude \
+          for tentativa in $(seq 1 36); do
+            commit=$(curl --fail --silent --show-error --max-time 15 https://leiloes.marct.co/saude \
               | node -pe 'JSON.parse(require("fs").readFileSync(0)).commit') || commit="erro"
             if [ "$commit" = "$COMMIT" ]; then echo "ok ($commit)"; exit 0; fi
-            echo "ainda responde '$commit' (tentativa $tentativa)"; sleep 5
+            echo "ainda responde '$commit' (tentativa $tentativa)"; sleep 10
           done
           echo "::error::A web não responde com o commit $COMMIT."; exit 1
