@@ -16,6 +16,7 @@ import {
   apagarUploadEm,
   ehPdf,
   linkDeEditalSeguro,
+  motivoDaFalhaDoUpload,
   pedidoDeUploadPorLinkSchema,
   TAMANHO_MAXIMO_DO_UPLOAD,
 } from './upload'
@@ -159,6 +160,15 @@ describe('upload', () => {
 
   it('a retenção é de 90 dias', () => {
     expect(apagarUploadEm(new Date('2026-12-12T00:00:00Z'))).toBe('2027-03-12T00:00:00.000Z')
+  })
+
+  it('o motivo da falha é só o prefixo conhecido de `analise.erro` (#80)', () => {
+    expect(motivoDaFalhaDoUpload('paginas_demais: 412 páginas (máximo 300)')).toBe('paginas_demais')
+    expect(motivoDaFalhaDoUpload('sem_texto: nenhum documento com texto')).toBe('sem_texto')
+    expect(motivoDaFalhaDoUpload('documento_ausente: x')).toBe('documento_ausente')
+    expect(motivoDaFalhaDoUpload('analise: TypeError em /motor/x.ts')).toBe('analise')
+    expect(motivoDaFalhaDoUpload('stack interno qualquer')).toBe('analise')
+    expect(motivoDaFalhaDoUpload(null)).toBe('analise')
   })
 })
 

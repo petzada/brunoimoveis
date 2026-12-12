@@ -91,6 +91,33 @@ export interface UploadAceito {
 export const ETAPAS_DO_UPLOAD = ['lendo_documento', 'analisando', 'concluida', 'falhou'] as const
 export type EtapaDoUpload = (typeof ETAPAS_DO_UPLOAD)[number]
 
+/**
+ * Por que o upload falhou (pedido #80), em código estável para a tela escolher a mensagem:
+ * - `paginas_demais`: mais de `PAGINAS_MAXIMAS_DO_UPLOAD` páginas ("PDF com mais de 300 páginas");
+ * - `sem_texto`: não deu para ler o texto do PDF (nem pela transcrição);
+ * - `documento_ausente`: o arquivo do upload sumiu antes da análise;
+ * - `analise`: qualquer outra falha da análise (detalhe interno nunca sai do servidor).
+ * O motor grava `analise.erro` como `<motivo>: <detalhe>`; só o prefixo vira este código.
+ */
+export const MOTIVOS_DA_FALHA_DO_UPLOAD = [
+  'paginas_demais',
+  'sem_texto',
+  'documento_ausente',
+  'analise',
+] as const
+export type MotivoDaFalhaDoUpload = (typeof MOTIVOS_DA_FALHA_DO_UPLOAD)[number]
+
+/**
+ * O código do motivo a partir de `analise.erro` (`<motivo>: <detalhe>`). Prefixo desconhecido ou
+ * erro vazio numa análise que falhou vira `analise`; o texto depois do prefixo é descartado.
+ */
+export function motivoDaFalhaDoUpload(erro: string | null | undefined): MotivoDaFalhaDoUpload {
+  const prefixo = (erro ?? '').split(':')[0]?.trim() ?? ''
+  return (MOTIVOS_DA_FALHA_DO_UPLOAD as readonly string[]).includes(prefixo)
+    ? (prefixo as MotivoDaFalhaDoUpload)
+    : 'analise'
+}
+
 export interface DocumentoDoUpload {
   id: string
   tipo: TipoDocumento
@@ -106,6 +133,8 @@ export interface DocumentoDoUpload {
 export interface SituacaoDoUpload {
   analiseId: string
   etapa: EtapaDoUpload
+  /** Por que falhou (só com `etapa = 'falhou'`; nulo nas demais). Nunca o texto interno do erro. */
+  motivoDaFalha: MotivoDaFalhaDoUpload | null
   /** Algum documento tem página escaneada (estado "PDF escaneado (demora mais)"). */
   escaneado: boolean
   documentos: DocumentoDoUpload[]
@@ -120,6 +149,7 @@ export interface SituacaoDoUpload {
 export const situacaoDoUploadSchema = z.object({
   analiseId: z.string().min(1),
   etapa: z.enum(ETAPAS_DO_UPLOAD),
+  motivoDaFalha: z.enum(MOTIVOS_DA_FALHA_DO_UPLOAD).nullable(),
   escaneado: z.boolean(),
   documentos: z.array(
     z.object({

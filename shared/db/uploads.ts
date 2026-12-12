@@ -9,6 +9,7 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import type { TipoDocumento } from '../contratos/dominio'
 import {
   apagarUploadEm,
+  motivoDaFalhaDoUpload,
   type EtapaDoUpload,
   type ResumoDoUpload,
   type SituacaoDoUpload,
@@ -118,9 +119,11 @@ export async function situacaoDoUpload(
     .map((doc) => doc.apagarEm)
     .filter((data): data is string => !!data)
     .sort()[0]
+  const etapa = etapaDo(linha, textosProntos)
   return {
     analiseId: linha.id,
-    etapa: etapaDo(linha, textosProntos),
+    etapa,
+    motivoDaFalha: etapa === 'falhou' ? motivoDaFalhaDoUpload(linha.erro) : null,
     escaneado: documentos.some((doc) => (doc.paginasEscaneadas ?? 0) > 0),
     documentos: documentos.map((doc) => ({
       id: doc.id,

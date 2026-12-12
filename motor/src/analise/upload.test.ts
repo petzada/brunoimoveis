@@ -134,6 +134,9 @@ describe('fila `analise`: upload F8', () => {
     const linha = await doUsuario(env.DB, usuarioId).primeiro(analise, eq(analise.id, analiseId))
     expect(linha?.status).toBe('falhou')
     expect(linha?.erro).toMatch(/^paginas_demais:/)
+    expect((await situacaoDoUpload(env.DB, usuarioId, analiseId))?.motivoDaFalha).toBe(
+      'paginas_demais',
+    )
     expect(sim.pedidos()).toHaveLength(0)
     expect(await usados(usuarioId)).toBe(0)
   })

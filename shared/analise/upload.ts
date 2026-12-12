@@ -6,7 +6,11 @@
 //   de gastar IA (PDF ilegível, páginas demais, erro antes da primeira chamada).
 import type { D1Database } from '@cloudflare/workers-types'
 import { and, eq } from 'drizzle-orm'
-import { apagarUploadEm } from '../contratos/upload'
+import {
+  apagarUploadEm,
+  MOTIVOS_DA_FALHA_DO_UPLOAD as MOTIVOS_DO_CONTRATO,
+  type MotivoDaFalhaDoUpload,
+} from '../contratos/upload'
 import { analiseDeUploadDoDocumento } from '../db/uploads'
 import { doUsuario } from '../db/dono'
 import { documento } from '../db/schema'
@@ -23,13 +27,13 @@ export function devolverCotaNaFalha(gastouIa: boolean): boolean {
   return POLITICA_DO_UPLOAD.devolverCotaSeFalharSemIa && !gastouIa
 }
 
-/** Motivos de falha gravados em `analise.erro` no upload (prefixo legível pela tela; pedido #79). */
-export const MOTIVOS_DA_FALHA_DO_UPLOAD = {
-  paginas_demais: 'paginas_demais',
-  sem_texto: 'sem_texto',
-  documento_ausente: 'documento_ausente',
-  analise: 'analise',
-} as const
+/**
+ * Motivos de falha gravados em `analise.erro` no upload, como prefixo (`<motivo>: <detalhe>`). Os
+ * códigos vêm do contrato (`shared/contratos/upload.ts`), que a tela lê em `motivoDaFalha` (#80).
+ */
+export const MOTIVOS_DA_FALHA_DO_UPLOAD = Object.fromEntries(
+  MOTIVOS_DO_CONTRATO.map((motivo) => [motivo, motivo]),
+) as { readonly [M in MotivoDaFalhaDoUpload]: M }
 
 /**
  * A análise de um PDF que o usuário já enviou (pelo `sha256`), se a política reaproveita e ela não

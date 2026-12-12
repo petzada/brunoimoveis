@@ -309,6 +309,7 @@ describe('uploads', () => {
 
     expect(await situacaoDoUpload(d1, usuario, registrado.analiseId)).toMatchObject({
       etapa: 'lendo_documento',
+      motivoDaFalha: null,
       escaneado: false,
       analise: null,
       apagarEm: '2027-03-12T12:00:00.000Z',
@@ -364,7 +365,10 @@ describe('uploads', () => {
     )
     await marcarAnaliseFalhou(d1, usuario, primeiro.analiseId, 'falha sintética')
     expect(await analiseDeUploadDoDocumento(d1, usuario, primeiro.documentoId)).toBeNull()
-    expect((await situacaoDoUpload(d1, usuario, primeiro.analiseId))?.etapa).toBe('falhou')
+    expect(await situacaoDoUpload(d1, usuario, primeiro.analiseId)).toMatchObject({
+      etapa: 'falhou',
+      motivoDaFalha: 'analise',
+    })
 
     const segundo = await registrarUpload(
       d1,

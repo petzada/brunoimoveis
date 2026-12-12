@@ -382,8 +382,10 @@ Contratos da fatia 4 (Pergunte, upload e comparação; pedido #78):
   ou nome interno; quem baixa segue redirecionamentos à mão e confere cada salto), o pedido (`multipart/form-data` com
   `CAMPO_DO_ARQUIVO` = `arquivo` e `CAMPO_DA_DECLARACAO` = `declaraDireitoDeUso`, ou JSON `pedidoDeUploadPorLinkSchema`
   `{ link, declaraDireitoDeUso: true }`), `UploadAceito { analiseId }` e `SituacaoDoUpload` (resposta do
-  `GET /api/analises/:id`: `etapa` = `lendo_documento`/`analisando`/`concluida`/`falhou`, `escaneado`, documentos,
-  `analise` quando concluída, `apagarEm`), `ResumoDoUpload` (lista do usuário).
+  `GET /api/analises/:id`: `etapa` = `lendo_documento`/`analisando`/`concluida`/`falhou`, `motivoDaFalha` (só em
+  `falhou`: `paginas_demais`/`sem_texto`/`documento_ausente`/`analise`, lido do prefixo de `analise.erro` por
+  `motivoDaFalhaDoUpload`; o detalhe interno nunca sai; pedido #80), `escaneado`, documentos, `analise` quando
+  concluída, `apagarEm`), `ResumoDoUpload` (lista do usuário).
 - `shared/contratos/favoritos.ts` (F10): `pedidoDeFavoritoSchema` (`{ imovelId }`), `RESULTADOS_DO_FAVORITAR`
   (`adicionado`, `ja_era`, `limite`, `imovel_inexistente`), `FavoritoDoUsuario`/`ListaDeFavoritos`,
   `MAXIMO_NA_COMPARACAO` (4), `pedidoDeComparacaoSchema` (`?ids=a,b&perfil=`: 1 a 4 ids distintos na ordem pedida;

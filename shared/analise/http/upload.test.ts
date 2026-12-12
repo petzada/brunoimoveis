@@ -100,6 +100,7 @@ describe('POST /api/uploads (arquivo)', () => {
       ).json(),
     )
     expect(situacao.etapa).toBe('lendo_documento')
+    expect(situacao.motivoDaFalha).toBeNull()
     expect(situacao.apagarEm).not.toBeNull()
     const lista = (await (
       await tratarUploads(new Request('https://leiloes.teste/x'), sessao(usuarioId, ambiente))
@@ -356,6 +357,29 @@ describe('POST /api/uploads (link)', () => {
 })
 
 describe('GET /api/analises/:id', () => {
+  it('upload que falhou devolve o código do motivo, nunca o detalhe interno (#80)', async () => {
+    const { ambiente } = ambienteDeTeste()
+    const usuarioId = await criarUsuarioDeTeste(env.DB, 'motivo')
+    const { analiseId } = (await (
+      await tratarUpload(pedidoDeArquivo(pdfUnico()), sessao(usuarioId, ambiente))
+    ).json()) as { analiseId: string }
+    await marcarAnaliseFalhou(
+      env.DB,
+      usuarioId,
+      analiseId,
+      'paginas_demais: 412 páginas (máximo 300)',
+    )
+    const resposta = await tratarSituacao(
+      new Request('https://leiloes.teste/x'),
+      sessao(usuarioId, ambiente),
+      analiseId,
+    )
+    const texto = await resposta.text()
+    const situacao = situacaoDoUploadSchema.parse(JSON.parse(texto))
+    expect(situacao).toMatchObject({ etapa: 'falhou', motivoDaFalha: 'paginas_demais' })
+    expect(texto).not.toContain('412')
+  })
+
   it('id malformado ou inexistente → 404', async () => {
     const { ambiente } = ambienteDeTeste()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'situacao')
