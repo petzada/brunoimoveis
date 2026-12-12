@@ -91,3 +91,16 @@ export async function extrairTexto(
 export function paginasSemTexto(paginas: PaginaDeTexto[]): number[] {
   return paginas.filter((p) => p.escaneada && !p.transcrita).map((p) => p.numero)
 }
+
+/**
+ * Número de páginas do PDF (para o teto de 300 do upload, operacao.md §5), sem extrair o texto.
+ * `null` se o pdf.js não abre o arquivo (quem chama decide: a extração ainda tenta o fallback).
+ */
+export async function contarPaginas(pdf: ArrayBuffer | Uint8Array): Promise<number | null> {
+  try {
+    const documento = await getDocumentProxy(new Uint8Array(comoBytes(pdf)))
+    return documento.numPages
+  } catch {
+    return null
+  }
+}

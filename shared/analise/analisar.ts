@@ -22,12 +22,11 @@ import { custoDaResposta, MODELOS_DE_IA, type ClientesDaIa } from './ia'
 import { VerificadorJev } from './jev'
 import { linhasComCitacoes, type BlocoDaResposta } from './parser'
 import type { DocumentoDaAnalise } from './pedidos'
-import { VERSAO_EXTRACAO } from './prompts/extracao.v1'
-import { VERSAO_RISCOS } from './prompts/riscos.v1'
 import { concluirRiscos, pedidoDeRiscos } from './riscos'
+import { VERSAO_PROMPT } from './versao'
 
-/** Versão dos prompts gravada em `analise.versao_prompt` (mudou → o painel permite reprocessar). */
-export const VERSAO_PROMPT = `${VERSAO_EXTRACAO}+${VERSAO_RISCOS}`
+/** Versão dos prompts gravada em `analise.versao_prompt` (`./versao.ts`). */
+export { VERSAO_PROMPT }
 
 export interface ConfiguracaoDaAnalise {
   ia: ClientesDaIa
@@ -148,14 +147,18 @@ export interface ResultadoDaAnalise {
   custos: CustoDeChamada[]
 }
 
-/** Modo imediato (F8 e reprocessamento): tudo em chamadas diretas, extração com o Sonnet. */
+/**
+ * Modo imediato (F8 e reprocessamento): tudo em chamadas diretas, extração com o Sonnet. Com
+ * `meta.custos`, as chamadas vão para esse acumulador: quem chama sabe o que já foi gasto mesmo se
+ * uma etapa lançar (o upload devolve a cota só se a falha veio antes de gastar IA; pedido #78 d).
+ */
 export async function analisarImediato(
   entrada: Omit<EntradaAnalise, 'documentos'> & { documentos: DocumentoComAvisos[] },
   config: ConfiguracaoDaAnalise,
-  meta: { id?: string; criadaEm?: string } = {},
+  meta: { id?: string; criadaEm?: string; custos?: Custos } = {},
 ): Promise<ResultadoDaAnalise> {
   const id = meta.id ?? novoId('ana')
-  const custos = new Custos(id, entrada.imovelId)
+  const custos = meta.custos ?? new Custos(id, entrada.imovelId)
   const extracao = pedidoDeExtracao(entrada.documentos, entrada.contexto, MODELOS_DE_IA.sonnet)
   const respostaExtracao = await chamar(config.ia.anthropic, extracao.params, custos, 'extracao')
   const { campos, revisoes } = await concluirExtracao(

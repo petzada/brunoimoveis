@@ -1,5 +1,5 @@
 // Suite de riscos (analise.md §9): recall dos riscos anotados (meta ≥ 90%) e zero termo proibido no
-// resumo. O chat (F14) entra na fatia 4.
+// resumo. O chat (F14) está em `chat.eval.ts`.
 import { evalite } from 'evalite'
 import { temTermoProibido } from '../shared/analise/riscos'
 import { casosDoGold, esperadoDoCaso, rodarCaso, type CasoDoGold, type SaidaDoCaso } from './caso'
