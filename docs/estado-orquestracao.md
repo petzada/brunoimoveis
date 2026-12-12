@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 2 — Documentos e IA
-- **Passo:** 2 — implementação (preparo: migration 0005, simulador Anthropic/OpenRouter, shared/db de documentos/análises/revisões; frentes A, B, G, I2, I3 disparadas)
+- **Passo:** 4 — integração concluída (707 testes, e2e 14/14, evals 12/12, build ok); push e PR
 - **Branch da fatia:** fatia-2-documentos-ia
 - **Branches de subagentes:** G (worktree-agent-ab48350d0daab2cf8, pronta), I3 (worktree-agent-a696c06c812712ab9, pronta), A (worktree-agent-a304756575f84e4ba), B (worktree-agent-acebd524c8650bc57), I2 (worktree-agent-ac63bad397a19c0d7) — A, B e I2 retomadas após o limite semanal de uso (parou ~manhã de 12/12, reabriu às 13h)
 - **PR:** —
