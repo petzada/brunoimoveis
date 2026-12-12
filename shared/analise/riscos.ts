@@ -19,9 +19,9 @@ import { linhasComCitacoes, type BlocoDaResposta, type MapaDoPedido } from './pa
 import { montarPedido, type DocumentoDaAnalise, type PedidoMontado } from './pedidos'
 import { PROMPT_RISCOS, REFORCO_DO_RESUMO } from './prompts/riscos.v1'
 
-/** Termos proibidos no resumo (analise.md §6; AGENTS.md regra 6). */
+/** Termos proibidos no resumo e no chat (analise.md §6; AGENTS.md regra 6). Qualquer espaço entre as palavras. */
 export const TERMOS_PROIBIDOS =
-  /\b(recomend\w*|comprem?|bom neg[oó]cio|vale a pena|oportunidade imperd[ií]vel)\b/i
+  /\b(recomend\w*|comprem?|bom\s+neg[oó]cio|vale\s+a\s+pena|oportunidade\s+imperd[ií]vel)\b/i
 
 export function temTermoProibido(texto: string): boolean {
   return TERMOS_PROIBIDOS.test(texto)

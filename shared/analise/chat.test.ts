@@ -107,6 +107,17 @@ describe('filtro frase a frase', () => {
     expect(filtro.filtrou).toBe(true)
   })
 
+  it('pega o termo proibido partido entre pedaços e quebras de linha', () => {
+    const filtro = new FiltroDaResposta()
+    expect(filtro.somar('Pelo edital, vale')).toBe('')
+    expect(filtro.somar('\na  pena')).toBe('')
+    expect(filtro.somar(' arrematar. O imóvel está ocupado. ')).toBe('O imóvel está ocupado. ')
+    expect(filtro.somar('Bom\nnegócio')).toBe('')
+    expect(filtro.fechar()).toBe('')
+    expect(filtro.texto).toBe('O imóvel está ocupado. ')
+    expect(filtro.filtrou).toBe(true)
+  })
+
   it('mapeia posições do texto bruto para o emitido', () => {
     const filtro = new FiltroDaResposta()
     filtro.somar('Compre já. O imóvel está ocupado.')

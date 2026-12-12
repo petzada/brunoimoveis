@@ -115,8 +115,12 @@ export function pedidoDoChat(entrada: EntradaDoChat): PedidoDoChat {
 
 // Filtro frase a frase -------------------------------------------------------------------------------
 
-/** Uma frase (com o espaço que a segue) ou uma quebra de linha fecham um pedaço. */
-const FIM_DE_FRASE = /[.!?]+["')\]]*\s+|\n+/g
+/**
+ * Uma frase (pontuação final + o espaço que a segue) ou uma linha em branco fecham um pedaço. Uma
+ * quebra de linha simples não fecha: "vale\na pena" precisa chegar inteiro ao filtro (a lista de
+ * itens sem ponto sai junta, no fim do parágrafo).
+ */
+const FIM_DE_FRASE = /[.!?]+["')\]]*\s+|\n\s*\n/g
 
 interface Trecho {
   brutoInicio: number
@@ -343,8 +347,10 @@ export async function* responderNoChat(
     }
   } catch (erro) {
     throw new FalhaNoChat(erro instanceof Error ? erro.message : String(erro), custear())
+  } finally {
+    // Também quando a pessoa desconecta (`gerador.return()` no meio): o que já foi gasto conta.
+    custear()
   }
-  custear()
 
   const resto = filtro.fechar()
   if (resto) yield { tipo: 'texto', texto: resto }
