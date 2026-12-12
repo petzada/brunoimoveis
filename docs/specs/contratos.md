@@ -342,30 +342,30 @@ globais (catálogo); 👤 são por usuário.
 |---|---|---|
 | 🌐 `fonte` | id (FonteId), nome, ativa, robots_ok, tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro | — |
 | 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade) |
-| 🌐 `imovel_fts` | FTS5 (endereco, bairro, cidade, descricao), tokenizer `unicode61 remove_diacritics 2` | — |
+| 🌐 `imovel_fts` | FTS5: `imovel_id UNINDEXED`, endereco, bairro, cidade, descricao; tokenizer `unicode61 remove_diacritics 2`. Uma linha por imóvel; acesso só por `shared/db/busca.ts` (`indexarNaBusca`/`tirarDaBusca` pela frente A, `buscarPorTexto` pelo feed) | — |
 | 🌐 `imovel_evento` | id, imovel_id, tipo (`novo`/`preco`/`praca`/`status`/`documento`), antes (json), depois (json), em | (imovel_id, em) |
 | 🌐 `imovel_foto` | id, imovel_id, r2_key, url_origem, credito, ordem, apagar_em | (imovel_id) |
 | 🌐 `edital_caixa` | numero (ex. `00610226`), url, documento_id, leiloeiro, site_leiloeiro, data_leilao_1, data_leilao_2, ids_imoveis (json), indexado_em | — |
-| 🌐/👤 `documento` | id, usuario_id (só upload), tipo, origem (`coleta`/`upload`), url_origem, sha256, r2_key, paginas, paginas_escaneadas, texto_r2_key, texto_status (`pendente`/`pronto`/`falhou`), criado_em, apagar_em | único (sha256) |
+| 🌐/👤 `documento` | id, usuario_id (só upload), tipo, origem (`coleta`/`upload`), url_origem, sha256, r2_key, paginas, paginas_escaneadas, texto_r2_key, texto_status (`pendente`/`pronto`/`falhou`), criado_em, apagar_em | `sha256` único **por dono**: único (usuario_id, sha256) onde usuario_id não é nulo; único (sha256) onde usuario_id é nulo (catálogo). Dois usuários podem subir o mesmo PDF, e um upload pode repetir um edital coletado. Upsert pelos alvos `ALVO_DOCUMENTO_DO_USUARIO`/`_DO_CATALOGO` de `shared/db/dono.ts` |
 | 🌐 `imovel_documento` | imovel_id, documento_id, papel (`edital`/`matricula`/`regras_modalidade`/`outro`) | PK (imovel_id, documento_id); (documento_id) |
 | 🌐 `lote_analise` | id, batch_id_anthropic, status (`montando`/`enviado`/`concluido`/`falhou`), itens (json: analiseIds), enviado_em, concluido_em, custo_usd | (status) |
 | 🌐/👤 `analise` | id, imovel_id, usuario_id (upload), documento_ids (json), campos (json), riscos (json), resumo, versao_prompt, modelos (json), custo_usd, status, lote_id, criada_em | (imovel_id), (status) |
 | 🌐 `campo_revisao` | id, analise_id, campo, motivo, valor_sugerido (json), valor_corrigido (json), revisado_por, revisado_em | (revisado_em nulo) |
 | 🌐 `processo_citado` | id, analise_id, numero_cnj, tribunal, classe, ultimo_movimento, ultimo_movimento_em, consultado_em | (analise_id) |
 | 🌐 `preco_m2` | id, municipio, distrito, tipo, natureza (`mercado`/`arrematacao`), mediana_centavos_m2, n, periodo_inicio, periodo_fim, fonte | único (municipio, distrito, tipo, natureza, periodo_fim) |
-| 🌐 `aluguel_m2` | municipio, uf, dormitorios (nulo = todos), centavos_m2, referencia (AAAA-MM) | — |
+| 🌐 `aluguel_m2` | municipio, uf, dormitorios (`0` = todos os dormitórios), centavos_m2, referencia (AAAA-MM) | PK (municipio, uf, dormitorios, referencia) |
 | 🌐 `enriquecimento` | imovel_id, alagamento_dist_m, score_localizacao, detalhes (json), calculado_em | PK imovel_id |
 | 🌐 `premissa` | chave, valor, descricao, fonte, atualizado_por, atualizado_em | PK chave |
 | 🌐 `regra_modalidade` | modalidade, texto_md, citacao_fonte, revisado_por, revisado_em | PK modalidade |
 | 🌐 `glossario` | chave, termo, curto, longo_md, publicado | PK chave |
 | 🌐 `flag` | chave, ligada, escopo (json), atualizado_por, atualizado_em | PK chave |
-| 👤 `usuario`, `sessao`, `conta`, `verificacao` | Better Auth (+ `papel`: `usuario`/`especialista`/`fundador`) | — |
-| 👤 `perfil_financeiro` | id, usuario_id, nome, dados_cifrados (AES-GCM: valores em R$), objetivo, cidades (json), tipos (json), aceita_ocupado, aceita_reforma, margem_alvo, yield_alvo, criado_em | (usuario_id) |
-| 👤 `compatibilidade` | perfil_id, imovel_id, resultado, nota, motivos (json), financeiro (json), calculada_em | PK (perfil_id, imovel_id); (perfil_id, resultado, nota) |
-| 👤 `ajuste_usuario` | usuario_id, imovel_id, chave, valor, em | PK (usuario_id, imovel_id, chave) |
+| 👤 `usuario`, `sessao`, `conta`, `verificacao` | Better Auth (+ `papel`: `usuario`/`especialista`/`fundador`; + `usuario.apagar_em`: pedido de exclusão, a manutenção apaga a partir dessa data; entrar de novo antes disso cancela o pedido) | — |
+| 👤 `perfil_financeiro` | id, usuario_id, nome, dados_cifrados (AES-GCM com `CHAVE_CIFRA_PERFIL`: valores em R$ e uso de financiamento e FGTS), objetivo, cidades (json), tipos (json), aceita_ocupado, aceita_reforma, margem_alvo, yield_alvo, criado_em. Conversão de e para `PerfilFinanceiro` só por `shared/db/perfis.ts` | (usuario_id) |
+| 👤 `compatibilidade` | perfil_id, imovel_id, resultado, nota, motivos (json), financeiro (json), calculada_em, resultado_anterior (nulo = nunca mudou), resultado_mudou_em. Gravada pelo motor com `gravarCompatibilidades`, que mantém a transição | PK (perfil_id, imovel_id); (perfil_id, resultado, nota) |
+| 👤 `ajuste_usuario` | usuario_id, imovel_id, chave (campo de `AjustesUsuario`, ou `numeros.<ChavePremissa>`), valor (json), em. Conversão em `shared/db/conversores.ts` | PK (usuario_id, imovel_id, chave) |
 | 👤 `favorito` | usuario_id, imovel_id, criado_em | PK (usuario_id, imovel_id) |
 | 👤 `chat_mensagem` | id, usuario_id, imovel_id, documento_id, papel, texto, citacoes (json), tokens_entrada, tokens_saida, criado_em | (usuario_id, imovel_id) |
-| 👤 `cota_uso` | copiado do Garimpo (**M0**): usuario_id, recurso (`chat`/`upload`), periodo (AAAA-MM), usados | PK (usuario_id, recurso, periodo) |
+| 👤 `cota_uso` | copiado do Garimpo (**M0**): usuario_id, recurso (`chat`/`upload`), periodo (`total` no plano Grátis, cujos limites valem no total; `AAAA-MM` do mês em São Paulo nos planos pagos), usados | PK (usuario_id, recurso, periodo) |
 | 👤 `assinatura`, `pagamento` | copiados do Garimpo (M1). No M0, com a flag `beta_fechado` ligada, todo usuário tem o plano efetivo **Investidor** (função `planoEfetivo(usuario)` em `shared/cotas`) | — |
 | 👤 `preferencia_notificacao` | usuario_id, email_ligado, whatsapp_ligado, frequencia (`imediato`/`diario`/`semanal`), whatsapp_e164, optin_whatsapp_em, descadastro_token | PK usuario_id; único (descadastro_token) |
 | `convite` | id, email, whatsapp, criado_por, usado_por, usado_em, expira_em | único (email), único (whatsapp) |
@@ -373,14 +373,18 @@ globais (catálogo); 👤 são por usuário.
 | `lead` | id, origem (`isca_a`/`isca_b`), nome, whatsapp, email, optin_em, validado_em, usuario_id (M1) | único (whatsapp) |
 | `notificacao` | id, destino_tipo (`usuario`/`lead`/`lista_espera`), destino_id, canal, modelo, chave_idempotencia, status, enviado_em, erro | único (chave_idempotencia) |
 | `rastreio_evento` | copiado do Garimpo: id, usuario_id, nome, props (json), em | (nome, em) |
+| `mensagem_morta` | id, fila, corpo (json), tentativas, erro, recebida_em, resolvida_em. O motor grava o que chega às filas de mortas (§5) e alerta a equipe; o `/saude` conta as não resolvidas; o painel (I3) mostra e resolve | (resolvida_em, recebida_em) |
 
 Migrations em expand/contract (regra do Garimpo). Texto completo dos PDFs **não** vai para o D1: fica no R2 em
 `textos/{sha256}.json` (D1 tem limite de 10 GB).
 
+Premissas para as regras: `carregarPremissas(d1)` em `shared/db/premissas.ts`; `imovelDaLinha` em
+`shared/db/conversores.ts` monta o `Imovel` do contrato.
+
 ### R2
 | Prefixo | Visibilidade | Conteúdo |
 |---|---|---|
-| `pdfs/{sha256}.pdf` | privado | PDFs originais (edital, matrícula, uploads) |
+| `pdfs/{sha256}.pdf` | privado | PDFs originais (edital, matrícula, uploads). Endereçado pelo conteúdo: o mesmo arquivo pode estar em várias linhas de `documento` (donos diferentes), então a manutenção só apaga o objeto (e o `textos/` dele) quando nenhuma linha restante usa aquele `sha256` |
 | `textos/{sha256}.json` | privado | Texto por página, já mascarado, + mapa de placeholders cifrado |
 | `fotos/{imovel_id}/{n}.webp` | público via CDN | Fotos redimensionadas (D11) |
 
@@ -407,13 +411,16 @@ Migrations em expand/contract (regra do Garimpo). Texto completo dos PDFs **não
 | 08:00 | Resumo diário (Iniciante) e semanal às segundas (Grátis) |
 | 03:00 | Manutenção (`motor/src/manutencao`, frente H): fotos, uploads e PDFs vencidos apagados; contas marcadas para exclusão apagadas. O **encerramento** de imóveis sumidos acontece na coleta (frente A), não aqui |
 
-Toda mensagem tem `tentativas` com backoff exponencial e fila de mensagens mortas (DLQ) observada no painel.
+Toda mensagem tem `tentativas` com backoff exponencial e uma fila de mensagens mortas (DLQ) **por fila**,
+`leiloes-<fila>-mortas` (ex.: `leiloes-coleta-mortas`), para saber a origem sem ler o corpo (`filaDeMortas()` em
+`shared/contratos/filas.ts`). O motor consome todas, grava em `mensagem_morta` e alerta a equipe; o painel mostra.
 
 ---
 
 ## 6. Eventos de rastreio (D44)
 
-`lista_espera_inscrito`, `convite_aceito`, `cadastro_concluido`, `perfil_criado`, `perfil_editado`,
+`lista_espera_inscrito`, `convite_aceito`, `cadastro_concluido`, `exclusao_cancelada` (login no prazo de exclusão
+da conta), `perfil_criado`, `perfil_editado`,
 `feed_visto`, `ficha_aberta` (imovelId, resultado), `ajuste_feito` (chave), `chat_pergunta`, `upload_edital`,
 `favorito_adicionado`, `comparacao_aberta`, `alerta_enviado`, `alerta_clicado`, `isca_a_enviada`, `isca_b_enviada`
 (M1), `checkout_iniciado`, `assinatura_ativa` (M1).
