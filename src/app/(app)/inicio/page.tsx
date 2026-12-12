@@ -1,6 +1,7 @@
 // Feed "cabe no seu bolso" (F5; mockup docs/telas/fatia1-feed-ficha.html › Feed, "Lista").
 // Abas Cabe / Apertado / Não cabe com contagem, busca, filtros, ordem e paginação. O mapa é da
 // fatia 3: o atalho "Mapa" aparece no lugar do mockup, desligado ("em breve").
+import { cx } from '@/componentes/app/classes'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
@@ -70,13 +71,16 @@ const ABAS: { valor: ResultadoCompatibilidade; rotulo: string }[] = [
 
 function titulo(feed: Feed, dinheiro: number): string {
   const n = feed.contagens[feed.filtros.resultado]
+  if (n === 0 && temFiltroDeImovel(feed.filtros)) return 'Nenhum imóvel com esses filtros'
   if (feed.filtros.resultado === 'cabe') {
     if (n === 0) return `Nenhum imóvel cabe com ${moedaCurta(dinheiro)} hoje`
     return `${imoveis(n)} ${n === 1 ? 'cabe' : 'cabem'} no seu bolso`
   }
   if (feed.filtros.resultado === 'apertado') {
+    if (n === 0) return 'Nenhum imóvel apertado'
     return n === 1 ? '1 imóvel fica apertado' : `${imoveis(n)} ficam apertados`
   }
+  if (n === 0) return 'Nenhum imóvel fora do seu bolso'
   return n === 1 ? '1 imóvel não cabe hoje' : `${imoveis(n)} não cabem hoje`
 }
 
@@ -182,7 +186,7 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
                     <Link
                       key={aba.valor}
                       href={linkDoFeed(ativo.id, filtros, { resultado: aba.valor })}
-                      className={`aba${sel ? 'is-sel' : ''}`}
+                      className={cx('aba', sel && 'is-sel')}
                       aria-current={sel ? 'page' : undefined}
                     >
                       {aba.rotulo}{' '}
@@ -252,7 +256,11 @@ const CHIPS_DE_TIPO = [
 
 function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFeed }) {
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros">
+    <div
+      className="filtros flex items-center gap-2 overflow-x-auto lg:flex-wrap"
+      role="group"
+      aria-label="Filtros"
+    >
       {CHIPS_DE_TIPO.map((chip) => {
         const sel = filtros.tipos.includes(chip.valor)
         const tipos = sel
@@ -262,7 +270,7 @@ function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFe
           <Link
             key={chip.valor}
             href={linkDoFeed(perfilId, filtros, { tipos })}
-            className={`chip${sel ? 'is-sel' : ''}`}
+            className={cx('chip', sel && 'is-sel')}
             aria-pressed={sel}
             role="button"
           >
@@ -273,7 +281,7 @@ function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFe
       })}
       <Link
         href={linkDoFeed(perfilId, filtros, { financiamento: !filtros.financiamento })}
-        className={`chip${filtros.financiamento ? 'is-sel' : ''}`}
+        className={cx('chip', filtros.financiamento && 'is-sel')}
         aria-pressed={filtros.financiamento}
         role="button"
       >
@@ -282,7 +290,7 @@ function Filtros({ perfilId, filtros }: { perfilId: string; filtros: FiltrosDoFe
       </Link>
       <Link
         href={linkDoFeed(perfilId, filtros, { desocupado: !filtros.desocupado })}
-        className={`chip${filtros.desocupado ? 'is-sel' : ''}`}
+        className={cx('chip', filtros.desocupado && 'is-sel')}
         aria-pressed={filtros.desocupado}
         role="button"
       >
@@ -320,7 +328,7 @@ function ConteudoDoFeed({
       </h2>
       <span className="flex items-center gap-4">
         <Link href={linkOrdem} className="small">
-          {filtros.ordem === 'folga' ? 'Ordenar por nota' : 'Ordenar por folga'}
+          {filtros.ordem === 'folga' ? 'Por nota' : 'Por folga'}
         </Link>
         <a
           className="small is-desligado"
@@ -335,7 +343,8 @@ function ConteudoDoFeed({
           }}
         >
           <Icone nome="mapa" pequeno />
-          Mapa em breve
+          Mapa
+          <span className="sr-only"> (em breve)</span>
         </a>
       </span>
     </div>

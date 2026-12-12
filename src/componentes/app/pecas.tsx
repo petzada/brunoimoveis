@@ -2,6 +2,7 @@
 // foto, logo e navegação. Semáforo sempre com cor + ícone + palavra (DESIGN.md › Restrições).
 import Link from 'next/link'
 import type { ResultadoCompatibilidade } from '@shared/contratos/regras'
+import { cx } from './classes'
 import { Icone, type NomeDoIcone } from './icone'
 
 const SELOS: Record<
@@ -25,7 +26,7 @@ export function SeloResultado({
 }) {
   const selo = SELOS[resultado]
   return (
-    <span className={`selo ${pequeno ? 'selo-sm' : ''}${selo.classe}`}>
+    <span className={cx('selo', pequeno && 'selo-sm', selo.classe)}>
       <Icone nome={selo.icone} />
       {texto ?? selo.texto}
     </span>
@@ -53,7 +54,7 @@ export function LugarDaFoto({
   if (semCoordenada) {
     return (
       <div
-        className={`foto ${className}`}
+        className={cx('foto', className)}
         style={{ ...estilo, background: 'var(--color-fill-2)' }}
         role="img"
         aria-label="Sem foto e sem endereço exato"
@@ -65,7 +66,7 @@ export function LugarDaFoto({
   }
   return (
     <div
-      className={`foto foto-mapa ${className}`}
+      className={cx('foto foto-mapa', className)}
       style={estilo}
       role="img"
       aria-label={`Sem foto. Mapa ilustrativo${bairro ? ` de ${bairro}` : ''}`}

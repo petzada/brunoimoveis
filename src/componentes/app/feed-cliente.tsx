@@ -1,6 +1,7 @@
 'use client'
 // Partes do feed que rodam no navegador: lembrar o perfil escolhido, atualizar enquanto o motor
 // calcula, carregar mais cards, a busca por bairro, a troca de perfil e o aviso de exclusão cancelada.
+import { cx } from './classes'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useId, useState, useTransition } from 'react'
@@ -100,7 +101,7 @@ export function MaisImoveis({
         <div className="mais">
           <button
             type="button"
-            className={`btn btn-secondary${carregando ? 'is-loading' : ''}`}
+            className={cx('btn btn-secondary', carregando && 'is-loading')}
             onClick={carregar}
             disabled={carregando}
             aria-busy={carregando}
@@ -220,7 +221,7 @@ export function TrocaDePerfil({
               type="button"
               role="radio"
               aria-checked={perfil.id === ativoId}
-              className={`opcao${perfil.id === ativoId ? 'is-sel' : ''}`}
+              className={cx('opcao', perfil.id === ativoId && 'is-sel')}
               onClick={() => escolher(perfil.id)}
             >
               <div className="opcao-texto">

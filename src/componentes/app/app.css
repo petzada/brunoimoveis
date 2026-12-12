@@ -1533,6 +1533,13 @@
     font-weight: var(--weight-semibold);
     cursor: pointer;
   }
+  .botao-link.caption {
+    font-size: var(--text-caption);
+  }
+  .botao-link:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
   .botao-link:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1631,6 +1638,7 @@
     color: var(--color-text-muted);
   }
   .resultado-linha strong {
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
   .sr-only {
@@ -1701,5 +1709,33 @@
       height: 360px;
       border-radius: var(--radius-xl);
     }
+    .dficha .h-foto {
+      height: auto;
+    }
+    .dficha .folha-ficha {
+      margin-top: 0;
+      padding: 0;
+      background: none;
+      border-radius: 0;
+    }
   }
+}
+
+/* Folha de baixo (shadcn Sheet em portal): o próprio conteúdo leva `.app.folha`. */
+.app.folha {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: var(--shadow-strong);
+  padding: var(--space-3) var(--space-5) var(--space-6);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.app.folha::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-fill-2);
+  margin: 0 auto var(--space-4);
 }

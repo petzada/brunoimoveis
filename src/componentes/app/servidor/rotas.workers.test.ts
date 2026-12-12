@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers'
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { avaliarCompatibilidadeFalsa } from '@shared/regras'
+import { indexarNaBusca } from '@shared/db/busca'
 import { doUsuario, entreUsuarios, global } from '@shared/db/dono'
 import { ajusteUsuario, imovel, perfilFinanceiro, rastreioEvento } from '@shared/db/schema'
 import { criarUsuarioDeTeste, testarIsolamento } from '@shared/db/testes/isolamento'
@@ -207,6 +208,29 @@ describe('/api/feed', () => {
     expect(apertados.itens).toEqual([
       expect.objectContaining({ id: apertado, faltaCentavos: 555_556 }),
     ])
+  })
+
+  it('busca por bairro cruza a busca textual com a compatibilidade', async () => {
+    const usuario = await criarUsuarioDeTeste(d1, 'busca')
+    const { sessao } = sessaoDe(usuario)
+    const perfil = await criarPerfil(sessao, { ...ENTRADA_BASICA, bairros: [] })
+    const jacana = await criarImovel(d1, { bairro: 'Jaçanã' })
+    const mooca = await criarImovel(d1, { bairro: 'Mooca' })
+    await indexarNaBusca(d1, [
+      { imovelId: jacana, bairro: 'Jaçanã', cidade: 'São Paulo' },
+      { imovelId: mooca, bairro: 'Mooca', cidade: 'São Paulo' },
+    ])
+    await gravarCompat(d1, perfil.id, jacana, 'cabe', 3_000_000)
+    await gravarCompat(d1, perfil.id, mooca, 'cabe', 3_000_000)
+    const feed = await corpo<{ itens: { id: string }[]; contagens: Record<string, number> }>(
+      await feedRota(pedido('/api/feed?busca=jacana'), sessao, {}),
+    )
+    expect(feed.itens.map((i) => i.id)).toEqual([jacana])
+    expect(feed.contagens.cabe).toBe(1)
+    const nada = await corpo<{ itens: unknown[]; estado: string }>(
+      await feedRota(pedido('/api/feed?busca=inexistente'), sessao, {}),
+    )
+    expect(nada).toMatchObject({ itens: [], estado: 'pronto' })
   })
 
   it('nenhum "cabe": mostra os 3 mais perto de caber', async () => {

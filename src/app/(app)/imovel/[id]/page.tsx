@@ -1,6 +1,7 @@
 // Ficha do imóvel (F6; mockup docs/telas/fatia1-feed-ficha.html › Ficha). Nesta fatia: abas Resumo e
 // Custos (Riscos, Documentos e Pergunte chegam nas fatias 2 e 4). Todo número mostra a origem; os
 // ajustes do usuário recalculam e ficam marcados, com "Desfazer" e "Voltar ao padrão".
+import { cx } from '@/componentes/app/classes'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { ItemCusto, ResultadoFinanceiro } from '@shared/contratos/regras'
@@ -99,7 +100,7 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
             <Icone nome="esquerda" pequeno />
             Voltar para a lista
           </Link>
-          <div className="h-foto lg:h-auto">
+          <div className="h-foto">
             <LugarDaFoto
               bairro={imovel.bairro}
               semCoordenada={imovel.semCoordenada}
@@ -111,7 +112,7 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
               </Link>
             </div>
           </div>
-          <div className="folha-ficha lg:!m-0 lg:!p-0">
+          <div className="folha-ficha">
             {encerrado && (
               <Aviso
                 tipo="neutro"
@@ -141,7 +142,7 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
                 <Link
                   key={item.valor}
                   href={linkDaAba(item.valor)}
-                  className={`secao${aba === item.valor ? 'is-sel' : ''}`}
+                  className={cx('secao', aba === item.valor && 'is-sel')}
                   aria-current={aba === item.valor ? 'page' : undefined}
                   scroll={false}
                 >

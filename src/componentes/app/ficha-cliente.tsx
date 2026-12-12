@@ -2,6 +2,7 @@
 // Ajustes do usuário na ficha (mockup "Custos · seu ajuste + desfazer"): folha de baixo para a
 // reforma, o lance e o valor de mercado; "Desfazer" por item e "Voltar ao padrão". Cada ação troca o
 // conjunto inteiro de ajustes (PUT /api/imoveis/:id/ajustes) e recarrega a ficha do servidor.
+import { cx } from './classes'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import type { AjustesUsuario } from '@shared/contratos/regras'
@@ -98,7 +99,7 @@ export function AjustarReforma({
               type="button"
               role="radio"
               aria-checked={escolha === nivel.valor}
-              className={`opcao${escolha === nivel.valor ? 'is-sel' : ''}`}
+              className={cx('opcao', escolha === nivel.valor && 'is-sel')}
               onClick={() => setEscolha(nivel.valor)}
             >
               <div className="opcao-texto">
@@ -123,7 +124,7 @@ export function AjustarReforma({
         )}
         <button
           type="button"
-          className={`btn btn-primary btn-block${salvando ? 'is-loading' : ''}`}
+          className={cx('btn btn-primary btn-block', salvando && 'is-loading')}
           style={{ marginTop: 16 }}
           disabled={salvando}
           aria-busy={salvando}
@@ -194,7 +195,7 @@ export function AjustarValor({
           <label htmlFor={id} className="sr-only">
             {titulo}
           </label>
-          <div className={`entrada entrada-grande${tocou && invalido ? 'is-erro' : ''}`}>
+          <div className={cx('entrada entrada-grande', tocou && invalido && 'is-erro')}>
             <span className="pref">R$</span>
             <input
               id={id}
@@ -221,7 +222,7 @@ export function AjustarValor({
           )}
           <button
             type="submit"
-            className={`btn btn-primary btn-block${salvando ? 'is-loading' : ''}`}
+            className={cx('btn btn-primary btn-block', salvando && 'is-loading')}
             style={{ marginTop: 16 }}
             disabled={salvando}
             aria-busy={salvando}

@@ -2,6 +2,7 @@
 // Onboarding /comecar (F1; mockup docs/telas/fatia1-acesso.html › Onboarding): uma pergunta por
 // tela, barra de progresso, voltar sem perder o que já respondeu. Quatro passos (objetivo, dinheiro,
 // financiamento, onde) e o fim com quantos imóveis cabem. Também edita um perfil existente.
+import { cx } from './classes'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -125,7 +126,7 @@ function Opcao({
       type="button"
       role="radio"
       aria-checked={selecionada}
-      className={`opcao${selecionada ? 'is-sel' : ''}`}
+      className={cx('opcao', selecionada && 'is-sel')}
       onClick={onEscolher}
     >
       <span className="ic">
@@ -163,7 +164,7 @@ function CampoReais({
       <label htmlFor={id} className={rotuloVisivel ? undefined : 'sr-only'}>
         {rotulo}
       </label>
-      <div className={`entrada${grande ? 'entrada-grande' : ''}${erro ? 'is-erro' : ''}`}>
+      <div className={cx('entrada', grande && 'entrada-grande', erro && 'is-erro')}>
         <span className="pref">R$</span>
         <input
           id={id}
@@ -385,7 +386,7 @@ export function Onboarding({
                   <button
                     key={centavos}
                     type="button"
-                    className={`chip${sel ? 'is-sel' : ''}`}
+                    className={cx('chip', sel && 'is-sel')}
                     aria-pressed={sel}
                     onClick={() => {
                       setTocouDinheiro(true)
@@ -461,7 +462,7 @@ export function Onboarding({
       <div className="rodape-fixo" style={{ maxWidth: 560, width: '100%', marginInline: 'auto' }}>
         <button
           type="button"
-          className={`btn btn-primary btn-block${enviando ? 'is-loading' : ''}`}
+          className={cx('btn btn-primary btn-block', enviando && 'is-loading')}
           disabled={!podeSeguir || enviando}
           aria-busy={enviando}
           onClick={seguir}
@@ -552,7 +553,7 @@ function PassoOnde({
       <div className="flex flex-wrap gap-2" role="group" aria-label="Regiões">
         <button
           type="button"
-          className={`chip${bairros.length === 0 ? 'is-sel' : ''}`}
+          className={cx('chip', bairros.length === 0 && 'is-sel')}
           aria-pressed={bairros.length === 0}
           onClick={() => onMudar([])}
         >
@@ -562,7 +563,7 @@ function PassoOnde({
           <button
             key={zona}
             type="button"
-            className={`chip${zonaToda(zona) ? 'is-sel' : ''}`}
+            className={cx('chip', zonaToda(zona) && 'is-sel')}
             aria-pressed={zonaToda(zona)}
             onClick={() => alternarZona(zona)}
           >
