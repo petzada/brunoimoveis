@@ -43,7 +43,10 @@ export async function cancelarExclusao(d1: D1Database, usuarioId: string): Promi
  * registra `exclusao_cancelada`. Vale enquanto a conta existir, mesmo que a data já tenha passado e a
  * manutenção ainda não tenha rodado. Devolve se havia exclusão para cancelar.
  */
-export async function cancelarExclusaoAoEntrar(d1: D1Database, usuarioId: string): Promise<boolean> {
+export async function cancelarExclusaoAoEntrar(
+  d1: D1Database,
+  usuarioId: string,
+): Promise<boolean> {
   const atual = await doUsuario(d1, usuarioId).eu()
   if (!atual?.apagarEm) return false
   await cancelarExclusao(d1, usuarioId)
