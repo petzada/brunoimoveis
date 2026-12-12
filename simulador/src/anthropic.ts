@@ -3,7 +3,11 @@
 // DETERMINÍSTICAS: o mesmo pedido, na mesma ordem, dá a mesma resposta.
 //
 // Rotas (prefixo `/anthropic`; o cliente usa `baseURL = <simulador>/anthropic`):
-// - `POST /v1/messages`: uma mensagem. Sem `stream` (o chat F14 com streaming entra na fatia 4).
+// - `POST /v1/messages`: uma mensagem. Com `stream: true` (chat F14, fatia 4), a mesma resposta sai
+//   em eventos SSE como na API real: `message_start`, por bloco `content_block_start` + pedaços
+//   `text_delta` + um `citations_delta` por citação + `content_block_stop`, `message_delta` (com o
+//   `stop_reason` e o uso) e `message_stop`. O roteiro pode cortar o stream no meio com um evento
+//   `error` (`erroNoStream`), para testar a falha depois de já ter mostrado texto.
 // - `POST /v1/messages/batches`, `GET /v1/messages/batches[/<id>]`, `GET …/<id>/results` (JSONL),
 //   `POST …/<id>/cancel`. O lote nasce `in_progress` e termina na primeira consulta (`retrieve`).
 //
@@ -53,10 +57,18 @@ export interface RoteiroAnthropic {
     temImagem?: boolean
     /** Só dentro de um lote: o `custom_id` do pedido. */
     customId?: string
+    /** O pedido pediu streaming (`stream: true`). */
+    stream?: boolean
   }
   resposta?: { blocos: BlocoDoRoteiro[]; stopReason?: 'end_turn' | 'max_tokens' | 'refusal' }
   /** Responde com erro HTTP (ex.: 429 `rate_limit_error`, 529 `overloaded_error`). */
   erro?: { status: number; tipo: string; mensagem?: string }
+  /**
+   * Só com `stream: true`: a resposta começa (200) e, depois de `depoisDeBlocos` blocos completos
+   * (padrão 1), sai um evento `error` (padrão `overloaded_error`) e o stream acaba sem
+   * `message_stop`. O SDK lança `APIError` no meio da leitura.
+   */
+  erroNoStream?: { depoisDeBlocos?: number; tipo?: string; mensagem?: string }
 }
 
 /** Atalho: uma linha `chave: valor` citando um bloco de um documento (o formato da extração). */
@@ -79,6 +91,7 @@ interface Documento {
 
 interface PedidoLido {
   modelo: string
+  stream: boolean
   textoCompleto: string
   documentos: Documento[]
   temPdf: boolean
@@ -191,6 +204,7 @@ export function lerPedido(corpo: Json): PedidoLido {
       : null
   return {
     modelo: String(corpo.model ?? ''),
+    stream: corpo.stream === true,
     textoCompleto: textos.join('\n'),
     documentos,
     temPdf,
@@ -299,6 +313,7 @@ function casa(roteiro: RoteiroAnthropic, pedido: PedidoLido, customId?: string):
   if (quando.temPdf !== undefined && quando.temPdf !== pedido.temPdf) return false
   if (quando.temImagem !== undefined && quando.temImagem !== pedido.temImagem) return false
   if (quando.customId !== undefined && quando.customId !== customId) return false
+  if (quando.stream !== undefined && quando.stream !== pedido.stream) return false
   return true
 }
 
@@ -312,8 +327,8 @@ function validar(corpo: Json): ErroDaApi | null {
   if (!Array.isArray(corpo.messages) || corpo.messages.length === 0) {
     return erroDaApi(400, 'invalid_request_error', 'messages: obrigatório')
   }
-  if (corpo.stream === true) {
-    return erroDaApi(400, 'invalid_request_error', 'stream: o simulador ainda não simula streaming')
+  if (corpo.stream !== undefined && typeof corpo.stream !== 'boolean') {
+    return erroDaApi(400, 'invalid_request_error', 'stream: precisa ser booleano')
   }
   const formato = ehObjeto(corpo.output_config) ? corpo.output_config.format : undefined
   if (formato && JSON.stringify(corpo.messages).includes('"citations":{"enabled":true')) {
@@ -339,9 +354,12 @@ export async function responderMensagem(
   corpo: Json,
   contexto: ContextoAnthropic,
   opcoes: { lote?: boolean; customId?: string } = {},
-): Promise<{ status: 200; mensagem: Json } | ErroDaApi> {
+): Promise<{ status: 200; mensagem: Json; roteiro?: RoteiroAnthropic } | ErroDaApi> {
   const invalido = validar(corpo)
   if (invalido) return invalido
+  if (opcoes.lote && corpo.stream === true) {
+    return erroDaApi(400, 'invalid_request_error', 'stream: não vale dentro de um lote')
+  }
   const pedido = lerPedido(corpo)
   const hash = hashCurto(JSON.stringify(corpo))
   const roteiro = contexto.roteiros.find((r) => casa(r, pedido, opcoes.customId))
@@ -382,6 +400,7 @@ export async function responderMensagem(
   const numero = await contexto.proximoNumero()
   return {
     status: 200,
+    roteiro,
     mensagem: {
       id: `msg_sim_${String(numero).padStart(6, '0')}`,
       type: 'message',
@@ -408,6 +427,134 @@ export async function responderMensagem(
       },
     },
   }
+}
+
+// Streaming (SSE) ----------------------------------------------------------------------------------
+
+/** Pedaços determinísticos do texto (~24 caracteres, cortando em espaço quando dá). */
+export function pedacosDoTexto(texto: string, tamanho = 24): string[] {
+  const pedacos: string[] = []
+  let resto = texto
+  while (resto.length > tamanho) {
+    const espaco = resto.lastIndexOf(' ', tamanho)
+    const corte = espaco > 0 ? espaco + 1 : tamanho
+    pedacos.push(resto.slice(0, corte))
+    resto = resto.slice(corte)
+  }
+  if (resto || pedacos.length === 0) pedacos.push(resto)
+  return pedacos
+}
+
+/** Os eventos SSE da mensagem pronta, na ordem da API real. */
+export function eventosDoStream(
+  mensagem: Json,
+  erroNoStream?: RoteiroAnthropic['erroNoStream'],
+): { evento: string; dados: Json }[] {
+  const uso = mensagem.usage as Record<string, unknown>
+  const blocos = mensagem.content as Json[]
+  const eventos: { evento: string; dados: Json }[] = [
+    {
+      evento: 'message_start',
+      dados: {
+        type: 'message_start',
+        message: {
+          ...mensagem,
+          content: [],
+          stop_reason: null,
+          stop_sequence: null,
+          stop_details: null,
+          usage: { ...uso, output_tokens: 1 },
+        },
+      },
+    },
+  ]
+  const corteEm = erroNoStream ? Math.max(0, erroNoStream.depoisDeBlocos ?? 1) : Infinity
+  for (const [indice, bloco] of blocos.entries()) {
+    if (indice >= corteEm) break
+    eventos.push({
+      evento: 'content_block_start',
+      dados: {
+        type: 'content_block_start',
+        index: indice,
+        content_block: { type: 'text', text: '' },
+      },
+    })
+    for (const pedaco of pedacosDoTexto(String(bloco.text ?? ''))) {
+      eventos.push({
+        evento: 'content_block_delta',
+        dados: {
+          type: 'content_block_delta',
+          index: indice,
+          delta: { type: 'text_delta', text: pedaco },
+        },
+      })
+    }
+    for (const citacao of (bloco.citations as Json[] | null) ?? []) {
+      eventos.push({
+        evento: 'content_block_delta',
+        dados: {
+          type: 'content_block_delta',
+          index: indice,
+          delta: { type: 'citations_delta', citation: citacao },
+        },
+      })
+    }
+    eventos.push({
+      evento: 'content_block_stop',
+      dados: { type: 'content_block_stop', index: indice },
+    })
+  }
+  if (erroNoStream) {
+    eventos.push({
+      evento: 'error',
+      dados: {
+        type: 'error',
+        error: {
+          type: erroNoStream.tipo ?? 'overloaded_error',
+          message: erroNoStream.mensagem ?? 'erro simulado no meio do stream',
+        },
+      },
+    })
+    return eventos
+  }
+  eventos.push(
+    {
+      evento: 'message_delta',
+      dados: {
+        type: 'message_delta',
+        delta: {
+          stop_reason: mensagem.stop_reason,
+          stop_sequence: null,
+          stop_details: mensagem.stop_details ?? null,
+        },
+        usage: {
+          input_tokens: uso.input_tokens,
+          output_tokens: uso.output_tokens,
+          cache_creation_input_tokens: uso.cache_creation_input_tokens,
+          cache_read_input_tokens: uso.cache_read_input_tokens,
+          server_tool_use: null,
+        },
+      },
+    },
+    { evento: 'message_stop', dados: { type: 'message_stop' } },
+  )
+  return eventos
+}
+
+function respostaEmStream(
+  mensagem: Json,
+  erroNoStream?: RoteiroAnthropic['erroNoStream'],
+): Response {
+  const texto = eventosDoStream(mensagem, erroNoStream)
+    .map(({ evento, dados }) => `event: ${evento}\ndata: ${JSON.stringify(dados)}\n\n`)
+    .join('')
+  return new Response(texto, {
+    headers: {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache',
+      'request-id': 'req_simulado',
+    },
+  })
 }
 
 // Batches ------------------------------------------------------------------------------------------
@@ -473,7 +620,10 @@ export async function tratarAnthropic(
     if ('corpo' in resultado) return comErro(resultado)
     const uso = resultado.mensagem.usage as Record<string, number>
     return {
-      resposta: json(resultado.mensagem),
+      resposta:
+        corpoDoPedido.stream === true
+          ? respostaEmStream(resultado.mensagem, resultado.roteiro?.erroNoStream)
+          : json(resultado.mensagem),
       chamada: {
         modelo: String(resultado.mensagem.model),
         entrada:

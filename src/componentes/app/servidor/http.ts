@@ -2,6 +2,12 @@
 // tratador com `comUsuario` (sessão + mesma origem, src/lib/sessao.ts) e o tratador recebe só o que
 // precisa da sessão, para os testes chamarem direto com o D1 do Miniflare.
 import type { AmbienteComum } from '@shared/contratos/ambiente'
+import {
+  STATUS_DO_ERRO,
+  type CodigoDeErro,
+  type CotaDoRecurso,
+  type ErroDaApi,
+} from '@shared/contratos/respostas'
 import { z } from 'zod'
 
 /** O pedaço da sessão que os tratadores usam (o `Sessao` de src/lib/sessao.ts satisfaz). */
@@ -14,15 +20,29 @@ export type ContextoComId = { params: Promise<{ id: string }> }
 
 const NAO_ARMAZENAR = { 'Cache-Control': 'no-store' }
 
-/** Erro com status HTTP e mensagem em português para a pessoa. */
+/**
+ * Erro com status HTTP e mensagem em português para a pessoa. Com `codigo` (contrato `ErroDaApi`),
+ * a tela escolhe o estado certo sem ler o texto.
+ */
 export class ErroDoApp extends Error {
   constructor(
     readonly status: number,
     mensagem: string,
     readonly detalhes?: Record<string, string>,
+    readonly codigo?: CodigoDeErro,
+    readonly cota?: CotaDoRecurso,
   ) {
     super(mensagem)
   }
+}
+
+/** Erro com código do contrato: o status sai de `STATUS_DO_ERRO`. */
+export function erroComCodigo(
+  codigo: CodigoDeErro,
+  mensagem: string,
+  extra: { detalhes?: Record<string, string>; cota?: CotaDoRecurso } = {},
+): ErroDoApp {
+  return new ErroDoApp(STATUS_DO_ERRO[codigo], mensagem, extra.detalhes, codigo, extra.cota)
 }
 
 export const naoEncontrado = (o = 'Não encontramos o que você pediu.') => new ErroDoApp(404, o)
@@ -40,8 +60,16 @@ export async function lerCorpo<S extends z.ZodType>(
   try {
     bruto = await requisicao.json()
   } catch {
-    throw new ErroDoApp(400, 'Não entendemos o pedido. Recarregue a página e tente de novo.')
+    throw erroComCodigo(
+      'pedido_invalido',
+      'Não entendemos o pedido. Recarregue a página e tente de novo.',
+    )
   }
+  return validar(bruto, schema)
+}
+
+/** Valida um valor já lido (corpo ou parâmetros da URL); erro vira 400 `pedido_invalido`. */
+export function validar<S extends z.ZodType>(bruto: unknown, schema: S): z.output<S> {
   const resultado = schema.safeParse(bruto)
   if (!resultado.success) {
     const detalhes: Record<string, string> = {}
@@ -50,7 +78,7 @@ export async function lerCorpo<S extends z.ZodType>(
       detalhes[campo] ??= problema.message
     }
     const primeira = resultado.error.issues[0]?.message ?? 'Confira os dados.'
-    throw new ErroDoApp(400, primeira, detalhes)
+    throw erroComCodigo('pedido_invalido', primeira, { detalhes })
   }
   return resultado.data
 }
@@ -61,7 +89,10 @@ export async function responder(acao: () => Promise<Response>): Promise<Response
     return await acao()
   } catch (erro) {
     if (erro instanceof ErroDoApp) {
-      return json({ erro: erro.message, detalhes: erro.detalhes }, erro.status)
+      const corpo: ErroDaApi = { erro: erro.message, detalhes: erro.detalhes }
+      if (erro.codigo) corpo.codigo = erro.codigo
+      if (erro.cota) corpo.cota = erro.cota
+      return json(corpo, erro.status)
     }
     console.error('erro na rota do app', erro instanceof Error ? erro.message : String(erro))
     return json({ erro: 'Algo deu errado do nosso lado. Tente de novo em instantes.' }, 500)

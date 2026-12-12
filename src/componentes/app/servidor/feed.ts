@@ -13,6 +13,7 @@ import {
 } from '@shared/contratos/regras'
 import { buscarPorTexto } from '@shared/db/busca'
 import { doUsuario, global, type Linha } from '@shared/db/dono'
+import { quaisSaoFavoritos } from '@shared/db/favoritos'
 import { carregarPremissas } from '@shared/db/premissas'
 import { analise, compatibilidade, imovel } from '@shared/db/schema'
 import { cidadeComparavel } from '@shared/notificacoes/compatibilidade'
@@ -100,6 +101,8 @@ export interface CardDoFeed {
   vagas: number | null
   areaM2: number | null
   semCoordenada: boolean
+  /** Está nos favoritos do usuário (o coração do card). */
+  favorito: boolean
 }
 
 export type EstadoDoFeed = 'pronto' | 'calculando' | 'catalogo_vazio'
@@ -183,13 +186,11 @@ export async function cards(
 ): Promise<CardDoFeed[]> {
   if (linhas.length === 0) return []
   const catalogo = global(sessao.ambiente.DB)
-  const imoveis = await catalogo.selecionar(
-    imovel,
-    inArray(
-      imovel.id,
-      linhas.map((linha) => linha.imovelId),
-    ),
-  )
+  const ids = linhas.map((linha) => linha.imovelId)
+  const [imoveis, favoritos] = await Promise.all([
+    catalogo.selecionar(imovel, inArray(imovel.id, ids)),
+    quaisSaoFavoritos(sessao.ambiente.DB, sessao.usuarioId, ids),
+  ])
   const porId = new Map(imoveis.map((item) => [item.id, item]))
   const analiseIds = imoveis.map((item) => item.analiseId).filter((id): id is string => !!id)
   const analises = analiseIds.length
@@ -233,6 +234,7 @@ export async function cards(
         vagas: item.vagas,
         areaM2: item.areaPrivativaM2 ?? item.areaTotalM2,
         semCoordenada: item.lat === null || item.lng === null,
+        favorito: favoritos.has(item.id),
       },
     ]
   })

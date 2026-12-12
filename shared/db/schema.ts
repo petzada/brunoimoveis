@@ -23,7 +23,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
-import type { Citacao } from '../contratos/dominio'
+import type { CitacaoDoChat } from '../contratos/chat'
 import type { CamposAnalise, PaginasSemTexto, Risco } from '../contratos/analise'
 import type { ResultadoFinanceiro } from '../contratos/regras'
 
@@ -589,19 +589,27 @@ export const chatMensagem = sqliteTable(
     usuarioId: text('usuario_id')
       .notNull()
       .references(() => usuario.id, { onDelete: 'cascade' }),
+    /** Conversa sobre um imóvel do catálogo (F14). Exatamente um de `imovel_id`/`analise_id`. */
     imovelId: text('imovel_id').references(() => imovel.id, { onDelete: 'cascade' }),
+    /** Não usado desde a 0009 (a conversa do upload é pela `analise_id`); fica por expand/contract. */
     documentoId: text('documento_id').references(() => documento.id, { onDelete: 'cascade' }),
-    /** `usuario` / `assistente` */
+    /** `usuario` / `assistente` (`PapelDoChat`) */
     papel: text('papel').notNull(),
     texto: text('texto').notNull(),
-    citacoes: json<Citacao[]>('citacoes')
+    /** `CitacaoDoChat[]` (a `Citacao` + as posições no `texto`); vazio na pergunta. */
+    citacoes: json<CitacaoDoChat[]>('citacoes')
       .notNull()
       .default(sql`'[]'`),
     tokensEntrada: integer('tokens_entrada'),
     tokensSaida: integer('tokens_saida'),
     criadoEm: criadoEm(),
+    /** Conversa sobre a análise de um upload do próprio usuário (F8 + F14). Migration 0009. */
+    analiseId: text('analise_id').references(() => analise.id, { onDelete: 'cascade' }),
   },
-  (t) => [index('chat_mensagem_usuario_imovel_idx').on(t.usuarioId, t.imovelId)],
+  (t) => [
+    index('chat_mensagem_usuario_imovel_idx').on(t.usuarioId, t.imovelId),
+    index('chat_mensagem_usuario_analise_idx').on(t.usuarioId, t.analiseId),
+  ],
 )
 
 export const cotaUso = sqliteTable(

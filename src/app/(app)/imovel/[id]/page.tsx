@@ -35,6 +35,7 @@ import {
   SemLeitura,
   type LinkDaPagina,
 } from '@/componentes/app/ficha-leitura'
+import { BotaoFavorito } from '@/componentes/app/favoritar'
 import { Icone } from '@/componentes/app/icone'
 import { AVISO_LEGAL, Aviso, LugarDaFoto, SeloResultado, TopoDoApp } from '@/componentes/app/pecas'
 import { carregarFicha, type Ficha } from '@/componentes/app/servidor/ficha'
@@ -163,6 +164,7 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
               <Link href={voltar} className="redondo" aria-label="Voltar para a lista">
                 <Icone nome="esquerda" />
               </Link>
+              <BotaoFavorito imovelId={imovel.id} inicial={ficha.favorito} />
             </div>
           </div>
           <div className="folha-ficha">
@@ -187,6 +189,9 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
                 </p>
               </div>
               <span className="so-celular">{selo}</span>
+              <span className="so-desktop">
+                <BotaoFavorito imovelId={imovel.id} inicial={ficha.favorito} cinza />
+              </span>
             </div>
             <Caracteristicas ficha={ficha} />
             <div className="so-celular">{numeros}</div>

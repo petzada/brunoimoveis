@@ -142,7 +142,7 @@ describe('simulador da Anthropic: Messages e Citations', () => {
     expect((b.content[0] as Anthropic.TextBlock).text).toBe(texto)
   })
 
-  it('erros: roteiro de 429, chave errada e streaming', async () => {
+  it('erros: roteiro de 429 e chave errada', async () => {
     const sim = simuladorEmMemoria({
       roteiros: {
         anthropic: [
@@ -162,9 +162,107 @@ describe('simulador da Anthropic: Messages e Citations', () => {
     await expect(
       clientes(sim, 'errada').anthropic.messages.create(pedidoDeExtracao()),
     ).rejects.toBeInstanceOf(Anthropic.AuthenticationError)
-    await expect(
-      clientes(sim).anthropic.messages.create({ ...pedidoDeExtracao(), stream: true }),
-    ).rejects.toBeInstanceOf(Anthropic.BadRequestError)
+  })
+})
+
+describe('simulador da Anthropic: streaming (chat F14)', () => {
+  const roteiroDoChat = {
+    quando: { contem: 'Está ocupado?' },
+    resposta: {
+      blocos: [
+        { texto: 'Segundo o edital, ' },
+        linhaCitada('o imóvel encontra-se ocupado e a desocupação é do comprador.', 0, 1),
+        { texto: ' Confira a matrícula antes do lance.' },
+      ],
+    },
+  }
+
+  function pedidoDoChat(): Anthropic.MessageCreateParamsNonStreaming {
+    const base = pedidoDeExtracao('Responda só com base nos documentos.')
+    const [documento] = base.messages[0]!.content as Anthropic.ContentBlockParam[]
+    return {
+      ...base,
+      messages: [{ role: 'user', content: [documento!, { type: 'text', text: 'Está ocupado?' }] }],
+    }
+  }
+
+  it('o stream monta a mesma mensagem que o pedido sem stream, com as citações', async () => {
+    const semStream = await clientes(
+      simuladorEmMemoria({ roteiros: { anthropic: [roteiroDoChat] } }),
+    ).anthropic.messages.create(pedidoDoChat())
+
+    const sim = simuladorEmMemoria({ roteiros: { anthropic: [roteiroDoChat] } })
+    const stream = clientes(sim).anthropic.messages.stream(pedidoDoChat())
+    const pedacos: string[] = []
+    const citacoes: Anthropic.TextCitation[] = []
+    stream.on('text', (pedaco) => pedacos.push(pedaco))
+    stream.on('citation', (citacao) => citacoes.push(citacao))
+    const final = await stream.finalMessage()
+
+    expect(final.content).toEqual(
+      semStream.content.map((bloco) => {
+        const { citations, ...resto } = bloco as Anthropic.TextBlock
+        return citations ? { ...resto, citations } : resto
+      }),
+    )
+    expect(final.stop_reason).toBe('end_turn')
+    expect(final.usage.output_tokens).toBe(semStream.usage.output_tokens)
+    expect(pedacos.length).toBeGreaterThan(3)
+    expect(pedacos.join('')).toBe(
+      'Segundo o edital, o imóvel encontra-se ocupado e a desocupação é do comprador. Confira a matrícula antes do lance.',
+    )
+    expect(citacoes).toEqual([
+      expect.objectContaining({
+        type: 'content_block_location',
+        cited_text: 'Página 2: O imóvel encontra-se ocupado.',
+        document_index: 0,
+        start_block_index: 1,
+        end_block_index: 2,
+      }),
+    ])
+    expect(JSON.parse(sim.pedidos().at(-1)!.corpo)).toMatchObject({ stream: true })
+  })
+
+  it('erro no meio do stream: o texto já chegou e o SDK lança', async () => {
+    const sim = simuladorEmMemoria({
+      roteiros: {
+        anthropic: [
+          { ...roteiroDoChat, quando: { stream: true }, erroNoStream: { depoisDeBlocos: 1 } },
+        ],
+      },
+    })
+    const stream = clientes(sim).anthropic.messages.stream(pedidoDoChat())
+    const pedacos: string[] = []
+    stream.on('text', (pedaco) => pedacos.push(pedaco))
+    await expect(stream.finalMessage()).rejects.toBeInstanceOf(Anthropic.APIError)
+    expect(pedacos.join('')).toBe('Segundo o edital, ')
+  })
+
+  it('erro HTTP antes do stream e stream dentro de lote', async () => {
+    const sim = simuladorEmMemoria({
+      roteiros: {
+        anthropic: [{ quando: { stream: true }, erro: { status: 529, tipo: 'overloaded_error' } }],
+      },
+    })
+    const { anthropic } = clientes(sim)
+    await expect(anthropic.messages.stream(pedidoDoChat()).finalMessage()).rejects.toBeInstanceOf(
+      Anthropic.APIError,
+    )
+    const lote = await anthropic.messages.batches.create({
+      requests: [
+        {
+          custom_id: 'ana_stream',
+          params: {
+            ...pedidoDoChat(),
+            stream: true,
+          } as unknown as Anthropic.MessageCreateParamsNonStreaming,
+        },
+      ],
+    })
+    await anthropic.messages.batches.retrieve(lote.id)
+    for await (const item of await anthropic.messages.batches.results(lote.id)) {
+      expect(item.result.type).toBe('errored')
+    }
   })
 })
 

@@ -360,6 +360,39 @@ passa um falso e o motor passa o que chama o Claude Haiku. Outros contratos da f
   desconhecido dá 404) e `opencage` (ponto, sem resultado, erro 402/403/429). `DadosMercado` ganhou `distritoMercado`
   e `periodoFimMercado` (opcionais, para a ficha; as regras não leem).
 
+Contratos da fatia 4 (Pergunte, upload e comparação; pedido #78):
+
+- `shared/contratos/respostas.ts`: corpo de erro das rotas `ErroDaApi { erro, codigo?, detalhes?, cota? }` (compatível
+  com o `{ erro, detalhes }` da I2), `CODIGOS_DE_ERRO` com `STATUS_DO_ERRO` (`cota_esgotada` 403, `limite_de_taxa` 429,
+  `nao_encontrado` 404, `pedido_invalido` 400, `arquivo_invalido` 415, `arquivo_grande`/`paginas_demais` 413,
+  `link_invalido` 400, `link_inacessivel` 422, `sem_declaracao` 400, `limite_de_favoritos`/`comparacao_indisponivel`
+  403, `sem_documentos` 409) e `CotaDoRecurso { limite, usados, restantes }` (o `situacaoDaCota` de `shared/cotas`).
+- `shared/contratos/chat.ts` (F14): `AlvoDoChat` (`{ tipo: 'imovel', imovelId }` ou `{ tipo: 'analise', analiseId }`),
+  `perguntaDoChatSchema` (`{ pergunta }`, aparada, até `TAMANHO_MAXIMO_DA_PERGUNTA` = 1000), `CitacaoDoChat` (a
+  `Citacao` + `inicio`/`fim`: o pedaço do texto da resposta que ela sustenta, em `texto.slice(inicio, fim)`),
+  `MensagemDoChat { id, papel, texto, citacoes, criadoEm }`, `ConversaDoChat { mensagens, cota }` (resposta do `GET`)
+  e o **stream**: o `POST` responde `TIPO_DO_STREAM_DO_CHAT` (NDJSON, um `EventoDoChat` por linha): vários
+  `{ tipo: 'texto', texto }`, `{ tipo: 'citacao', citacao }` depois do pedaço que ela sustenta, e por fim um
+  `{ tipo: 'fim', pergunta, resposta, cota }` (troca gravada) ou `{ tipo: 'erro', codigo: 'falhou' | 'recusado', erro }`
+  (nada gravado, cota devolvida). Erros antes do stream saem como `ErroDaApi`. `linhaDoEventoDoChat(evento)` escreve
+  e `lerEventosDoChat(corpo)` lê (valida cada linha).
+- `shared/contratos/upload.ts` (F8): `TAMANHO_MAXIMO_DO_UPLOAD` (30 MB), `PAGINAS_MAXIMAS_DO_UPLOAD` (300),
+  `DIAS_DE_RETENCAO_DO_UPLOAD` (90) e `apagarUploadEm(agora)`, `ehPdf(bytes)` (magic number `%PDF-`),
+  `linkDeEditalSeguro(texto)` (https, sem credenciais, porta padrão, domínio público, nada de IP literal, `localhost`
+  ou nome interno; quem baixa segue redirecionamentos à mão e confere cada salto), o pedido (`multipart/form-data` com
+  `CAMPO_DO_ARQUIVO` = `arquivo` e `CAMPO_DA_DECLARACAO` = `declaraDireitoDeUso`, ou JSON `pedidoDeUploadPorLinkSchema`
+  `{ link, declaraDireitoDeUso: true }`), `UploadAceito { analiseId }` e `SituacaoDoUpload` (resposta do
+  `GET /api/analises/:id`: `etapa` = `lendo_documento`/`analisando`/`concluida`/`falhou`, `motivoDaFalha` (só em
+  `falhou`: `paginas_demais`/`sem_texto`/`documento_ausente`/`analise`, lido do prefixo de `analise.erro` por
+  `motivoDaFalhaDoUpload`; o detalhe interno nunca sai; pedido #80), `escaneado`, documentos, `analise` quando
+  concluída, `apagarEm`), `ResumoDoUpload` (lista do usuário).
+- `shared/contratos/favoritos.ts` (F10): `pedidoDeFavoritoSchema` (`{ imovelId }`), `RESULTADOS_DO_FAVORITAR`
+  (`adicionado`, `ja_era`, `limite`, `imovel_inexistente`), `FavoritoDoUsuario`/`ListaDeFavoritos`,
+  `MAXIMO_NA_COMPARACAO` (4), `pedidoDeComparacaoSchema` (`?ids=a,b&perfil=`: 1 a 4 ids distintos na ordem pedida;
+  perfil opcional, padrão o primeiro do usuário), `ItemDaComparacao` (imóvel, endereço, link oficial, compatibilidade
+  gravada do perfil, análise concluída, favorito) e `DadosDaComparacao { perfilId, itens, naoEncontrados }`.
+- `shared/contratos/ids.ts`: `ehIdCom(prefixo, valor)` confere o formato de `novoId(prefixo)`.
+
 A frente C expõe só funções puras (`shared/regras/index.ts`, ver `regras.md`). O T0 cria esse arquivo como **stub**
 com estas assinaturas (lançando `Error('não implementado')`, mais um `avaliarCompatibilidadeFalsa` determinístico para
 testes de outras frentes); a frente C substitui o corpo sem mudar a assinatura.
@@ -407,7 +440,7 @@ globais (catálogo); 👤 são por usuário.
 | 👤 `compatibilidade` | perfil_id, imovel_id, resultado, nota, motivos (json), financeiro (json), calculada_em, resultado_anterior (nulo = nunca mudou), resultado_mudou_em. Gravada pelo motor com `gravarCompatibilidades`, que mantém a transição | PK (perfil_id, imovel_id); (perfil_id, resultado, nota) |
 | 👤 `ajuste_usuario` | usuario_id, imovel_id, chave (campo de `AjustesUsuario`, ou `numeros.<ChavePremissa>`), valor (json), em. Conversão em `shared/db/conversores.ts` | PK (usuario_id, imovel_id, chave) |
 | 👤 `favorito` | usuario_id, imovel_id, criado_em | PK (usuario_id, imovel_id) |
-| 👤 `chat_mensagem` | id, usuario_id, imovel_id, documento_id, papel, texto, citacoes (json), tokens_entrada, tokens_saida, criado_em | (usuario_id, imovel_id) |
+| 👤 `chat_mensagem` | id, usuario_id, imovel_id (conversa sobre imóvel do catálogo), analise_id (conversa sobre a análise de um upload do usuário; 0009), documento_id (sem uso desde a 0009), papel (`usuario`/`assistente`), texto, citacoes (json `CitacaoDoChat[]`), tokens_entrada, tokens_saida, criado_em. Exatamente um de imovel_id/analise_id; apagar a análise apaga a conversa. Acesso só por `shared/db/chat.ts` | (usuario_id, imovel_id); (usuario_id, analise_id) |
 | 👤 `cota_uso` | copiado do Garimpo (**M0**): usuario_id, recurso (`chat`/`upload`), periodo (`total` no plano Grátis, cujos limites valem no total; `AAAA-MM` do mês em São Paulo nos planos pagos), usados | PK (usuario_id, recurso, periodo) |
 | 👤 `assinatura`, `pagamento` | copiados do Garimpo (M1). No M0, com a flag `beta_fechado` ligada, todo usuário tem o plano efetivo **Investidor** (função `planoEfetivo(usuario)` em `shared/cotas`) | — |
 | 👤 `preferencia_notificacao` | usuario_id, email_ligado, whatsapp_ligado, frequencia (`imediato`/`diario`/`semanal`), whatsapp_e164, optin_whatsapp_em, descadastro_token | PK usuario_id; único (descadastro_token) |
@@ -472,6 +505,32 @@ quanto em `preco_m2`/`aluguel_m2` (D):
   → `PinDoMapa[]` (`onde` é o mesmo filtro do feed: perfil, resultado e subconsulta de imóveis; só imóveis com
   coordenada; paginado por id no SQL; usa 8 parâmetros além dos de `onde`, que deve ficar abaixo de 90) e
   `contarSemCoordenada(onde)`. Ambos filtrados pelos perfis do usuário (teste de isolamento).
+
+Camada de dados da fatia 4 (migration `0009_chat_da_analise`; contratos em `chat.ts`, `upload.ts`, `favoritos.ts`).
+Toda função recebe o `usuarioId` da sessão e passa pela camada com dono (testes de isolamento em
+`shared/db/pergunte-upload-favoritos.test.ts`):
+
+- `shared/db/chat.ts` (B6; a I2 lê pelo `GET`): `mensagensDoChat(d1, usuarioId, alvo, { limite?, antesDe? })` (as
+  mais novas, devolvidas da mais antiga para a mais nova; `antesDe` = id da mais antiga para a página anterior; padrão
+  50, máximo 200), `alvoDoChatExiste` (imóvel do catálogo, ou análise de upload do próprio usuário),
+  `documentosDoChat(d1, usuarioId, alvo)` (os do catálogo ligados ao imóvel, ou os da análise do usuário; `null` se o
+  alvo não é dele) e `gravarTrocaDoChat(d1, usuarioId, alvo, { pergunta, resposta: { texto, citacoes, tokensEntrada?,
+  tokensSaida? } })` (pergunta e resposta num lote atômico, no fim do stream; valida as citações e que cabem no texto;
+  `null` se o alvo não é do usuário). A cota é a de `shared/cotas` (`consumirCota(d1, usuarioId, 'chat')` antes do
+  modelo; `devolverCota` se o stream falhar).
+- `shared/db/uploads.ts` (B7): `registrarUpload(d1, usuarioId, { sha256, tipo?, urlOrigem?, paginas?, versaoPrompt })`
+  → `{ analiseId, documentoId, documentoNovo }` (documento `origem = 'upload'` reaproveitado pelo `sha256` do mesmo
+  usuário, `apagar_em` renovado para 90 dias, e análise `pendente` com `imovel_id` nulo; quem chama grava o PDF e
+  enfileira `analise` em modo `imediato` com `usuarioId`), `analiseDeUploadDoDocumento` (a mais nova que não falhou),
+  `situacaoDoUpload(d1, usuarioId, analiseId)` → `SituacaoDoUpload | null` e `uploadsDoUsuario(d1, usuarioId,
+  { limite? })` → `ResumoDoUpload[]` (máximo 50).
+- `shared/db/favoritos.ts` (I2): `adicionarFavorito(d1, usuarioId, imovelId, { limite })` → `{ resultado, total }`
+  (idempotente; com `limite`, o teto do plano vale na mesma instrução), `removerFavorito` (idempotente),
+  `contarFavoritos`, `quaisSaoFavoritos(d1, usuarioId, ids)` → `Set` (em blocos de 90) e `favoritosDoUsuario(d1,
+  usuarioId, { limite?, deslocamento? })` → `FavoritoDoUsuario[]` (mais recente primeiro).
+- `shared/db/comparacao.ts` (I2): `dadosDaComparacao(d1, usuarioId, { imovelIds, perfilId? })` → `DadosDaComparacao`
+  (até 4; perfil de outro usuário fica `null` e sem compatibilidade) e `perfilDaComparacao`. Em `conversores.ts`,
+  `compatibilidadeDaLinha`.
 
 ### R2
 | Prefixo | Visibilidade | Conteúdo |
@@ -542,14 +601,18 @@ da conta), `perfil_criado`, `perfil_editado`,
 | `/api/imoveis/:id/ajustes` | PUT | usuário | Ajustes de premissas daquele imóvel → recalcula |
 | `/api/imoveis/:id/documentos` | GET | usuário | Documentos do catálogo ligados ao imóvel (papel, páginas, estado do texto, quantas citações) — frente I2 |
 | `/api/imoveis/:id/documentos/:documentoId/paginas/:pagina` | GET | usuário | Texto **mascarado** da página (R2), com os trechos citados e quem cita; 404 se o documento não for do catálogo ligado ao imóvel. O PDF original não é servido (tem os dados sem máscara): o original é o link do site oficial — frente I2 |
-| `/api/imoveis/:id/chat` | POST (stream) | usuário | Pergunta F14 → resposta com citações (cota) |
-| `/api/uploads` | POST | usuário | PDF ou link → `{ analiseId }` (cota) |
-| `/api/analises/:id` | GET | dono | Estado e resultado de upload |
-| `/api/analises/:id/chat` | POST (stream) | dono | Pergunta F14 sobre o edital enviado (cota) — frente B |
+| `/api/imoveis/:id/chat` | GET | usuário | `ConversaDoChat` (`?antesDe=` para a página anterior) — frente B |
+| `/api/imoveis/:id/chat` | POST (stream) | usuário | `perguntaDoChatSchema` → stream NDJSON de `EventoDoChat` (cota `chat`; erros antes do stream em `ErroDaApi`: `cota_esgotada`, `limite_de_taxa`, `nao_encontrado`, `pedido_invalido`, `sem_documentos`) — frente B |
+| `/api/uploads` | POST | usuário | PDF (`multipart/form-data`) ou link (JSON), com `declaraDireitoDeUso` → `UploadAceito { analiseId }` (cota `upload`; erros: `arquivo_invalido`, `arquivo_grande`, `paginas_demais`, `link_invalido`, `link_inacessivel`, `sem_declaracao`, `cota_esgotada`, `limite_de_taxa`) — frente B |
+| `/api/uploads` | GET | usuário | `ResumoDoUpload[]` (os uploads do usuário, mais novo primeiro) — frente B |
+| `/api/analises/:id` | GET | dono | `SituacaoDoUpload` (etapa, documentos e, se concluída, a análise); 404 se não for upload do usuário — frente B |
+| `/api/analises/:id/chat` | GET | dono | `ConversaDoChat` sobre o edital enviado — frente B |
+| `/api/analises/:id/chat` | POST (stream) | dono | Pergunta F14 sobre o edital enviado, mesmo stream e erros do chat do imóvel (cota `chat`) — frente B |
 | `/api/conta` | GET/PUT/DELETE | usuário | Dados e preferências de notificação; DELETE marca a conta para exclusão em 24 h (chama `apagarConta()` de `shared/conta`) — frente I2 |
 | `/api/descadastro` | GET | público (token) | Descadastro com um clique — frente H |
-| `/api/favoritos` | GET/POST/DELETE | usuário | |
-| `/api/comparacao` | GET | usuário | `?ids=a,b,c,d` |
+| `/api/favoritos` | GET | usuário | `ListaDeFavoritos { itens, total, limite }` (`?deslocamento=`) — frente I2 |
+| `/api/favoritos` | POST/DELETE | usuário | `pedidoDeFavoritoSchema` (`{ imovelId }`; no DELETE também `?imovelId=`) → `{ resultado, total }` (POST: `RESULTADOS_DO_FAVORITAR`; `limite` → `ErroDaApi` `limite_de_favoritos`; `imovel_inexistente` → 404) ou `{ removido }` (DELETE). Idempotentes — frente I2 |
+| `/api/comparacao` | GET | usuário | `?ids=a,b,c,d&perfil=` (`pedidoDeComparacaoSchema`) → `DadosDaComparacao`; plano sem comparação → `comparacao_indisponivel` — frente I2 |
 | `/api/glossario` | GET | público | |
 | `/api/interno/*` | * | especialista/fundador | Premissas, revisões, glossário, convites, regras de modalidade, flags (só fundador), saúde |
 | `/saude` | GET | público | Saúde dos Workers (serial) |
