@@ -193,7 +193,8 @@ export async function termoDoGlossario(
 
 /** Cria ou troca um termo (o schema `pedidoDeTermoSchema` valida antes). */
 export async function gravarTermo(d1: D1Database, termo: TermoGlossario): Promise<TermoGlossario> {
-  const { chave, ...valores } = termo
+  const { termo: nome, curto, longoMd, publicado } = termo
+  const valores = { termo: nome, curto, longoMd, publicado }
   const [linha] = await global(d1)
     .inserir(glossario, termo)
     .onConflictDoUpdate({ target: glossario.chave, set: valores })
