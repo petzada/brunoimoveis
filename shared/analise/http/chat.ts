@@ -16,6 +16,11 @@ import {
   type EventoDoChat,
 } from '../../contratos/chat'
 import { textoDoDocumentoSchema } from '../../contratos/arquivos'
+import {
+  CorpoGrandeDemais,
+  lerJsonComLimite,
+  MENSAGEM_DE_CORPO_GRANDE,
+} from '../../contratos/corpo-json'
 import type { TipoDocumento } from '../../contratos/dominio'
 import { ehIdCom } from '../../contratos/ids'
 import { consumirCota, devolverCota } from '../../cotas'
@@ -136,8 +141,9 @@ export async function tratarPergunta(
 
   let corpo: unknown
   try {
-    corpo = await requisicao.json()
-  } catch {
+    corpo = await lerJsonComLimite(requisicao)
+  } catch (erro) {
+    if (erro instanceof CorpoGrandeDemais) return json({ erro: MENSAGEM_DE_CORPO_GRANDE }, 413)
     return erroDaApi(
       'pedido_invalido',
       'Não entendemos o pedido. Recarregue a página e tente de novo.',

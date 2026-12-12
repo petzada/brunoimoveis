@@ -8,6 +8,11 @@
 // - 403 `{ erro }`: pedido de outra origem.
 // - 429 `{ erro }`: mais de 5 pedidos por minuto do mesmo IP.
 import type { AmbienteDaWeb } from '@shared/contratos/ambiente'
+import {
+  CorpoGrandeDemais,
+  lerJsonComLimite,
+  MENSAGEM_DE_CORPO_GRANDE,
+} from '@shared/contratos/corpo-json'
 import { inscreverNaListaDeEspera } from '@shared/notificacoes/lista-espera'
 import { limitador, type Limitador } from '@/lib/limite'
 import { recusaDeOutraOrigem } from '@/lib/mesma-origem'
@@ -55,8 +60,9 @@ export async function tratarListaDeEspera(
 
   let corpo: unknown
   try {
-    corpo = await requisicao.json()
-  } catch {
+    corpo = await lerJsonComLimite(requisicao)
+  } catch (erro) {
+    if (erro instanceof CorpoGrandeDemais) return responder({ erro: MENSAGEM_DE_CORPO_GRANDE }, 413)
     return responder({ erro: 'Pedido inválido.' }, 400)
   }
 

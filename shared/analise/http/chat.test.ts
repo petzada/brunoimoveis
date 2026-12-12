@@ -284,6 +284,19 @@ describe('POST …/chat: erros antes do stream (ErroDaApi)', () => {
     expect(await usados(usuarioId)).toBe(0)
   })
 
+  it('corpo acima de 64 KiB → 413, sem ler o resto nem gastar cota (pedido #91, P5)', async () => {
+    const usuarioId = await criarUsuarioDeTeste(env.DB, 'corpo-grande')
+    const imovelId = await imovelComEdital(env.DB)
+    const resposta = await tratarPergunta(
+      pedido('x'.repeat(70 * 1024)),
+      sessao(usuarioId),
+      { tipo: 'imovel', id: imovelId },
+      dependencias(),
+    )
+    expect(resposta.status).toBe(413)
+    expect(await usados(usuarioId)).toBe(0)
+  })
+
   it('imóvel inexistente ou id malformado → 404', async () => {
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'sem-imovel')
     for (const id of [novoId('imv'), 'qualquer-coisa']) {

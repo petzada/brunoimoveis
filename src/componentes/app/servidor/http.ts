@@ -3,6 +3,11 @@
 // precisa da sessão, para os testes chamarem direto com o D1 do Miniflare.
 import type { AmbienteComum } from '@shared/contratos/ambiente'
 import {
+  CorpoGrandeDemais,
+  lerJsonComLimite,
+  MENSAGEM_DE_CORPO_GRANDE,
+} from '@shared/contratos/corpo-json'
+import {
   STATUS_DO_ERRO,
   type CodigoDeErro,
   type CotaDoRecurso,
@@ -54,15 +59,19 @@ export function json(corpo: unknown, status = 200): Response {
   return Response.json(corpo, { status, headers: NAO_ARMAZENAR })
 }
 
-/** Lê o corpo JSON e valida; erro de validação vira 400 com a mensagem do primeiro campo. */
+/**
+ * Lê o corpo JSON (até 64 KiB; acima, 413) e valida; erro de validação vira 400 com a mensagem do
+ * primeiro campo.
+ */
 export async function lerCorpo<S extends z.ZodType>(
   requisicao: Request,
   schema: S,
 ): Promise<z.output<S>> {
   let bruto: unknown
   try {
-    bruto = await requisicao.json()
-  } catch {
+    bruto = await lerJsonComLimite(requisicao)
+  } catch (erro) {
+    if (erro instanceof CorpoGrandeDemais) throw new ErroDoApp(413, MENSAGEM_DE_CORPO_GRANDE)
     throw erroComCodigo(
       'pedido_invalido',
       'Não entendemos o pedido. Recarregue a página e tente de novo.',

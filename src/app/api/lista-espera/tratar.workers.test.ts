@@ -78,6 +78,17 @@ describe('POST /api/lista-espera', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('413 para corpo acima de 64 KiB (pedido #91, P5)', async () => {
+    const { ambiente: amb, send } = ambiente()
+    const grande = await tratarListaDeEspera(
+      pedido({ email: emailNovo(), aceiteVersao: '2026-12-12', lixo: 'a'.repeat(70 * 1024) }),
+      amb,
+      semLimite(),
+    )
+    expect(grande.status).toBe(413)
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('429 a partir do sexto pedido no minuto pelo mesmo IP (limite em memória)', async () => {
     const { ambiente: amb } = ambiente()
     const limite = limitador(5, 60_000)

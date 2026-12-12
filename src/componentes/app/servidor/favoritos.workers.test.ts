@@ -137,6 +137,19 @@ describe('/api/favoritos', () => {
     expect(await doUsuario(d1, usuario).contar(favorito)).toBe(0)
   })
 
+  it('corpo acima de 64 KiB → 413, sem favoritar (pedido #91, P5)', async () => {
+    const usuario = await criarUsuarioDeTeste(d1, 'fav413')
+    const { sessao } = sessaoDe(usuario)
+    const imovelId = await criarImovel(d1, { bairro: 'Mooca' })
+    const resposta = await favoritarRota(
+      pedido('/api/favoritos', 'POST', { imovelId, lixo: 'a'.repeat(70 * 1024) }),
+      sessao,
+      {},
+    )
+    expect(resposta.status).toBe(413)
+    expect(await doUsuario(d1, usuario).contar(favorito)).toBe(0)
+  })
+
   it('no plano Grátis, o 6º favorito esbarra no teto (403 limite_de_favoritos)', async () => {
     await noPlanoGratis(async () => {
       const usuario = await criarUsuarioDeTeste(d1, 'gratis')

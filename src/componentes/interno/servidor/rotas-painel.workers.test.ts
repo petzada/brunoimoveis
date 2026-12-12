@@ -345,6 +345,17 @@ describe('glossário', () => {
     const resposta = await apagarTermoRota(pedido('/x', 'DELETE'), sessao, comParam('chave', 'A B'))
     expect(resposta.status).toBe(404)
   })
+
+  it('413 para corpo acima de 64 KiB, sem gravar nada (pedido #91, P5)', async () => {
+    const { sessao } = await especialista()
+    const grande = { ...termo, chave: 'termo_grande', longoMd: 'a'.repeat(70 * 1024) }
+    const resposta = await salvarTermoRota(pedido('/x', 'POST', grande), sessao, {})
+    expect(resposta.status).toBe(413)
+    const lista = await corpo<{ chave: string }[]>(
+      await listarGlossarioRota(pedido('/api/interno/glossario'), sessao, {}),
+    )
+    expect(lista.map((t) => t.chave)).not.toContain('termo_grande')
+  })
 })
 
 describe('convites e lista de espera', () => {
