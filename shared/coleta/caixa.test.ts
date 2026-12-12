@@ -67,7 +67,10 @@ describe('CSV da Caixa', () => {
 
   it('ID de 8 dígitos vira 13, e a matrícula usa o ID completo', () => {
     const { linhas } = lerCsvCaixa(csvSintetico)
-    const resultado = normalizarLinhaCaixa(linhas.find((l) => l.id === '99900013')!, 'SP')
+    const resultado = normalizarLinhaCaixa(
+      linhas.find((l) => l.id === '99900013')!,
+      'SP',
+    )
     expect(resultado).toMatchObject({
       ok: true,
       imovel: {
@@ -89,8 +92,13 @@ describe('CSV da Caixa', () => {
   })
 
   it('linha sem ID válido é rejeitada com motivo', () => {
-    const { linhas } = lerCsvCaixa(`${CABECALHO}\nABC;SP;SANTOS;;R;1,00;1,00;0;Sim;Casa;Venda Online;x`)
-    expect(normalizarLinhaCaixa(linhas[0]!, 'SP')).toEqual({ ok: false, motivo: 'ID do imóvel inválido' })
+    const { linhas } = lerCsvCaixa(
+      `${CABECALHO}\nABC;SP;SANTOS;;R;1,00;1,00;0;Sim;Casa;Venda Online;x`,
+    )
+    expect(normalizarLinhaCaixa(linhas[0]!, 'SP')).toEqual({
+      ok: false,
+      motivo: 'ID do imóvel inválido',
+    })
   })
 })
 

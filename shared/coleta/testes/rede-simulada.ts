@@ -2,8 +2,8 @@
 import { CP1252_80_9F } from '../caixa'
 
 /** Texto → bytes em windows-1252, como a Caixa serve o CSV (a fixture fica em UTF-8 no git). */
-export function codificarCp1252(texto: string): Uint8Array {
-  const bytes = new Uint8Array(texto.length)
+export function codificarCp1252(texto: string): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(new ArrayBuffer(texto.length))
   for (let i = 0; i < texto.length; i++) {
     const codigo = texto.charCodeAt(i)
     const especial = CP1252_80_9F.indexOf(texto[i]!)

@@ -14,15 +14,31 @@ describe('descrição', () => {
       dadosDaDescricao(
         'Apartamento, 55.18 de área total, 48.79 de área privativa, 0.00 de área do terreno,  2 qto(s), a.serv, WC, 1 sala(s), cozinha, 1 vaga(s) de garagem.',
       ),
-    ).toEqual({ tipo: 'apartamento', areaTotalM2: 55.18, areaPrivativaM2: 48.79, quartos: 2, vagas: 1 })
+    ).toEqual({
+      tipo: 'apartamento',
+      areaTotalM2: 55.18,
+      areaPrivativaM2: 48.79,
+      quartos: 2,
+      vagas: 1,
+    })
   })
 
   it('área zero vira nula; terreno usa a área do terreno como total', () => {
     expect(
-      dadosDaDescricao('Terreno, 0.00 de área total, 0.00 de área privativa, 126.00 de área do terreno.'),
-    ).toEqual({ tipo: 'terreno', areaTotalM2: 126, areaPrivativaM2: null, quartos: null, vagas: null })
+      dadosDaDescricao(
+        'Terreno, 0.00 de área total, 0.00 de área privativa, 126.00 de área do terreno.',
+      ),
+    ).toEqual({
+      tipo: 'terreno',
+      areaTotalM2: 126,
+      areaPrivativaM2: null,
+      quartos: null,
+      vagas: null,
+    })
     expect(
-      dadosDaDescricao('Casa, 0.00 de área total, 171.43 de área privativa, 384.00 de área do terreno.'),
+      dadosDaDescricao(
+        'Casa, 0.00 de área total, 171.43 de área privativa, 384.00 de área do terreno.',
+      ),
     ).toMatchObject({ tipo: 'casa', areaTotalM2: null, areaPrivativaM2: 171.43 })
   })
 
@@ -80,7 +96,8 @@ const bruto: ImovelBruto = {
   cidade: 'CAMPINAS',
   bairro: 'CAMBUI',
   endereco: 'RUA SINTÉTICA, N. 853, CS 28',
-  descricao: 'Casa, 129.50 de área total, 116.55 de área privativa,  4 qto(s), 1 vaga(s) de garagem.',
+  descricao:
+    'Casa, 129.50 de área total, 116.55 de área privativa,  4 qto(s), 1 vaga(s) de garagem.',
   modalidade: 'venda_online',
   precoCentavos: 41370554,
   avaliacaoCentavos: 54164119,

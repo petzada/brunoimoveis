@@ -37,7 +37,8 @@ export function mesmoImovel(a: ImovelComparavel, b: ImovelComparavel): boolean {
   const matriculaB = soDigitos(b.numeroMatricula)
   if (matriculaA && matriculaB && chaveDeTexto(a.cartorio) && chaveDeTexto(b.cartorio)) {
     return (
-      Number(matriculaA) === Number(matriculaB) && chaveDeTexto(a.cartorio) === chaveDeTexto(b.cartorio)
+      Number(matriculaA) === Number(matriculaB) &&
+      chaveDeTexto(a.cartorio) === chaveDeTexto(b.cartorio)
     )
   }
   if (!a.enderecoNormalizado || a.enderecoNormalizado !== b.enderecoNormalizado) return false

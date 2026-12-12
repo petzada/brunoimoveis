@@ -85,7 +85,11 @@ function eventosDaAlteracao(existente: ImovelExistente, dados: DadosDoImovel): E
     })
   }
   if (existente.status !== 'ativo') {
-    eventos.push({ tipo: 'status', antes: { status: existente.status }, depois: { status: 'ativo' } })
+    eventos.push({
+      tipo: 'status',
+      antes: { status: existente.status },
+      depois: { status: 'ativo' },
+    })
   }
   return eventos
 }

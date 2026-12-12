@@ -47,9 +47,7 @@ export class FormatoInesperado extends Error {
 }
 
 /** Mapa dos bytes 0x80–0x9F do windows-1252 (o resto coincide com o Latin-1). */
-export const CP1252_80_9F =
-  '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f' +
-  '\u0090‘’“”•–—˜™š›œ\u009džŸ'
+export const CP1252_80_9F = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f' + '\u0090‘’“”•–—˜™š›œ\u009džŸ'
 
 /** Decodifica o CSV (windows-1252). Usa o `TextDecoder` do runtime e, se faltar, a tabela acima. */
 export function decodificarCsv(bytes: ArrayBuffer | Uint8Array): string {
@@ -59,8 +57,7 @@ export function decodificarCsv(bytes: ArrayBuffer | Uint8Array): string {
   } catch {
     let texto = ''
     for (const byte of dados) {
-      texto +=
-        byte >= 0x80 && byte <= 0x9f ? CP1252_80_9F[byte - 0x80] : String.fromCharCode(byte)
+      texto += byte >= 0x80 && byte <= 0x9f ? CP1252_80_9F[byte - 0x80] : String.fromCharCode(byte)
     }
     return texto
   }

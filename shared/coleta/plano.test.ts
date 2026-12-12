@@ -76,7 +76,11 @@ describe('planejarSincronizacao', () => {
       {
         tipo: 'novo',
         antes: null,
-        depois: { modalidade: 'leilao_sfi', precoCentavos: 100_000_00, avaliacaoCentavos: 100_000_00 },
+        depois: {
+          modalidade: 'leilao_sfi',
+          precoCentavos: 100_000_00,
+          avaliacaoCentavos: 100_000_00,
+        },
       },
     ])
     expect(plano.inalterados.map((e) => e.chaveFonte)).toEqual(['A'])

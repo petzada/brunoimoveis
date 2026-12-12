@@ -21,15 +21,20 @@ describe('duplicidade entre fontes', () => {
   it('mesmo endereço normalizado e área dentro de 5% é o mesmo imóvel', () => {
     expect(mesmoImovel(caixa, mega)).toBe(true)
     expect(mesmoImovel(caixa, { ...mega, areaPrivativaM2: 53, areaTotalM2: 70 })).toBe(false)
-    expect(mesmoImovel(caixa, { ...mega, enderecoNormalizado: 'R. DAS FLORES 10 AP. 4 BL. B' })).toBe(
-      false,
-    )
+    expect(
+      mesmoImovel(caixa, { ...mega, enderecoNormalizado: 'R. DAS FLORES 10 AP. 4 BL. B' }),
+    ).toBe(false)
     expect(mesmoImovel(caixa, { ...mega, cidade: 'SANTOS' })).toBe(false)
   })
 
   it('mesma matrícula e cartório é o mesmo imóvel, mesmo com endereço diferente', () => {
     const a = { ...caixa, numeroMatricula: '012.345', cartorio: '5º RI de São Paulo' }
-    const b = { ...mega, enderecoNormalizado: 'OUTRO', numeroMatricula: '12345', cartorio: '5º ri de são paulo' }
+    const b = {
+      ...mega,
+      enderecoNormalizado: 'OUTRO',
+      numeroMatricula: '12345',
+      cartorio: '5º ri de são paulo',
+    }
     expect(mesmoImovel(a, b)).toBe(true)
     expect(mesmoImovel(a, { ...b, numeroMatricula: '999' })).toBe(false)
   })

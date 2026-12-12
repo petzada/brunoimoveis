@@ -51,7 +51,10 @@ function linhasDeEvento(imovelId: string, eventos: EventoPlanejado[], em: string
 }
 
 /** Imóveis da fonte já no banco, com o que a comparação precisa. */
-export async function carregarExistentes(d1: D1Database, fonte: FonteId): Promise<ImovelExistente[]> {
+export async function carregarExistentes(
+  d1: D1Database,
+  fonte: FonteId,
+): Promise<ImovelExistente[]> {
   return global(d1).selecionarCampos(
     {
       id: imovel.id,
@@ -135,7 +138,11 @@ export async function sincronizarFonte(
   d1: D1Database,
   fonte: FonteId,
   coletados: ItemColetado[],
-  opcoes: { agora: Date; volumeAnterior: number | null; log?: (evento: string, dados?: Record<string, unknown>) => void },
+  opcoes: {
+    agora: Date
+    volumeAnterior: number | null
+    log?: (evento: string, dados?: Record<string, unknown>) => void
+  },
 ): Promise<ResumoDaSincronizacao> {
   const banco = global(d1)
   const em = opcoes.agora.toISOString()
@@ -152,10 +159,7 @@ export async function sincronizarFonte(
   const novos = plano.novos.filter(({ item }) => {
     const lista = candidatos.get(item.dados.enderecoNormalizado) ?? []
     if (lista.length === 0) return true
-    const decisao = decidirDuplicidade(
-      { ...item.dados, temEdital: fonte !== 'caixa' },
-      lista,
-    )
+    const decisao = decidirDuplicidade({ ...item.dados, temEdital: fonte !== 'caixa' }, lista)
     if (decisao.tipo === 'alternativo_de') {
       alternativos++
       opcoes.log?.('duplicata_entre_fontes', {
@@ -208,7 +212,12 @@ export async function sincronizarFonte(
     instrucoes.push(
       banco.atualizar(
         imovel,
-        { ...colunasDaColeta(item.dados), status: 'ativo', hashConteudo: item.hash, vistoUltimoEm: em },
+        {
+          ...colunasDaColeta(item.dados),
+          status: 'ativo',
+          hashConteudo: item.hash,
+          vistoUltimoEm: em,
+        },
         eq(imovel.id, existente.id),
       ),
     )
