@@ -129,17 +129,17 @@ export async function carregarFicha(
 
   const [situacao, regra, ajustes, premissas, gravadas, mercado, processos, favoritos] =
     await Promise.all([
-    analiseDoImovel(DB, imovelId),
-    catalogo.primeiro(regraModalidade, eq(regraModalidade.modalidade, linha.modalidade)),
-    ajustesDoImovel(sessao, imovelId),
-    carregarPremissas(DB),
-    doUsuario(DB, sessao.usuarioId).compatibilidades(
-      and(eq(compatibilidade.perfilId, perfil.id), eq(compatibilidade.imovelId, imovelId)),
-    ),
-    dadosMercado(DB, imovelDaLinha(linha)),
-    processosDoImovel(DB, imovelId),
-    quaisSaoFavoritos(DB, sessao.usuarioId, [imovelId]),
-  ])
+      analiseDoImovel(DB, imovelId),
+      catalogo.primeiro(regraModalidade, eq(regraModalidade.modalidade, linha.modalidade)),
+      ajustesDoImovel(sessao, imovelId),
+      carregarPremissas(DB),
+      doUsuario(DB, sessao.usuarioId).compatibilidades(
+        and(eq(compatibilidade.perfilId, perfil.id), eq(compatibilidade.imovelId, imovelId)),
+      ),
+      dadosMercado(DB, imovelDaLinha(linha)),
+      processosDoImovel(DB, imovelId),
+      quaisSaoFavoritos(DB, sessao.usuarioId, [imovelId]),
+    ])
   const leitura = await carregarLeitura(DB, imovelId, situacao)
   const estado: EstadoDaAnalise = leitura.estado
   const analiseDoContrato = situacao.concluida

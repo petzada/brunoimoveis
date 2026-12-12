@@ -11,12 +11,7 @@ import { doUsuario } from '@shared/db/dono'
 import { favorito, rastreioEvento } from '@shared/db/schema'
 import { criarUsuarioDeTeste, testarIsolamento } from '@shared/db/testes/isolamento'
 import { gravarFlag } from '@shared/flags'
-import {
-  comparacaoRota,
-  desfavoritarRota,
-  favoritarRota,
-  listarFavoritosRota,
-} from './favoritos'
+import { comparacaoRota, desfavoritarRota, favoritarRota, listarFavoritosRota } from './favoritos'
 import { carregarFicha } from './ficha'
 import { criarPerfil } from './perfis'
 import { feedRota } from './rotas'
@@ -342,11 +337,7 @@ testarIsolamento<DadosDeA>('favoritos e comparação (I2)', {
       ),
     'ver na comparação que A favoritou (GET /api/comparacao)': async (_d1, b, a) =>
       soSeDeu(
-        await comparacaoRota(
-          pedido(`/api/comparacao?ids=${a.imovelId}`),
-          sessaoDe(b).sessao,
-          {},
-        ),
+        await comparacaoRota(pedido(`/api/comparacao?ids=${a.imovelId}`), sessaoDe(b).sessao, {}),
         (dados: DadosDaComparacao) =>
           dados.itens.filter((item) => item.favorito || item.compatibilidade),
       ),
