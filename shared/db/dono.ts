@@ -78,6 +78,29 @@ function juntar(a: SQL, b?: SQL): SQL {
   return b ? (and(a, b) as SQL) : a
 }
 
+interface ConflitoDoUpdate {
+  target: SQLiteColumn | SQLiteColumn[]
+  set: Record<string, unknown>
+  setWhere?: SQL
+}
+
+/**
+ * Prende o `onConflictDoUpdate` da inserção ao dono: o `DO UPDATE` só altera a linha que já existe
+ * se ela passar em `filtro` (no SQLite, o `WHERE` do upsert enxerga a linha existente), e nunca troca
+ * o `usuario_id`. Sem isso, um índice único que atravessa donos (ex.: `documento.sha256`) deixaria
+ * um usuário sobrescrever a linha de outro, ou do catálogo, por upsert.
+ */
+function upsertComDono<Q>(consulta: Q, filtro: SQL): Q {
+  const alvo = consulta as unknown as { onConflictDoUpdate(conflito: ConflitoDoUpdate): unknown }
+  const original = alvo.onConflictDoUpdate.bind(alvo)
+  alvo.onConflictDoUpdate = (conflito: ConflitoDoUpdate) => {
+    const set = { ...conflito.set }
+    delete set.usuarioId
+    return original({ ...conflito, set, setWhere: juntar(filtro, conflito.setWhere) })
+  }
+  return consulta
+}
+
 /** Acesso às tabelas de UM usuário. */
 export class EscopoDoUsuario {
   constructor(
@@ -122,11 +145,12 @@ export class EscopoDoUsuario {
     tabela: T,
     valores: NovaLinhaDoUsuario<T> | NovaLinhaDoUsuario<T>[],
   ) {
-    this.doDono(tabela)
+    const filtro = this.doDono(tabela)
     const linhas = comoLista(valores).map((valor) => ({ ...valor, usuarioId: this.usuarioId }))
-    return this.banco
-      .insert(tabela as TabelaComDono)
-      .values(linhas as never) as unknown as InsercaoEm<T>
+    return upsertComDono(
+      this.banco.insert(tabela as TabelaComDono).values(linhas as never),
+      filtro,
+    ) as unknown as InsercaoEm<T>
   }
 
   /** Altera linhas do usuário. Sem `onde`, altera todas as linhas dele naquela tabela. */
@@ -229,12 +253,15 @@ export class EscopoGlobal {
     valores: T['$inferInsert'] | T['$inferInsert'][],
   ) {
     this.filtro(tabela)
+    const mista = MISTAS.has(tabela)
     const linhas = comoLista(valores).map((valor) =>
-      MISTAS.has(tabela) ? { ...valor, usuarioId: null } : valor,
+      mista ? { ...valor, usuarioId: null } : valor,
     )
-    return this.banco
-      .insert(tabela as TabelaGlobal)
-      .values(linhas as never) as unknown as InsercaoEm<T>
+    const consulta = this.banco.insert(tabela as TabelaGlobal).values(linhas as never)
+    // Nas mistas, o upsert do catálogo nunca alcança a linha de um usuário.
+    return (mista
+      ? upsertComDono(consulta, isNull((tabela as TabelaMista).usuarioId))
+      : consulta) as unknown as InsercaoEm<T>
   }
 
   /** Altera linhas. O filtro é obrigatório: alterar a tabela inteira nunca é o que se quer. */

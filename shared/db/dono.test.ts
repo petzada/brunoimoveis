@@ -120,6 +120,34 @@ testarIsolamento<DadosDeA>('camada de dados', {
         { usuarioId: b } as never,
         eq(perfilFinanceiro.id, a.perfilId),
       ),
+    'sobrescrever o upload de A por upsert no mesmo sha256': (d1, b, a) =>
+      doUsuario(d1, b)
+        .inserir(documento, {
+          id: novoId('doc'),
+          tipo: 'outro',
+          origem: 'upload',
+          sha256: a.documentoId,
+          r2Key: 'pdfs/invasor.pdf',
+        })
+        .onConflictDoUpdate({
+          target: documento.sha256,
+          set: { r2Key: 'pdfs/invasor.pdf', usuarioId: b } as never,
+        })
+        .returning(),
+    'tomar o upload de A por upsert do catálogo': (d1, _b, a) =>
+      global(d1)
+        .inserir(documento, {
+          id: novoId('doc'),
+          tipo: 'edital',
+          origem: 'coleta',
+          sha256: a.documentoId,
+          r2Key: 'pdfs/catalogo.pdf',
+        })
+        .onConflictDoUpdate({
+          target: documento.sha256,
+          set: { r2Key: 'pdfs/catalogo.pdf', usuarioId: null } as never,
+        })
+        .returning(),
     'ver o upload de A pelo catálogo': (d1, _b, a) =>
       global(d1).primeiro(documento, eq(documento.id, a.documentoId)),
     'ver a análise de A pelo catálogo': (d1, _b, a) =>
