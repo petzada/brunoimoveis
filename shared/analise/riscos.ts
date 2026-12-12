@@ -86,11 +86,12 @@ export function lerRiscos(blocos: BlocoDaResposta[], mapa: MapaDoPedido): Riscos
     }
     if (riscos.some((risco) => risco.codigo === codigo)) continue
     const nivel = normalizarEnum(nivelBruto)
+    // Título e explicação também vão para a tela: sem recomendação de compra (AGENTS.md regra 6).
     riscos.push({
       codigo,
       nivel: (NIVEIS_RISCO as readonly string[]).includes(nivel) ? (nivel as NivelRisco) : 'medio',
-      titulo: titulo || codigo,
-      explicacao: explicacao.join(' | '),
+      titulo: titulo && !temTermoProibido(titulo) ? titulo : codigo,
+      explicacao: limparResumo(explicacao.join(' | ')),
       citacoes: linha.citacoes,
     })
   }

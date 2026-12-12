@@ -263,6 +263,17 @@ describe('riscos e resumo', () => {
     )
   })
 
+  it('tira recomendação de compra também do título e da explicação do risco', () => {
+    const blocos: BlocoDaResposta[] = [
+      {
+        type: 'text',
+        text: 'risco: ocupado | alto | Compre mesmo assim | Imóvel ocupado. Recomendamos arrematar.\n',
+      },
+    ]
+    const [risco] = lerRiscos(blocos, mapa).riscos
+    expect(risco).toMatchObject({ titulo: 'ocupado', explicacao: 'Imóvel ocupado.' })
+  })
+
   it('avisa as páginas que eram imagem e não foram lidas', () => {
     expect(avisoDePaginasSemTexto([{ tipo: 'matricula', paginas: [3] }])).toBe(
       'Atenção: a página 3 da matrícula é imagem e não foi lida; confira no PDF original.',
