@@ -33,6 +33,7 @@ import type { Geocoder, PrecisaoGeo } from '../../../shared/contratos/portas'
 import { global } from '../../../shared/db/dono'
 import {
   consultasDeFallbackDesde,
+  geocodificadosPeloLoteDesde,
   gravarGeocodificacao,
   imoveisParaFallback,
   registrarFallbackSemResultado,
@@ -169,6 +170,42 @@ export async function consumirGeocodificacao(
   await ambiente.FILA_COMPATIBILIDADE.send({ imovelId })
   registrar('gravado', imovelId, { precisao: resultado.precisao, distrito: resultado.distrito })
   return 'gravado'
+}
+
+/**
+ * Janela da rotina que pede a compatibilidade dos imóveis geocodificados pelo lote offline. A rotina
+ * roda uma vez por dia; a janela de dois dias cobre uma rotina que falhou. Pedir de novo não custa
+ * escrita: o recálculo só regrava o que mudou (`soSeMudou`).
+ */
+export const JANELA_DA_COMPATIBILIDADE_DO_LOTE_MS = 48 * 60 * 60 * 1000
+
+/**
+ * Rotina (05:00): o lote offline grava pelo `wrangler d1 execute` e não alcança a fila. Enfileira
+ * `compatibilidade` (`{ imovelId }`) para cada imóvel que ele geocodificou na janela (pedido #71 a):
+ * o distrito novo muda o valor de mercado. Devolve quantos enfileirou.
+ */
+export async function enfileirarCompatibilidadeDoLote(
+  ambiente: Pick<AmbienteDaGeocodificacao, 'DB' | 'FILA_COMPATIBILIDADE'>,
+  agora: Date = new Date(),
+): Promise<number> {
+  const desde = new Date(agora.getTime() - JANELA_DA_COMPATIBILIDADE_DO_LOTE_MS)
+  let enviados = 0
+  let depoisDe: string | undefined
+  for (;;) {
+    const ids = await geocodificadosPeloLoteDesde(ambiente.DB, desde, { limite: 500, depoisDe })
+    if (ids.length === 0) break
+    depoisDe = ids.at(-1)
+    for (let i = 0; i < ids.length; i += POR_ENVIO) {
+      await ambiente.FILA_COMPATIBILIDADE.sendBatch(
+        ids.slice(i, i + POR_ENVIO).map((imovelId) => ({ body: { imovelId } })),
+      )
+    }
+    enviados += ids.length
+  }
+  console.log(
+    JSON.stringify({ modulo: 'coleta', evento: 'compatibilidade_do_lote_enfileirada', enviados }),
+  )
+  return enviados
 }
 
 /** Dos `ids`, os que foram vistos pela primeira vez até `limite`. */

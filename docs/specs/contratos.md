@@ -384,7 +384,7 @@ globais (catálogo); 👤 são por usuário.
 | Tabela | Colunas principais | Índices |
 |---|---|---|
 | 🌐 `fonte` | id (FonteId), nome, ativa (a última coleta respondeu normalmente; falso em bloqueio ou erro), robots_ok (o robots.txt lido na última coleta permite a lista), tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro. O liga/desliga do coletor é só a flag `coletor_<fonte>` (D44) | — |
-| 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, geo_fonte (`geocodebr`/`opencage`), geo_fallback_em (fallback online tentado, com ou sem resultado), tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, analise_pedida_em, analise_pedida_documentos (json: ids ordenados; a fila `documentos` enfileira `analise` uma vez por conjunto, com `marcarAnalisePedida`), visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade); (geo_fallback_em) |
+| 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, geo_fonte (`geocodebr`/`opencage`), geo_fallback_em (fallback online tentado, com ou sem resultado), geo_em (quando a coordenada atual foi gravada; 0008), tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, analise_pedida_em, analise_pedida_documentos (json: ids ordenados; a fila `documentos` enfileira `analise` uma vez por conjunto, com `marcarAnalisePedida`), visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade); (geo_fallback_em); (geo_em) |
 | 🌐 `imovel_fts` | FTS5: `imovel_id UNINDEXED`, endereco, bairro, cidade, descricao; tokenizer `unicode61 remove_diacritics 2`. Uma linha por imóvel; acesso só por `shared/db/busca.ts` (`indexarNaBusca`/`tirarDaBusca` pela frente A, `buscarPorTexto` pelo feed) | — |
 | 🌐 `imovel_evento` | id, imovel_id, tipo (`novo`/`preco`/`praca`/`status`/`documento`), antes (json), depois (json), em | (imovel_id, em) |
 | 🌐 `imovel_foto` | id, imovel_id, r2_key, url_origem, credito, ordem, apagar_em | (imovel_id) |
@@ -458,7 +458,10 @@ quanto em `preco_m2`/`aluguel_m2` (D):
   `gravarGeocodificacao(d1, imovelId, ResultadoGeocodificacao)` / `gravarGeocodificacoes(d1, itens)` (calcula o
   `geohash6` se não vier; `distrito` ausente não mexe, `null` apaga; fonte `opencage` marca `geo_fallback_em`),
   `registrarFallbackSemResultado(d1, imovelId)` e `consultasDeFallbackDesde(d1, desde)` (cota de
-  `LIMITE_DIARIO_OPENCAGE`). Quem grava coordenada nova enfileira `compatibilidade` do imóvel.
+  `LIMITE_DIARIO_OPENCAGE`). Quem grava coordenada nova enfileira `compatibilidade` do imóvel. Toda gravação marca
+  `geo_em` (migration `0008_geo_em`); o lote offline grava pelo wrangler e não alcança a fila, então a rotina das
+  05:00 do módulo `coleta` enfileira `compatibilidade` dos `geo_fonte = 'geocodebr'` com `geo_em` nas últimas 48 h
+  (`geocodificadosPeloLoteDesde`; pedido #71 a).
 - `shared/db/processos.ts` (frente D, D.3): `registrarProcessosCitados(d1, analiseId, ProcessoCitado[])` (só análise
   do catálogo; idempotente), `processosAConsultar(d1, analiseId, agora)` (pendentes, tribunal fora do ar ou resposta
   com mais de `DIAS_PARA_REVALIDAR_PROCESSO`), `gravarConsultaDatajud(d1, processoId, ConsultaDatajud)` (fora do ar

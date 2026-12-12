@@ -21,3 +21,6 @@ public/sw.js
 
 # Gerado por scripts/tokens.mjs a partir de docs/telas/tokens.css
 src/app/tokens.css
+
+# Malha dos 96 distritos de SP (IBGE), uma linha de ~290 KB (pedido #71 c)
+shared/coleta/distritos-sao-paulo.json

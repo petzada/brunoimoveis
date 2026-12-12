@@ -147,12 +147,16 @@ describe('lote offline', () => {
   })
 
   it('SQL da gravação: colunas de gravarGeocodificacoes, geo_fonte geocodebr, sem passar por cima', () => {
-    const sql = sqlDaGravacao(resultadosDoLote(imoveis, saidas))
+    const sql = sqlDaGravacao(
+      resultadosDoLote(imoveis, saidas),
+      new Date('2026-12-12T08:00:00.000Z'),
+    )
     const linhas = sql.trim().split('\n')
     expect(linhas).toHaveLength(3)
     expect(linhas[0]).toBe(
       "UPDATE imovel SET lat = -23.5503, lng = -46.6339, geo_precisao = 'numero', geo_fonte = 'geocodebr', " +
-        "geohash6 = '6gyf4b', distrito = 'SE' WHERE id = 'imv_1' AND lat IS NULL;",
+        "geohash6 = '6gyf4b', geo_em = '2026-12-12T08:00:00.000Z', distrito = 'SE' " +
+        "WHERE id = 'imv_1' AND lat IS NULL;",
     )
     expect(linhas[2]).toContain('distrito = NULL')
     expect(sqlDaGravacao([])).toBe('')

@@ -127,10 +127,12 @@ const numero = (valor: number) => {
 }
 
 /**
- * SQL que grava o lote (as mesmas colunas de `gravarGeocodificacoes`, com `geo_fonte = 'geocodebr'`).
+ * SQL que grava o lote (as mesmas colunas de `gravarGeocodificacoes`, com `geo_fonte = 'geocodebr'` e
+ * `geo_em`, que a rotina das 05:00 usa para pedir a compatibilidade; pedido #71 a).
  * `AND lat IS NULL`: não passa por cima de coordenada gravada enquanto o lote rodava (fallback).
  */
-export function sqlDaGravacao(itens: ItemGeocodificado[]): string {
+export function sqlDaGravacao(itens: ItemGeocodificado[], agora: Date = new Date()): string {
+  const em = texto(agora.toISOString())
   const linhas = itens.map(({ imovelId, resultado: bruto }) => {
     const resultado = resultadoGeocodificacaoSchema.parse(bruto)
     const hash = resultado.geohash6 ?? geohash.encode(resultado.lat, resultado.lng, 6)
@@ -141,7 +143,7 @@ export function sqlDaGravacao(itens: ItemGeocodificado[]): string {
     return (
       `UPDATE imovel SET lat = ${numero(resultado.lat)}, lng = ${numero(resultado.lng)}, ` +
       `geo_precisao = ${texto(resultado.precisao)}, geo_fonte = ${texto(resultado.fonte)}, ` +
-      `geohash6 = ${texto(hash)}${distrito} WHERE id = ${texto(imovelId)} AND lat IS NULL;`
+      `geohash6 = ${texto(hash)}, geo_em = ${em}${distrito} WHERE id = ${texto(imovelId)} AND lat IS NULL;`
     )
   })
   return linhas.join('\n') + (linhas.length ? '\n' : '')

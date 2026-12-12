@@ -9,7 +9,9 @@
 //    `gravarGeocodificacao` (fonte `opencage`) ou, sem resultado, `registrarFallbackSemResultado`;
 //    `consultasDeFallbackDesde` conta o uso do dia (limite `LIMITE_DIARIO_OPENCAGE`).
 // A coordenada nova muda o distrito, e o distrito muda o valor de mercado: quem grava enfileira
-// `compatibilidade` para o imóvel (frente A).
+// `compatibilidade` para o imóvel (frente A). O fallback online enfileira na hora; o lote offline não
+// alcança a fila e grava `geo_em`: a rotina das 05:00 pede a compatibilidade dos gravados por ele
+// desde a rotina anterior (`geocodificadosPeloLoteDesde`, pedido #71 a).
 import type { D1Database } from '@cloudflare/workers-types'
 import { and, asc, eq, gt, gte, inArray, isNull, notInArray, or, type SQL } from 'drizzle-orm'
 import geohash from 'ngeohash'
@@ -103,6 +105,7 @@ function valoresDaGeocodificacao(resultado: ResultadoGeocodificacao, agora: Date
     geoPrecisao: valido.precisao,
     geoFonte: valido.fonte,
     geohash6: valido.geohash6 ?? geohash.encode(valido.lat, valido.lng, 6),
+    geoEm: agora.toISOString(),
     // `undefined` não mexe no distrito; `null` apaga (fora de SP ou sem polígono).
     ...(valido.distrito !== undefined ? { distrito: valido.distrito } : {}),
     ...(valido.fonte === 'opencage' ? { geoFallbackEm: agora.toISOString() } : {}),
@@ -148,6 +151,25 @@ export async function gravarGeocodificacoes(
     await catalogo.lote([primeira!, ...resto])
   }
   return instrucoes.length
+}
+
+/**
+ * Ids dos imóveis geocodificados pelo lote offline (`geo_fonte = 'geocodebr'`) com `geo_em` depois de
+ * `desde`, em ordem de id (paginação por `depoisDe`). Qualquer status: o recálculo de compatibilidade
+ * decide o que fazer com cada um.
+ */
+export async function geocodificadosPeloLoteDesde(
+  d1: D1Database,
+  desde: Date,
+  opcoes: { limite?: number; depoisDe?: string } = {},
+): Promise<string[]> {
+  const condicoes: SQL[] = [eq(imovel.geoFonte, 'geocodebr'), gt(imovel.geoEm, desde.toISOString())]
+  if (opcoes.depoisDe) condicoes.push(gt(imovel.id, opcoes.depoisDe))
+  const linhas = await global(d1)
+    .selecionarCampos({ id: imovel.id }, imovel, and(...condicoes))
+    .orderBy(asc(imovel.id))
+    .limit(Math.min(Math.max(opcoes.limite ?? 500, 1), 5000))
+  return linhas.map((linha) => linha.id)
 }
 
 /** O fallback online não achou o endereço: marca a tentativa para não gastar a cota de novo. */

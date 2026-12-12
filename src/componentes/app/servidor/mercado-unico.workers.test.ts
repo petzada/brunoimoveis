@@ -47,7 +47,13 @@ describe('mercado único: feed e ficha', () => {
       },
     ])
     await gravarAlugueisM2(d1, [
-      { municipio: 'SAO PAULO', uf: 'SP', dormitorios: 0, centavosM2: 4_200, referencia: '2026-11' },
+      {
+        municipio: 'SAO PAULO',
+        uf: 'SP',
+        dormitorios: 0,
+        centavosM2: 4_200,
+        referencia: '2026-11',
+      },
     ])
 
     const usuario = await criarUsuarioDeTeste(d1, 'unico')

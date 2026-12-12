@@ -6,7 +6,8 @@
 // - fila `documentos` (A2): baixa o PDF, grava no R2 e em `documento`, pede a `analise` (`./documentos.ts`).
 // - fila `geocodificar` (A5): fallback online (OpenCage) para o que o lote offline (geocodebr,
 //   `ferramentas/geocodificacao/`) não resolveu (`./geocodificacao.ts`). A rotina das 05:00 enfileira,
-//   dentro da cota diária, antes de pedir a coleta do dia.
+//   dentro da cota diária, antes de pedir a coleta do dia, e pede a `compatibilidade` dos imóveis que o
+//   lote offline geocodificou (ele grava `geo_em` pelo wrangler e não alcança a fila; pedido #71 a).
 //
 // Popular o D1 local com os imóveis reais da Caixa (faz UMA coleta de verdade, dentro das regras):
 //   pnpm db:migrate:local
@@ -20,7 +21,11 @@ import type { MensagemDaFila } from '../../../shared/contratos/filas'
 import type { ModuloDoMotor } from '../modulo'
 import { COLETORES, executarColeta } from './coleta'
 import { consumirDocumento } from './documentos'
-import { consumirGeocodificacao, enfileirarFallbacks } from './geocodificacao'
+import {
+  consumirGeocodificacao,
+  enfileirarCompatibilidadeDoLote,
+  enfileirarFallbacks,
+} from './geocodificacao'
 
 export const modulo: ModuloDoMotor = {
   nome: 'coleta',
@@ -35,6 +40,17 @@ export const modulo: ModuloDoMotor = {
         JSON.stringify({
           modulo: 'coleta',
           evento: 'geocodificar_rotina_falhou',
+          erro: String(erro),
+        }),
+      )
+    }
+    try {
+      await enfileirarCompatibilidadeDoLote(ambiente, new Date(agora))
+    } catch (erro) {
+      console.error(
+        JSON.stringify({
+          modulo: 'coleta',
+          evento: 'compatibilidade_do_lote_falhou',
           erro: String(erro),
         }),
       )

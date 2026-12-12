@@ -20,7 +20,8 @@
 // padrão .dados-locais). Nada disso vai para o git (D38).
 //
 // Depois de gravar: a compatibilidade dos imóveis geocodificados precisa ser recalculada (o distrito
-// muda o valor de mercado). O lote offline não alcança a fila: pedido serial #71 (a).
+// muda o valor de mercado). O lote offline não alcança a fila: grava `geo_em`, e a rotina das 05:00
+// do motor enfileira `compatibilidade` dos gravados desde a rotina anterior (pedido #71 a).
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

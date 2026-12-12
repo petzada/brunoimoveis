@@ -145,6 +145,8 @@ export const imovel = sqliteTable(
     geoFonte: text('geo_fonte'),
     /** Quando o fallback online foi tentado (com ou sem resultado); nulo = nunca. Migration 0007. */
     geoFallbackEm: data('geo_fallback_em'),
+    /** Quando a coordenada atual foi gravada (lote offline ou fallback). Migration 0008. */
+    geoEm: data('geo_em'),
     tipo: text('tipo').notNull(),
     areaPrivativaM2: real('area_privativa_m2'),
     areaTotalM2: real('area_total_m2'),
@@ -175,6 +177,7 @@ export const imovel = sqliteTable(
     index('imovel_geohash6_idx').on(t.geohash6),
     index('imovel_status_modalidade_idx').on(t.status, t.modalidade),
     index('imovel_geo_fallback_em_idx').on(t.geoFallbackEm),
+    index('imovel_geo_em_idx').on(t.geoEm),
   ],
 )
 

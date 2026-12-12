@@ -12,7 +12,9 @@ import { imovel } from '../../../shared/db/schema'
 import { MODULOS, CONSUMIDORES } from '../registro'
 import {
   consumirGeocodificacao,
+  enfileirarCompatibilidadeDoLote,
   enfileirarFallbacks,
+  JANELA_DA_COMPATIBILIDADE_DO_LOTE_MS,
   ESPERA_PELO_LOTE_OFFLINE_MS,
   inicioDoDiaDaCota,
   type AmbienteDaGeocodificacao,
@@ -104,6 +106,7 @@ describe('fila geocodificar (fallback OpenCage)', () => {
       geoFonte: 'opencage',
       distrito: 'SE',
       geoFallbackEm: AGORA.toISOString(),
+      geoEm: AGORA.toISOString(),
     })
     expect(gravado.geohash6).toMatch(/^[0-9b-hjkmnp-z]{6}$/)
     expect(compatibilidade).toEqual([{ imovelId: id }])
@@ -281,5 +284,38 @@ describe('rotina: enfileirar o fallback', () => {
     ).toBe(0)
     expect(await enfileirarFallbacks(ambiente, AGORA)).toBe(0) // AMBIENTE local + simulador
     expect(geocodificar).toEqual([])
+  })
+})
+
+describe('rotina: compatibilidade do lote offline (pedido #71 a)', () => {
+  it('enfileira os geocodificados pelo geocodebr na janela; não os do fallback nem os antigos', async () => {
+    const dentro = new Date(AGORA.getTime() - 60 * 60 * 1000).toISOString()
+    const fora = new Date(AGORA.getTime() - JANELA_DA_COMPATIBILIDADE_DO_LOTE_MS - 1).toISOString()
+    const recente = await criarImovel({
+      geoFonte: 'geocodebr',
+      geoEm: dentro,
+      lat: -23.5,
+      lng: -46.6,
+    })
+    const outro = await criarImovel({
+      geoFonte: 'geocodebr',
+      geoEm: dentro,
+      lat: -23.5,
+      lng: -46.6,
+    })
+    await criarImovel({ geoFonte: 'geocodebr', geoEm: fora, lat: -23.5, lng: -46.6 })
+    await criarImovel({ geoFonte: 'opencage', geoEm: dentro, lat: -23.5, lng: -46.6 })
+    await criarImovel()
+    const enviados: unknown[] = []
+    const ambiente = {
+      DB: env.DB,
+      FILA_COMPATIBILIDADE: {
+        sendBatch: vi.fn(async (lote: { body: unknown }[]) => {
+          for (const item of lote) enviados.push(item.body)
+        }),
+      } as unknown as AmbienteDaGeocodificacao['FILA_COMPATIBILIDADE'],
+    }
+    expect(await enfileirarCompatibilidadeDoLote(ambiente, AGORA)).toBe(2)
+    expect(enviados).toEqual([recente, outro].sort().map((imovelId) => ({ imovelId })))
   })
 })
