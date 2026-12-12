@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatia 3 · Mapa, mercado e processos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css"><link rel="stylesheet" href="quadro.css">
+<style>
+  .lista-estados { columns: 2; column-gap: 40px; font-size: 14px; line-height: 22px; color: var(--color-text-muted); max-width: 980px; margin: -8px 0 32px; padding-left: 18px; }
+  .lista-estados b { color: var(--color-text); font-weight: 600; }
+  .mapa-fundo { position: absolute; inset: 0; background-size: auto 130%; }
+  .sobre-mapa { position: relative; }
+  .folha-baixo { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 24px 24px 0 0; padding: 10px 16px 18px; box-shadow: var(--shadow-strong); }
+  .folha-baixo::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--color-fill-2); margin: 0 auto 10px; }
+  .folha-baixo .linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .folha-baixo b { font-weight: 500; font-size: 17px; }
+  .pin-sel { box-shadow: 0 0 0 3px var(--color-primary), 0 2px 8px #1111112e; }
+  .mercado h3, .processos h3 { font-size: 18px; line-height: 24px; }
+  .bloco { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; display: grid; gap: 12px; }
+  .bloco .fonte { font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+  .proc { display: grid; gap: 4px; padding: 12px 0; }
+  .proc + .proc { border-top: 1px solid var(--color-divider); }
+  .proc .cnj { font-family: ui-monospace, "Geist Mono", monospace; font-size: 13px; font-weight: 600; }
+  .proc dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 4px 0 0; font-size: 13px; line-height: 18px; }
+  .proc dt { color: var(--color-text-muted); } .proc dd { margin: 0; }
+  .dfeed { display: grid; grid-template-columns: 420px 1fr; gap: 0; height: 780px; }
+  .dfeed .col { padding: 16px 24px; display: grid; gap: 14px; align-content: start; overflow: hidden; }
+  .dficha { display: grid; grid-template-columns: 1fr 380px; gap: 32px; padding: 8px 32px 40px; align-items: start; }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+  .nums div { background: var(--color-fill-1); border-radius: var(--radius-md); padding: 12px; }
+  .nums dt { font-size: 11px; color: var(--color-text-muted); font-weight: 600; } .nums dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .nums .chave { background: var(--color-primary); color: #fff; } .nums .chave dt { color: var(--color-on-dark-muted); }
+</style>
+</head>
+<body>
+<script src="icones.js"></script><script src="quadro.js"></script>
+<main class="quadro">
+  <h1>Fatia 3 · Mapa, mercado e processos</h1>
+  <p class="intro">Completa o feed aprovado na fatia 1 (que já abre no mapa) com os estados do mapa, e a ficha com dois blocos novos: <b>quanto vale na região</b> (preço do m² pelas vendas registradas no ITBI de SP, separado de arrematações) e <b>processos citados</b> no edital (consulta pública ao DataJud, só pelo número do processo; nunca por nome ou CPF). Dados sintéticos.</p>
+  <ul class="lista-estados">
+    <li><b>1 · Mapa da cidade</b> com agrupamentos e pino tocado</li>
+    <li><b>2 · Mapa carregando</b> (4G fraco: a lista segue a um toque)</li>
+    <li><b>3 · Nenhum nesta área</b>, com saída</li>
+    <li><b>4 · Imóveis fora do mapa</b> (sem endereço exato) e busca por bairro</li>
+    <li><b>5 · Mercado</b>: distrito, arrematações e o seu lance</li>
+    <li><b>6 · Mercado com poucos dados</b> (distritos vizinhos) e <b>sem dado</b> (avaliação)</li>
+    <li><b>7 · Aluguel</b> (objetivo alugar) e <b>valor de venda ajustado</b> por você</li>
+    <li><b>8 · Processos</b>: encontrado, consultando, sem número, tribunal fora do ar</li>
+    <li><b>Desktop</b>: mapa com a lista ao lado; ficha com mercado e processos</li>
+  </ul>
+
+  <!-- ===================== MAPA ===================== -->
+  <section class="grupo"><h2>Feed no mapa · /inicio</h2><p>Pinos com foto (ou preço quando não há foto); de longe, os pinos viram círculos pretos com a quantidade. O mapa só carrega quando a pessoa está nele; a lista nunca depende do mapa.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">1 · Cidade <span>· agrupados + pino tocado</span></p><div class="cel"><div class="rol"><div class="foto-mapa mapa-sp mapa-fundo"></div>
+        <div class="status" style="position:relative"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad sobre-mapa"><div class="busca" style="background:#fff;box-shadow:var(--shadow)"><span data-i="busca"></span>Buscar bairro<span class="ajustes"><span data-i="ajuste"></span></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba" style="background:#fff">Apertado <span class="cont">11</span></button><button class="aba" style="background:#fff">Não cabe</button></div></div>
+        <span class="pin-cont" style="left:60px;top:220px">7</span><span class="pin-cont" style="left:250px;top:200px">4</span><span class="pin-cont" style="left:150px;top:330px;width:48px;height:48px">9</span>
+        <span class="pin-foto foto-b pin-sel" style="left:280px;top:330px"></span><span class="pin-preco sel" style="left:268px;top:378px">R$ 46 mil</span>
+        <span class="pin-preco" style="left:40px;top:420px">R$ 33 mil</span>
+        <div class="card flutua imovel" style="position:absolute;left:16px;right:16px;bottom:96px;padding:8px"><div class="imovel-h"><div class="foto foto-b" style="height:96px"><div class="sobre-foto" style="top:6px;left:6px"><span class="selo selo-sm s-cabe"><span data-i="check"></span>Cabe</span></div></div><div class="imovel-corpo"><p class="imovel-titulo" style="font-size:15px;margin:0">Casa, 2 quartos</p><p class="imovel-local"><span data-i="pin"></span>Jaçanã</p><div class="imovel-preco" style="margin-top:6px"><strong style="font-size:16px">Precisa ter R$ 46 mil</strong></div><p class="caption muted">margem 31% · venda direta até 22/12</p></div></div></div>
+        <div class="folha-baixo"><div class="linha"><b>23 imóveis cabem</b><a class="small" href="#" style="display:inline-flex;gap:4px;align-items:center"><span data-i="lista"></span>Ver lista</a></div></div>
+        </div><x-nav sel="0"></x-nav></div></div>
+
+      <div class="est"><p class="rot">2 · Mapa <span>· carregando no 4G fraco</span></p><div class="cel"><div class="rol"><div class="mapa-fundo" style="background:var(--color-fill-1)"></div>
+        <div class="status" style="position:relative"><span>9:41</span><span>●○○ ▮</span></div>
+        <div class="pad sobre-mapa"><div class="busca" style="background:#fff;box-shadow:var(--shadow)"><span data-i="busca"></span>Buscar bairro<span class="ajustes"><span data-i="ajuste"></span></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba" style="background:#fff">Apertado <span class="cont">11</span></button><button class="aba" style="background:#fff">Não cabe</button></div></div>
+        <div style="position:absolute;left:24px;right:24px;top:300px;display:grid;gap:12px;justify-items:center;text-align:center"><span class="btn btn-secondary is-loading" style="width:48px;padding:0;background:#fff">.</span><p class="small"><b style="font-weight:600">Carregando o mapa…</b><br><span class="muted">A conexão está lenta. A lista já está pronta.</span></p><a class="btn btn-primary btn-sm" href="#"><span data-i="lista"></span>Ver os 23 na lista</a></div>
+        <div class="folha-baixo"><div class="linha"><b>23 imóveis cabem</b><a class="small" href="#" style="display:inline-flex;gap:4px;align-items:center"><span data-i="lista"></span>Ver lista</a></div></div>
+        </div><x-nav sel="0"></x-nav></div></div>
+
+      <div class="est"><p class="rot">3 · Nenhum nesta área</p><div class="cel"><div class="rol"><div class="foto-mapa mapa-sp mapa-fundo" style="background-size:auto 260%;background-position:70% 30%"></div>
+        <div class="status" style="position:relative"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad sobre-mapa"><div class="busca" style="background:#fff;box-shadow:var(--shadow);color:var(--color-text)"><span data-i="busca"></span>Pinheiros<span class="ajustes"><span data-i="x"></span></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="cont">0</span></button><button class="aba" style="background:#fff">Apertado <span class="cont">3</span></button><button class="aba" style="background:#fff">Não cabe</button></div></div>
+        <span class="pin-preco" style="left:70px;top:300px;opacity:.5">Apertado · R$ 58 mil</span>
+        <div class="card flutua" style="position:absolute;left:16px;right:16px;bottom:96px;padding:16px;display:grid;gap:8px"><b style="font-weight:600">Nenhum imóvel cabe em Pinheiros hoje</b><p class="small muted">3 ficam apertados aqui, o mais perto precisa de R$ 8 mil a mais. Os 23 que cabem estão em outros bairros.</p><div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm">Ver os 3 apertados</button><button class="btn btn-secondary btn-sm">Afastar o mapa</button></div></div>
+        <div class="folha-baixo"><div class="linha"><b>0 cabem nesta área</b><a class="small" href="#">Ver lista</a></div></div>
+        </div><x-nav sel="0"></x-nav></div></div>
+
+      <div class="est"><p class="rot">4 · Bairro buscado <span>· e fora do mapa</span></p><div class="cel"><div class="rol"><div class="foto-mapa mapa-sp mapa-fundo" style="background-size:auto 220%;background-position:40% 60%"></div>
+        <div class="status" style="position:relative"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad sobre-mapa"><div class="busca" style="background:#fff;box-shadow:var(--shadow);color:var(--color-text)"><span data-i="busca"></span>Mooca<span class="ajustes"><span data-i="x"></span></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="cont">5</span></button><button class="aba" style="background:#fff">Apertado <span class="cont">2</span></button><button class="aba" style="background:#fff">Não cabe</button></div></div>
+        <span class="pin-foto foto-a" style="left:60px;top:240px"></span><span class="pin-preco" style="left:52px;top:288px">R$ 38 mil</span>
+        <span class="pin-preco" style="left:200px;top:260px">R$ 41 mil</span><span class="pin-foto foto-e" style="left:230px;top:340px"></span><span class="pin-preco" style="left:220px;top:388px">R$ 35 mil</span>
+        <span class="pin-preco" style="left:110px;top:400px">R$ 44 mil</span>
+        <div class="folha-baixo" style="padding-bottom:16px"><div class="linha"><b>5 cabem na Mooca</b><a class="small" href="#" style="display:inline-flex;gap:4px;align-items:center"><span data-i="lista"></span>Ver lista</a></div>
+          <div class="aviso a-neutro" style="margin-top:12px"><span data-i="pin"></span><div><strong>1 deles fica fora do mapa</strong>O edital não traz o número da rua. <a href="#">Ver na lista</a></div></div></div>
+        </div><x-nav sel="0"></x-nav></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · mapa com a lista ao lado e pino tocado</p>
+      <div class="desk"><x-desktopo url="leiloes.app/inicio?vista=mapa" sel="0"></x-desktopo>
+        <div class="dfeed"><div class="col">
+          <div><h2 style="font-size:26px;line-height:32px">23 imóveis cabem</h2><p class="small muted" style="margin-top:2px">Revender · R$ 50 mil · São Paulo · <a href="#">Editar perfil</a></p></div>
+          <div class="busca"><span data-i="busca"></span>Buscar bairro<span class="ajustes"><span data-i="ajuste"></span></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba">Apertado <span class="cont">11</span></button><button class="aba">Não cabe</button></div>
+          <p class="caption muted">Mostrando os 9 desta área do mapa · mais folga primeiro</p>
+          <div data-card="{'f':'b','r':'cabe','p':'R$ 46 mil','m':'precisa ter · margem 31%','t':'Casa, 2 quartos','bairro':'Jaçanã','h':1}"></div>
+          <div data-card="{'f':'d','r':'cabe','p':'R$ 38 mil','m':'precisa ter · margem 29%','t':'Sobrado, 3 quartos','bairro':'Tremembé','h':1}"></div>
+          <div data-card="{'f':'mapa','r':'cabe','p':'R$ 44 mil','m':'precisa ter · margem 24%','t':'Apartamento, 2 quartos','bairro':'Tucuruvi','h':1}"></div>
+          <div data-card="{'f':'g','r':'cabe','p':'R$ 49 mil','m':'precisa ter · margem 19%','t':'Apartamento, 3 quartos','bairro':'Santana','h':1}"></div>
+        </div>
+        <div style="position:relative;overflow:hidden"><div class="foto-mapa mapa-sp mapa-fundo" style="background-size:auto 120%"></div>
+          <span class="pin-cont" style="left:120px;top:140px">7</span><span class="pin-cont" style="left:560px;top:520px;width:52px;height:52px">12</span>
+          <span class="pin-foto foto-d" style="left:420px;top:120px"></span><span class="pin-preco" style="left:300px;top:210px">R$ 44 mil</span>
+          <span class="pin-foto foto-b pin-sel" style="left:330px;top:300px"></span>
+          <div class="card flutua imovel" style="position:absolute;left:390px;top:250px;width:250px;padding:8px"><div class="foto foto-b" style="height:120px"><div class="sobre-foto" style="top:8px;left:8px;right:8px"><span class="selo selo-sm s-cabe"><span data-i="check"></span>Cabe</span></div></div><div class="imovel-corpo" style="padding:8px 4px 2px"><p class="imovel-titulo" style="font-size:14px;margin:0">Casa 2 quartos · Jaçanã</p><div class="imovel-preco"><strong style="font-size:15px">R$ 46 mil</strong><span style="color:var(--color-cabe-text);font-weight:600">margem 31%</span></div></div></div>
+          <div style="position:absolute;right:16px;top:16px;display:grid;gap:8px"><button class="redondo"><span data-i="mais"></span></button><button class="redondo"><span data-i="menos"></span></button></div>
+          <div class="card flutua" style="position:absolute;left:16px;bottom:16px;padding:10px 14px;font-size:12px;line-height:16px;display:grid;gap:4px"><span><b style="font-weight:600">7</b> · agrupados, toque para aproximar</span><span>1 imóvel sem endereço exato está só na lista</span></div>
+        </div></div>
+      </div></div>
+  </section>
+
+  <!-- ===================== MERCADO ===================== -->
+  <section class="grupo"><h2>Ficha · quanto vale na região</h2><p>Fica no Resumo, logo depois dos números do seu bolso. Mostra de onde vem o valor de venda usado na margem: a mediana do m² das <b>compras e vendas</b> registradas no ITBI do distrito (12 meses), separada das <b>arrematações</b>, e onde o seu lance fica entre elas. É uma sugestão: a pessoa pode trocar o valor.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">5 · Mercado <span>· distrito com dados</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Resumo"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="mercado bloco"><h3>Quanto vale na região</h3>
+            <p class="small muted">Casas no distrito <b style="color:var(--color-text);font-weight:600">Jaçanã</b>, últimos 12 meses</p>
+            <div><div class="barra-cmp"><span>Vendas</span><span class="trilho"><i style="width:100%"></i></span><b>R$ 4.850/m²</b></div>
+              <div class="barra-cmp"><span>Arrematações</span><span class="trilho"><i style="width:64%"></i></span><b>R$ 3.100/m²</b></div>
+              <div class="barra-cmp voce"><span><b>Seu lance</b></span><span class="trilho"><i style="width:51%"></i></span><b>R$ 2.475/m²</b></div></div>
+            <dl class="kpis"><div><dt>Valor de venda usado</dt><dd>R$ 388 mil</dd></div><div><dt>Base</dt><dd style="font-size:15px;line-height:20px">80 m² × R$ 4.850</dd></div></dl>
+            <p class="fonte">112 vendas e 14 arrematações registradas. Fonte: transações de ITBI da Prefeitura de São Paulo, dez/2025 a nov/2026. <a href="#">Como calculamos</a></p>
+            <a class="btn btn-secondary btn-sm" href="#" style="justify-self:start"><span data-i="lapis"></span>Usar outro valor de venda</a></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">6 · Poucos dados <span>· e sem dado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 1 quarto"></x-topo><x-secoes sel="Resumo"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="mercado bloco"><h3>Quanto vale na região</h3>
+            <div class="aviso a-neutro"><span data-i="info"></span><div>Só 6 vendas no distrito Mandaqui. Juntamos com <b>Tremembé</b> e <b>Santana</b>, da mesma subprefeitura.</div></div>
+            <div><div class="barra-cmp"><span>Vendas</span><span class="trilho"><i style="width:100%"></i></span><b>R$ 7.200/m²</b></div>
+              <div class="barra-cmp"><span>Arrematações</span><span class="trilho"><i style="width:0"></i></span><b class="muted" style="font-weight:500">sem dado</b></div>
+              <div class="barra-cmp voce"><span><b>Seu lance</b></span><span class="trilho"><i style="width:58%"></i></span><b>R$ 4.190/m²</b></div></div>
+            <p class="fonte">41 vendas em 3 distritos, dez/2025 a nov/2026. Fonte: ITBI-SP.</p></div>
+          <div class="mercado bloco"><h3>Quanto vale na região</h3>
+            <div class="aviso a-atencao"><span data-i="alerta"></span><div><strong>Valor de venda pela avaliação do banco</strong>Não há vendas suficientes por perto para comparar. A avaliação costuma ser otimista, então a margem pode estar alta.</div></div>
+            <dl class="kpis"><div><dt>Avaliação no edital</dt><dd>R$ 312 mil</dd></div><div><dt>Origem</dt><dd style="font-size:15px"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 2</button></dd></div></dl></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">7 · Aluguel <span>· e valor ajustado por você</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 2 quartos"></x-topo><x-secoes sel="Resumo"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="mercado bloco"><h3>Quanto rende de aluguel</h3>
+            <dl class="kpis"><div><dt>Aluguel estimado por mês</dt><dd>R$ 2.650</dd></div><div><dt>Rendimento líquido ao ano</dt><dd>6,8%</dd></div></dl>
+            <p class="small muted">68 m² × R$ 39/m², menos 1 mês vago por ano e 10% de administração. Sua meta é 6% ao ano.</p>
+            <p class="fonte">Fonte: Índice FipeZAP, locação residencial em São Paulo (nov/2026).</p></div>
+          <div class="mercado bloco"><h3>Quanto vale na região</h3>
+            <div class="custo-origem" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="selo selo-sm s-ajuste"><span data-i="lapis"></span>Seu ajuste</span><span class="caption muted">era R$ 330 mil pelo ITBI</span><a class="caption" href="#">Desfazer</a></div>
+            <dl class="kpis"><div><dt>Valor de venda usado</dt><dd>R$ 360 mil</dd></div><div><dt>Margem com o seu valor</dt><dd>24%</dd></div></dl>
+            <p class="fonte">O resultado (Cabe, Apertado) mudou só para você.</p></div>
+        </div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== PROCESSOS ===================== -->
+  <section class="grupo"><h2>Ficha · processos citados</h2><p>Fica na aba Riscos, depois da lista de riscos. Para cada número de processo que aparece no edital ou na matrícula, mostramos a classe e o último andamento públicos (DataJud do CNJ), consultados de novo a cada 7 dias. Nunca buscamos por nome ou CPF.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">8a · Processos <span>· encontrado e consultando</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apartamento, 2 quartos"></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="processos bloco"><h3>Processos citados <span class="caption muted" style="font-weight:500">2</span></h3>
+            <div style="display:grid">
+              <div class="proc"><span class="cnj">1001234-56.2024.8.26.0100</span>
+                <dl><dt>Tribunal</dt><dd>TJSP · 1ª instância</dd><dt>Tipo</dt><dd>Cobrança de condomínio</dd><dt>Último andamento</dt><dd>Juntada de petição · 14/10/2026</dd></dl>
+                <div class="cits" style="display:flex;gap:8px;margin-top:6px;align-items:center"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 9</button><a class="caption" href="#" style="display:inline-flex;gap:4px;align-items:center">Ver no tribunal<span data-i="externo"></span></a></div></div>
+              <div class="proc"><span class="cnj">0004521-11.2023.5.02.0034</span>
+                <div class="esq" style="height:14px;width:70%;margin-top:6px"></div><div class="esq" style="height:14px;width:55%;margin-top:6px"></div>
+                <p class="caption muted" style="margin-top:4px">Consultando o tribunal… costuma levar alguns minutos depois da análise.</p></div>
+            </div>
+            <p class="fonte">Dados públicos do DataJud (CNJ), consultados em 12/12/2026. Andamento não diz quem tem razão; leve a um advogado.</p></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">8b · Processos <span>· sem número e tribunal fora do ar</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 3 quartos"></x-topo><x-secoes sel="Riscos"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div class="processos bloco"><h3>Processos citados <span class="caption muted" style="font-weight:500">2</span></h3>
+            <div style="display:grid">
+              <div class="proc"><span class="small" style="font-weight:600">"Ação de execução em trâmite na 3ª Vara Cível"</span>
+                <p class="caption muted">O edital não traz o número completo do processo, então não dá para consultar. Pergunte ao leiloeiro antes do lance.</p>
+                <div style="display:flex;gap:8px;margin-top:6px"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 4</button></div></div>
+              <div class="proc"><span class="cnj">1012876-02.2022.8.26.0005</span>
+                <p class="caption" style="color:var(--color-warn-text);display:flex;gap:6px;align-items:flex-start"><span data-i="alerta"></span>O sistema do tribunal não respondeu agora. Tentamos de novo em 1 hora.</p>
+                <a class="caption" href="#" style="display:inline-flex;gap:4px;align-items:center">Consultar direto no tribunal<span data-i="externo"></span></a></div>
+            </div></div>
+          <div class="processos bloco"><h3>Processos citados</h3><p class="small muted">O edital e a matrícula não citam processos.</p></div>
+        </div></div></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · resumo com mercado; processos na coluna</p>
+      <div class="desk"><x-desktopo url="leiloes.app/imovel/jacana-casa-2q" sel="0"></x-desktopo>
+        <div class="dficha"><div style="display:grid;gap:20px">
+          <a class="small" href="#" style="display:inline-flex;gap:6px;align-items:center"><span data-i="esquerda"></span>Voltar para os 23 que cabem</a>
+          <div><h2 style="font-size:30px;line-height:36px">Casa, 2 quartos</h2><p class="imovel-local"><span data-i="pin"></span>Jaçanã, São Paulo · SP</p></div>
+          <div class="secoes"><button class="secao is-sel">Resumo</button><button class="secao">Custos</button><button class="secao">Riscos</button><button class="secao">Documentos</button><button class="secao">Pergunte</button></div>
+          <div class="mercado bloco" style="grid-template-columns:1fr 1fr;gap:20px"><div style="display:grid;gap:12px;align-content:start"><h3>Quanto vale na região</h3><p class="small muted">Casas no distrito <b style="color:var(--color-text);font-weight:600">Jaçanã</b>, últimos 12 meses</p>
+              <div><div class="barra-cmp"><span>Vendas</span><span class="trilho"><i style="width:100%"></i></span><b>R$ 4.850/m²</b></div><div class="barra-cmp"><span>Arrematações</span><span class="trilho"><i style="width:64%"></i></span><b>R$ 3.100/m²</b></div><div class="barra-cmp voce"><span><b>Seu lance</b></span><span class="trilho"><i style="width:51%"></i></span><b>R$ 2.475/m²</b></div></div>
+              <p class="fonte">112 vendas e 14 arrematações. Fonte: ITBI da Prefeitura de São Paulo, dez/2025 a nov/2026. <a href="#">Como calculamos</a></p></div>
+            <div style="display:grid;gap:12px;align-content:start"><dl class="kpis"><div><dt>Valor de venda usado</dt><dd>R$ 388 mil</dd></div><div><dt>Base</dt><dd style="font-size:15px;line-height:20px">80 m² × R$ 4.850</dd></div></dl><a class="btn btn-secondary btn-sm" href="#" style="justify-self:start"><span data-i="lapis"></span>Usar outro valor de venda</a></div></div>
+          <x-aviso-legal></x-aviso-legal>
+        </div>
+        <aside style="display:grid;gap:16px"><div class="card" style="padding:20px;display:grid;gap:14px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="selo s-cabe"><span data-i="check"></span>Cabe no seu bolso</span><span class="caption muted">Revender · R$ 50 mil</span></div>
+            <dl class="nums"><div class="chave"><dt>Você precisa ter</dt><dd>R$ 46 mil</dd></div><div><dt>Margem estimada</dt><dd>31%</dd></div></dl><button class="btn btn-primary btn-block">Ver no edital</button></div>
+          <div class="processos bloco"><h3>Processos citados <span class="caption muted" style="font-weight:500">1</span></h3><div class="proc" style="padding:0"><span class="cnj">1001234-56.2024.8.26.0100</span><dl><dt>Tribunal</dt><dd>TJSP · 1ª instância</dd><dt>Tipo</dt><dd>Cobrança de condomínio</dd><dt>Último andamento</dt><dd>Juntada de petição · 14/10/2026</dd></dl></div><p class="fonte">DataJud (CNJ), consultado em 12/12/2026.</p></div>
+        </aside></div>
+      </div></div>
+  </section>
+</main>
+</body>
+</html>

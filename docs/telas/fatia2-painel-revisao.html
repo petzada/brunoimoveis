@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatia 2 · Painel interno: saúde, fila e revisão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css"><link rel="stylesheet" href="quadro.css">
+<style>
+  .lista-estados { columns: 2; column-gap: 40px; font-size: 14px; line-height: 22px; color: var(--color-text-muted); max-width: 980px; margin: -8px 0 32px; padding-left: 18px; }
+  .lista-estados b { color: var(--color-text); font-weight: 600; }
+  .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .rev { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+  .fila-rev { display: grid; gap: 2px; }
+  .item-rev { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 20px; cursor: pointer; }
+  .item-rev:hover { background: var(--color-tint-hover); }
+  .item-rev.is-sel { background: var(--color-primary-soft); box-shadow: inset 3px 0 0 var(--color-primary); }
+  .item-rev b { font-weight: 600; } .item-rev span { font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+  .versoes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .versao { border-radius: 12px; padding: 12px 14px; background: var(--color-fill-1); font-size: 14px; line-height: 20px; }
+  .versao small { display: block; font-size: 12px; color: var(--color-text-muted); font-weight: 600; margin-bottom: 4px; }
+  .versao b { font-weight: 600; }
+  .m-coletor { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; font-size: 14px; }
+  .m-coletor + .m-coletor { border-top: 1px solid var(--color-divider); }
+  .m-coletor span { font-size: 12px; color: var(--color-text-muted); grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<script src="icones.js"></script><script src="quadro.js"></script>
+<main class="quadro">
+  <h1>Fatia 2 · Painel interno: saúde, fila e revisão</h1>
+  <p class="intro">O painel é usado no computador pelo especialista (Bruno) e pelo fundador: mais denso que o app, mas com a mesma base (branco, preto, pílulas). Barra lateral de 240 px com os destinos em grupos; o número ao lado de "Revisões" é a fila. Problema de todo o sistema vai num aviso no topo; problema de um coletor fica na linha dele. Dados sintéticos.</p>
+  <ul class="lista-estados">
+    <li><b>1 · Saúde normal</b>: coletores, filas, custo do dia</li>
+    <li><b>2 · Coletor bloqueado e coletor com queda</b> (aviso no topo + linha)</li>
+    <li><b>3 · Fila e lotes</b>, com <b>fila parada</b> e lote que falhou</li>
+    <li><b>4 · Revisão de campo</b> <code>nao_verificado</code>: versões, trecho, página, decisão</li>
+    <li><b>5 · Revisão salva</b> (retorno) e <b>revisão vazia</b></li>
+    <li><b>6 · Sem permissão</b> (usuário comum em /interno)</li>
+    <li><b>Celular 375</b>: saúde e revisão, para conferir de fora do computador</li>
+  </ul>
+
+  <!-- ===================== SAÚDE ===================== -->
+  <section class="grupo"><h2>Saúde · /interno</h2><p>Abre aqui. Responde "está tudo coletando e analisando?" em uma olhada: números do dia, coletores e filas. Estado sempre com ponto + palavra.</p>
+
+    <p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">1 · Saúde <span class="muted" style="font-weight:500">· tudo normal</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno</span></div>
+      <div class="int"><x-lateral sel="Saúde"></x-lateral>
+        <div class="int-corpo">
+          <div class="int-cab"><div><h2>Saúde</h2><p>Sábado, 12/12/2026 · atualizado às 14h05</p></div><button class="btn btn-secondary btn-sm"><span data-i="atualizar"></span>Atualizar</button></div>
+          <dl class="kpis" style="--cols:4"><div><dt>Imóveis ativos em SP</dt><dd>1.238</dd></div><div><dt>Analisados hoje</dt><dd>86 <small>de 91 novos</small></dd></div><div><dt>Campos não verificados</dt><dd>3,1% <small>meta ≤ 5%</small></dd></div><div><dt>Custo de IA hoje</dt><dd>US$ 6,40 <small>alerta em US$ 20</small></dd></div></dl>
+          <div class="int-bloco"><h3>Coletores <span class="caption muted" style="font-weight:500">coleta diária às 05h00</span></h3>
+            <table class="tabela densa"><thead><tr><th>Fonte</th><th>Estado</th><th>Última coleta</th><th class="num">Itens</th><th class="num">vs. média 7 dias</th><th>robots.txt</th><th></th></tr></thead><tbody>
+              <tr><td>Caixa · SP (CSV)</td><td><span class="estado ok">Coletando</span></td><td>12/12 05h00 · 4 min</td><td class="num">1.238</td><td class="num">+1%</td><td>permite</td><td class="acao"><a class="small" href="#">Detalhes</a></td></tr>
+              <tr><td>Mega Leilões</td><td><span class="estado ok">Coletando</span></td><td>12/12 05h05 · 22 min</td><td class="num">147</td><td class="num">−2%</td><td>permite</td><td class="acao"><a class="small" href="#">Detalhes</a></td></tr>
+              <tr><td>Frazão Leilões</td><td><span class="estado ok">Coletando</span></td><td>12/12 05h28 · 18 min</td><td class="num">96</td><td class="num">+4%</td><td>permite</td><td class="acao"><a class="small" href="#">Detalhes</a></td></tr>
+            </tbody></table></div>
+          <div class="dois">
+            <div class="int-bloco"><h3>Filas</h3><table class="tabela densa"><thead><tr><th>Fila</th><th class="num">Esperando</th><th class="num">Mortas</th><th>Mais antiga</th></tr></thead><tbody>
+              <tr><td><code>documentos</code></td><td class="num">0</td><td class="num">0</td><td>—</td></tr>
+              <tr><td><code>analise</code></td><td class="num">5</td><td class="num">0</td><td>há 12 min</td></tr>
+              <tr><td><code>lote_analise</code></td><td class="num">1</td><td class="num">0</td><td>há 8 min</td></tr>
+              <tr><td><code>enriquecer</code></td><td class="num">0</td><td class="num">0</td><td>—</td></tr>
+              <tr><td><code>compatibilidade</code></td><td class="num">2</td><td class="num">0</td><td>há 1 min</td></tr>
+              <tr><td><code>notificacao</code></td><td class="num">0</td><td class="num">0</td><td>—</td></tr></tbody></table></div>
+            <div class="int-bloco"><h3>Serviços</h3><table class="tabela densa"><tbody>
+              <tr><td>Banco (D1)</td><td><span class="estado ok">Ok</span></td><td class="muted">38 ms</td></tr>
+              <tr><td>Arquivos (R2)</td><td><span class="estado ok">Ok</span></td><td class="muted">61 ms</td></tr>
+              <tr><td>Envio de e-mail</td><td><span class="estado ok">Ok</span></td><td class="muted">212 enviados hoje</td></tr>
+              <tr><td>Verificador Jev</td><td><span class="estado ok">Ligado</span></td><td class="muted">limiar 0,85</td></tr>
+              <tr><td>Revisões esperando</td><td><span class="estado atencao">7 campos</span></td><td class="acao"><a class="small" href="#">Revisar</a></td></tr></tbody></table></div>
+          </div>
+        </div></div></div>
+
+    <p class="rot" style="font-size:13px;font-weight:700;margin:40px 0 10px">2 · Saúde <span class="muted" style="font-weight:500">· coletor bloqueado, outro com queda, mensagens mortas</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno</span></div>
+      <div class="int"><x-lateral sel="Saúde" alerta="Saúde"></x-lateral>
+        <div class="int-corpo">
+          <div class="aviso a-risco"><span data-i="triangulo"></span><div><strong>O coletor da Mega Leilões parou: o site respondeu 403 às 05h03</strong>Seguimos a regra: não tentamos contornar e a fonte fica parada. A equipe recebeu o alerta no Telegram. Confira o site manualmente; se estiver normal, religue a coleta amanhã. <a href="#" style="color:inherit;text-decoration:underline">Ver o registro</a></div></div>
+          <div class="int-cab"><div><h2>Saúde</h2><p>Sábado, 12/12/2026 · atualizado às 14h05</p></div><button class="btn btn-secondary btn-sm"><span data-i="atualizar"></span>Atualizar</button></div>
+          <dl class="kpis" style="--cols:4"><div><dt>Imóveis ativos em SP</dt><dd>1.091</dd></div><div><dt>Analisados hoje</dt><dd>41 <small>de 44 novos</small></dd></div><div class="atencao-kpi"><dt>Campos não verificados</dt><dd>6,8% <small>meta ≤ 5%</small></dd></div><div class="alerta-kpi"><dt>Custo de IA hoje</dt><dd>US$ 21,30 <small>passou de US$ 20</small></dd></div></dl>
+          <div class="int-bloco"><h3>Coletores</h3>
+            <table class="tabela densa"><thead><tr><th>Fonte</th><th>Estado</th><th>Última coleta</th><th class="num">Itens</th><th class="num">vs. média 7 dias</th><th>robots.txt</th><th></th></tr></thead><tbody>
+              <tr><td>Caixa · SP (CSV)</td><td><span class="estado ok">Coletando</span></td><td>12/12 05h00 · 4 min</td><td class="num">1.236</td><td class="num">0%</td><td>permite</td><td class="acao"><a class="small" href="#">Detalhes</a></td></tr>
+              <tr style="background:var(--color-danger-bg)"><td>Mega Leilões</td><td><span class="estado erro">Bloqueado (403)</span></td><td>12/12 05h03 · parou no item 12</td><td class="num">12</td><td class="num">−92%</td><td>permite</td><td class="acao"><a class="small" href="#">Ver registro</a></td></tr>
+              <tr><td>Frazão Leilões</td><td><span class="estado atencao">Queda de 34%</span></td><td>12/12 05h28 · 11 min</td><td class="num">63</td><td class="num">−34%</td><td>permite</td><td class="acao"><a class="small" href="#">Comparar com ontem</a></td></tr>
+            </tbody></table>
+            <p class="caption muted" style="margin-top:10px">Imóveis da Mega que não apareceram hoje continuam ativos até a próxima coleta completa; só uma coleta sem bloqueio encerra imóveis sumidos.</p></div>
+          <div class="dois">
+            <div class="int-bloco"><h3>Filas <span class="estado erro">3 mortas</span></h3><table class="tabela densa"><thead><tr><th>Fila</th><th class="num">Esperando</th><th class="num">Mortas</th><th>Mais antiga</th></tr></thead><tbody>
+              <tr><td><code>documentos</code></td><td class="num">0</td><td class="num" style="color:var(--color-danger-text);font-weight:600">3</td><td>há 9 h</td></tr>
+              <tr><td><code>analise</code></td><td class="num">3</td><td class="num">0</td><td>há 20 min</td></tr>
+              <tr><td><code>compatibilidade</code></td><td class="num">0</td><td class="num">0</td><td>—</td></tr></tbody></table>
+              <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-secondary btn-sm">Ver as 3 mortas</button><button class="btn btn-ghost btn-sm">Reenviar todas</button></div></div>
+            <div class="int-bloco"><h3>Custo de IA hoje</h3><p class="small">US$ 21,30, acima do alerta de US$ 20. 62% veio de 4 uploads de editais judiciais longos (mais de 90 mil palavras).</p><div class="medidor cheio" style="margin-top:12px"><i style="width:100%"></i></div><div style="display:flex;gap:8px;margin-top:16px"><a class="btn btn-secondary btn-sm">Ver custos por análise</a></div></div>
+          </div>
+        </div></div></div>
+  </section>
+
+  <!-- ===================== FILA E LOTES ===================== -->
+  <section class="grupo"><h2>Fila e lotes · /interno/fila</h2><p>As análises do catálogo vão em lotes pela Batch API (a cada 30 min). Mostra cada lote, quanto custou e o que está esperando. Fila parada = nenhum lote concluído em 2 h com itens esperando.</p>
+    <p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">3 · Fila e lotes <span class="muted" style="font-weight:500">· fila parada, lote que falhou</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno/fila</span></div>
+      <div class="int"><x-lateral sel="Fila e lotes"></x-lateral>
+        <div class="int-corpo">
+          <div class="aviso a-atencao"><span data-i="alerta"></span><div><strong>A fila de análise está parada há 2 h 40 min</strong>O lote L-0418 falhou ao enviar (a API recusou a chave às 11h30). 58 imóveis esperam análise e aparecem no feed como "Analisando". Confira a chave em <code>.dev.vars</code>/segredos e reenvie.</div></div>
+          <div class="int-cab"><div><h2>Fila e lotes</h2><p>Lotes de até 500 análises · cron a cada 30 min</p></div><div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm">Montar lote agora</button><button class="btn btn-primary btn-sm"><span data-i="atualizar"></span>Reenviar L-0418</button></div></div>
+          <dl class="kpis" style="--cols:4"><div class="atencao-kpi"><dt>Esperando análise</dt><dd>58</dd></div><div><dt>Em lote enviado</dt><dd>0</dd></div><div><dt>Concluídas hoje</dt><dd>41</dd></div><div><dt>Tempo médio até a ficha</dt><dd>47 min</dd></div></dl>
+          <div class="int-bloco"><h3>Lotes</h3>
+            <table class="tabela densa"><thead><tr><th>Lote</th><th>Estado</th><th class="num">Análises</th><th>Enviado</th><th>Concluído</th><th class="num">Custo</th><th></th></tr></thead><tbody>
+              <tr><td><code>L-0419</code></td><td><span class="estado parado">Montando</span></td><td class="num">58</td><td>—</td><td>—</td><td class="num">—</td><td class="acao"><a class="small" href="#">Ver itens</a></td></tr>
+              <tr style="background:var(--color-danger-bg)"><td><code>L-0418</code></td><td><span class="estado erro">Falhou ao enviar</span></td><td class="num">23</td><td>12/12 11h30</td><td>—</td><td class="num">—</td><td class="acao"><a class="small" href="#">Ver erro</a></td></tr>
+              <tr><td><code>L-0417</code></td><td><span class="estado ok">Concluído</span></td><td class="num">41</td><td>12/12 06h00</td><td>12/12 06h52</td><td class="num">US$ 2,87</td><td class="acao"><a class="small" href="#">Ver itens</a></td></tr>
+              <tr><td><code>L-0416</code></td><td><span class="estado ok">Concluído</span></td><td class="num">312</td><td>11/12 06h00</td><td>11/12 07h41</td><td class="num">US$ 19,04</td><td class="acao"><a class="small" href="#">Ver itens</a></td></tr>
+              <tr><td><code>L-0415</code></td><td><span class="estado ok">Concluído</span></td><td class="num">8</td><td>10/12 18h30</td><td>10/12 18h44</td><td class="num">US$ 0,61</td><td class="acao"><a class="small" href="#">Ver itens</a></td></tr>
+            </tbody></table></div>
+          <div class="int-bloco"><h3>Análises que falharam <span class="caption muted" style="font-weight:500">últimos 7 dias</span></h3>
+            <table class="tabela densa"><thead><tr><th>Imóvel</th><th>Motivo</th><th>Quando</th><th></th></tr></thead><tbody>
+              <tr><td>Apto 2q · Mooca · <code>cx-8555512</code></td><td>PDF da matrícula vazio (0 páginas)</td><td>11/12 06h40</td><td class="acao"><a class="small" href="#">Tentar de novo</a></td></tr>
+              <tr><td>Casa 3q · Penha · <code>mg-30214</code></td><td>Edital com 142 mil palavras; dividido por seção e reenviado</td><td>10/12 18h44</td><td class="acao"><span class="estado ok">Resolvido</span></td></tr></tbody></table></div>
+        </div></div></div>
+  </section>
+
+  <!-- ===================== REVISÃO ===================== -->
+  <section class="grupo"><h2>Revisões · /interno/revisoes</h2><p>Fila dos campos <code>nao_verificado</code>. À esquerda, a fila (mais antigos e de imóveis com leilão mais próximo primeiro); à direita, o campo com as duas leituras, a probabilidade do Jev, o trecho e a página. Decidir corrige a ficha para todos e recalcula os perfis.</p>
+    <p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">4 · Revisão de campo <span class="muted" style="font-weight:500">· especialista (sem o item Flags)</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno/revisoes/rv-2291</span></div>
+      <div class="int"><x-lateral sel="Revisões" papel="especialista"></x-lateral>
+        <div class="int-corpo">
+          <div class="int-cab"><div><h2>Revisões</h2><p>7 campos esperando · o mais antigo há 19 h</p></div><div class="abas"><button class="aba is-sel">Esperando <span class="cont">7</span></button><button class="aba">Revisados <span class="cont">132</span></button></div></div>
+          <div class="rev">
+            <div class="int-bloco" style="padding:8px"><div class="fila-rev">
+              <div class="item-rev is-sel"><b>Ônus na matrícula</b><span>Apto 2q · Mooca · leilão em 16/12 · há 19 h</span></div>
+              <div class="item-rev"><b>Ocupação</b><span>Casa 2q · Jaçanã · venda direta até 22/12 · há 6 h</span></div>
+              <div class="item-rev"><b>Quem paga o condomínio</b><span>Apto 1q · Santana · leilão em 07/01 · há 5 h</span></div>
+              <div class="item-rev"><b>Comissão do leiloeiro</b><span>Apto 3q · Vila Andrade · leilão em 09/01 · há 3 h</span><span>Valor não estava no trecho</span></div>
+              <div class="item-rev"><b>Preferência do devedor</b><span>Casa 3q · Itaquera · leilão em 12/01 · há 2 h</span></div>
+              <div class="item-rev"><b>Visitação permitida</b><span>Apto 2q · Tatuapé · venda online · há 1 h</span></div>
+              <div class="item-rev"><b>Área registrada</b><span>Sobrado 3q, Rua Professor Doutor Antônio de Almeida Sampaio Neto · Jardim São Luís · há 20 min</span></div>
+            </div></div>
+            <div class="int-bloco" style="display:grid;gap:16px">
+              <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start"><div><p class="caption muted" style="font-weight:600">Campo <code>onus_matricula</code> · análise <code>an-77120</code> · prompt v3</p><h3 style="font-size:22px;line-height:28px;margin-top:4px">Ônus na matrícula</h3><p class="small muted">Apartamento, 2 quartos · Mooca · 1º leilão em 16/12/2026 · <a href="#">Abrir a ficha</a></p></div><span class="selo s-medio"><span data-i="alerta"></span>Não verificado</span></div>
+              <div class="versoes">
+                <div class="versao"><small>Leitura 1 · Haiku</small><b>Penhora ativa</b><br><span class="caption muted">citou Matrícula p. 4</span></div>
+                <div class="versao"><small>Conferência · Jev</small><b>Cancelada</b><br><span class="caption muted">probabilidade 0,62 (limiar 0,85)</span></div>
+                <div class="versao"><small>Leitura 2 · Sonnet</small><b>Penhora ativa</b><br><span class="caption muted">citou Matrícula p. 4</span></div>
+              </div>
+              <div class="dois" style="gap:16px">
+                <div><p class="caption muted" style="font-weight:600;margin-bottom:6px">Trecho citado · Matrícula nº 112.448 · p. 4 (escaneada)</p><div class="trecho">"AV.7 — Fica averbada a <mark>penhora</mark> extraída dos autos do processo nº [número oculto], em favor de [nome oculto]…"</div>
+                  <p class="caption muted" style="font-weight:600;margin:12px 0 6px">Página seguinte · p. 5</p><div class="trecho">"AV.8 — Fica <mark>cancelada a penhora</mark> objeto da AV.7, por determinação judicial…"</div>
+                  <p class="caption" style="margin-top:8px;color:var(--color-warn-text)">O Jev viu a p. 5 pela busca de palavras; as duas leituras citaram só a p. 4.</p></div>
+                <div class="visor" style="background:var(--color-fill-1);border-radius:16px;padding:12px"><div class="pagina-doc" style="font-family:ui-monospace,monospace;font-size:10.5px">AV.8/112.448 — CANCELAMENTO.<i class="lin" style="width:90%"></i><mark>Fica cancelada a penhora objeto da AV.7, por determinação judicial…</mark><i class="lin" style="width:84%"></i><i class="lin" style="width:76%"></i><i class="lin" style="width:88%"></i><i class="lin" style="width:60%"></i></div><div style="display:flex;justify-content:space-between;margin-top:10px"><button class="btn btn-secondary btn-sm"><span data-i="esquerda"></span>p. 4</button><span class="caption muted" style="align-self:center">p. 5 de 6</span><button class="btn btn-secondary btn-sm">p. 6<span data-i="direita"></span></button></div></div>
+              </div>
+              <div style="border-top:1px solid var(--color-divider);padding-top:16px;display:grid;gap:12px">
+                <p class="small" style="font-weight:600">Qual é o valor certo?</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip">Penhora ativa</button><button class="chip is-sel">Penhora cancelada</button><button class="chip">Sem ônus</button><button class="chip">Não informado</button></div>
+                <div class="campo"><label>Citação que sustenta a decisão</label><div class="entrada">Matrícula · p. 5 · AV.8<span class="muted" style="margin-left:auto"><span data-i="baixo"></span></span></div></div>
+                <div class="campo"><label>Nota para o histórico <span class="muted" style="font-weight:500">(opcional)</span></label><div class="entrada"><span class="ph">Ex.: cancelamento na averbação seguinte</span></div></div>
+                <div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><span class="caption muted">Salvar corrige a ficha para todos e recalcula 14 perfis que veem este imóvel.</span><span style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm">Pular</button><button class="btn btn-primary btn-sm">Salvar e ir para a próxima</button></span></div>
+              </div>
+            </div>
+          </div>
+        </div></div></div>
+
+    <div class="fila" style="margin-top:40px">
+      <div style="width:620px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">5a · Revisão salva <span class="muted" style="font-weight:500">· retorno</span></p>
+        <div class="int-bloco" style="display:grid;gap:12px"><div class="aviso a-ok"><span data-i="check"></span><div><strong>Campo corrigido: penhora cancelada</strong>A ficha mostra "Conferido por especialista · 13/12". 14 perfis recalculados; o imóvel passou de Apertado para Cabe em 3 deles. <a href="#">Desfazer</a></div></div>
+          <div style="display:flex;justify-content:center"><span class="toast">Salvo · próxima: Ocupação, Casa 2q Jaçanã</span></div></div></div>
+      <div style="width:620px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">5b · Revisão vazia</p>
+        <div class="int-bloco centro" style="display:grid;gap:12px;justify-items:center;padding:40px 24px"><div class="vazio-ilu" style="width:80px;height:80px"><span data-i="check"></span></div><h3 style="font-size:20px">Nenhum campo esperando revisão</h3><p class="small muted" style="max-width:420px">A última revisão foi às 13h52. Novos campos não verificados chegam com os lotes de análise, a cada 30 min.</p><a class="btn btn-secondary btn-sm" href="#">Ver os 132 revisados</a></div></div>
+      <div style="width:620px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">6 · Sem permissão <span class="muted" style="font-weight:500">· usuário comum em /interno</span></p>
+        <div class="int-bloco centro" style="display:grid;gap:12px;justify-items:center;padding:40px 24px"><div class="vazio-ilu" style="width:80px;height:80px"><span data-i="cadeado"></span></div><h3 style="font-size:20px">Esta área é só da equipe</h3><p class="small muted" style="max-width:420px">Você entrou como usuario@exemplo.com. Se você faz parte da equipe, peça ao fundador para mudar o seu acesso.</p><a class="btn btn-primary btn-sm" href="#">Voltar para o início</a></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== CELULAR ===================== -->
+  <section class="grupo"><h2>Celular 375 · conferir de fora do computador</h2><p>A barra lateral vira um menu no topo; tabelas viram listas. Só leitura e revisão rápida; edição de premissas e flags fica no computador.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">Saúde <span>· coletor bloqueado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static;background:#fff"><span class="logo"><i></i>interno</span><button class="redondo cinza"><span data-i="lista"></span></button></header>
+        <div class="pad">
+          <div class="aviso a-risco"><span data-i="triangulo"></span><div><strong>Mega Leilões bloqueada (403)</strong>Parou às 05h03, sem tentar contornar. <a href="#" style="color:inherit;text-decoration:underline">Registro</a></div></div>
+          <dl class="kpis"><div><dt>Ativos em SP</dt><dd>1.091</dd></div><div class="alerta-kpi"><dt>IA hoje</dt><dd>US$ 21,30</dd></div></dl>
+          <div class="card" style="padding:4px 16px"><div class="m-coletor"><b style="font-weight:600">Caixa · SP</b><span class="estado ok">Coletando</span><span>05h00 · 1.236 itens · 0%</span></div><div class="m-coletor"><b style="font-weight:600">Mega Leilões</b><span class="estado erro">Bloqueado</span><span>05h03 · parou no item 12</span></div><div class="m-coletor"><b style="font-weight:600">Frazão Leilões</b><span class="estado atencao">Queda 34%</span><span>05h28 · 63 itens</span></div></div>
+          <a class="card" href="#" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;color:inherit"><span><b style="font-weight:600">7 campos para revisar</b><br><span class="caption muted">o mais antigo há 19 h</span></span><span data-i="direita"></span></a>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">Revisão <span>· um campo</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Revisão 1 de 7" sem-acao></x-topo>
+        <div class="pad" style="padding-top:4px">
+          <div><span class="selo selo-sm s-medio"><span data-i="alerta"></span>Não verificado</span><h3 style="font-size:20px;margin-top:8px">Ônus na matrícula</h3><p class="caption muted">Apto 2q · Mooca · leilão em 16/12</p></div>
+          <div class="versao" style="background:var(--color-fill-1);border-radius:12px;padding:12px"><small class="caption muted" style="font-weight:600">Haiku e Sonnet</small><br><b>Penhora ativa</b> · <span class="caption muted">Jev: cancelada (0,62)</span></div>
+          <div class="trecho">"AV.8 — Fica <mark>cancelada a penhora</mark> objeto da AV.7…"<div class="trecho-fonte"><span>Matrícula · p. 5</span><a href="#">Abrir página</a></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip">Penhora ativa</button><button class="chip is-sel">Cancelada</button><button class="chip">Sem ônus</button><button class="chip">Não informado</button></div>
+        </div></div>
+        <div class="barra-acao" style="display:flex;gap:8px;padding:12px 16px 20px;box-shadow:0 -1px 0 var(--color-divider)"><button class="btn btn-secondary" style="flex:1">Pular</button><button class="btn btn-primary" style="flex:2">Salvar</button></div></div></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
