@@ -5,7 +5,8 @@ import { criarTelegram } from '../../shared/alertas-equipe'
 import { provedorDeEmailDoAmbiente } from '../../shared/email'
 import { emailDoLinkMagico } from '../../shared/email/link-magico'
 import { criarProvedorWhatsmiau } from '../../shared/whatsapp'
-import { tratar, type AmbienteDoSimulador, type KvSimples } from './simulador'
+import { cabecalhosDeDescadastro } from '../../shared/contratos/notificacoes'
+import { gravarRoteiros, tratar, type AmbienteDoSimulador, type KvSimples } from './simulador'
 
 function ambiente(): AmbienteDoSimulador {
   const dados = new Map<string, string>()
@@ -45,6 +46,62 @@ describe('simulador local', () => {
     expect(((await ultimo.json()) as { texto: string }).texto).toContain(link)
     const painel = await (await tratar(new Request(`${BASE}/`), env)).text()
     expect(painel).toContain(`<a href="${link}">`)
+  })
+
+  it('e-mail de alerta: guarda HTML e cabeçalhos; a mesma Idempotency-Key não duplica', async () => {
+    const env = ambiente()
+    const provedor = provedorDeEmailDoAmbiente(
+      {
+        MILLIONSEND_API_KEY: 'simulador',
+        EMAIL_REMETENTE: 'Leilões <leiloes@exemplo.invalid>',
+        MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
+      },
+      { fetch: buscarNo(env) },
+    )
+    const email = {
+      para: 'bia@exemplo.invalid',
+      assunto: 'Resumo do dia',
+      texto: 'Dois imóveis cabem.',
+      html: '<p>Dois imóveis cabem.</p>',
+      chaveDeIdempotencia: 'resumo_diario:usr_1:2026-12-12',
+      cabecalhos: cabecalhosDeDescadastro('https://x.invalid/api/descadastro?token=t'),
+    }
+    const primeiro = await provedor.enviar(email)
+    const segundo = await provedor.enviar(email)
+    expect(segundo.idNoProvedor).toBe(primeiro.idNoProvedor)
+    const lista = (await (await tratar(new Request(`${BASE}/millionsend/emails`), env)).json()) as {
+      data: { html: string; cabecalhos: Record<string, string>; chaveDeIdempotencia: string }[]
+    }
+    expect(lista.data).toHaveLength(1)
+    expect(lista.data[0]).toMatchObject({
+      html: '<p>Dois imóveis cabem.</p>',
+      chaveDeIdempotencia: 'resumo_diario:usr_1:2026-12-12',
+      cabecalhos: { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    })
+  })
+
+  it('roteiro da MillionSend: supressão, recusa e falha passageira por destinatário', async () => {
+    const env = ambiente()
+    await gravarRoteiros(env.ESTADO, {
+      millionsend: [
+        { para: 'Sai@exemplo.invalid', falha: 'suprimido' },
+        { para: 'ruim@exemplo.invalid', falha: 'recusado' },
+        { para: 'cai@exemplo.invalid', falha: 'temporario', vezes: 1 },
+      ],
+    })
+    const provedor = provedorDeEmailDoAmbiente(
+      {
+        MILLIONSEND_API_KEY: 'simulador',
+        EMAIL_REMETENTE: 'L <l@exemplo.invalid>',
+        MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
+      },
+      { fetch: buscarNo(env) },
+    )
+    const enviar = (para: string) => provedor.enviar({ para, assunto: 'A', texto: 'B' })
+    await expect(enviar('sai@exemplo.invalid')).rejects.toMatchObject({ codigo: 'suprimido' })
+    await expect(enviar('ruim@exemplo.invalid')).rejects.toMatchObject({ codigo: 'recusado' })
+    await expect(enviar('cai@exemplo.invalid')).rejects.toMatchObject({ codigo: 'temporario' })
+    expect((await enviar('cai@exemplo.invalid')).idNoProvedor).toBeTruthy()
   })
 
   it('recusa chave errada', async () => {

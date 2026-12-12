@@ -5,7 +5,7 @@
 //   Authorization: Bearer ms_...
 //   Idempotency-Key: <chave>          (opcional; 409 "Idempotency conflict" se o corpo mudar)
 //   { "from": "Nome <a@dominio>", "to": "b@x", "subject": "...", "text": "...", "html": "...",
-//     "reply_to": "..." }
+//     "reply_to": "...", "headers": { "List-Unsubscribe": "<...>" } }
 //
 //   200 { "id": "<uuid>", "warning"?: {...} }
 //   erro { "statusCode": 422, "name": "validation_error", "message": "..." }
@@ -189,6 +189,9 @@ export function criarProvedorMillionSend(config: ConfigDaMillionSend): ProvedorD
         html: email.html ?? htmlDoTexto(email.texto, { titulo: tituloDoAssunto(email.assunto) }),
       }
       if (email.responderPara) corpo.reply_to = email.responderPara
+      if (email.cabecalhos && Object.keys(email.cabecalhos).length > 0) {
+        corpo.headers = email.cabecalhos
+      }
 
       let resposta: Response
       try {

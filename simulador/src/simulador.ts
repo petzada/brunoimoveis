@@ -4,7 +4,10 @@
 // - `/millionsend/emails` (POST): o formato da MillionSend (`shared/email/millionsend.ts`). O
 //   e-mail não sai: fica guardado e aparece no painel, com os links clicáveis (é por aqui que se
 //   entra com o link mágico no dev). `GET /millionsend/ultimo?para=` devolve o último e-mail de um
-//   endereço (usado pelo teste e2e do login).
+//   endereço (usado pelo teste e2e do login). Guarda também o HTML, os cabeçalhos extras (`headers`,
+//   ex.: `List-Unsubscribe`) e a `Idempotency-Key`: a mesma chave devolve o mesmo id sem guardar outro
+//   e-mail, como a API real. O roteiro `millionsend` simula supressão (422
+//   `all_recipients_suppressed`), recusa (422) e falha passageira (503) por destinatário.
 // - `/telegram/bot<token>/sendMessage`: os alertas da equipe (`shared/alertas-equipe`).
 // - `/whatsmiau/v2/message/sendText/<instancia>`: envio de WhatsApp (M1).
 // - `/anthropic/v1/messages` e `/anthropic/v1/messages/batches…`: a API da Anthropic (Messages com
@@ -42,12 +45,23 @@ export interface ChamadaDeIa {
   em: string
 }
 
+/**
+ * Falha roteirizada da MillionSend para um destinatário (`para`, sem diferença de caixa). `vezes`:
+ * quantas vezes falha antes de aceitar (padrão: sempre).
+ */
+export interface RoteiroMillionSend {
+  para: string
+  falha: 'suprimido' | 'recusado' | 'temporario'
+  vezes?: number
+}
+
 /** Respostas roteirizadas (ver `./anthropic.ts`, `./openrouter.ts`, `./datajud.ts`, `./opencage.ts`). */
 export interface Roteiros {
   anthropic: RoteiroAnthropic[]
   openrouter: RoteiroOpenRouter[]
   datajud: RoteiroDatajud[]
   opencage: RoteiroOpencage[]
+  millionsend: RoteiroMillionSend[]
 }
 
 export const ROTEIROS_VAZIOS: Roteiros = {
@@ -55,6 +69,7 @@ export const ROTEIROS_VAZIOS: Roteiros = {
   openrouter: [],
   datajud: [],
   opencage: [],
+  millionsend: [],
 }
 
 export interface AmbienteDoSimulador {
@@ -68,6 +83,11 @@ export interface EmailRecebido {
   para: string
   assunto: string
   texto: string
+  html: string
+  /** Cabeçalhos extras pedidos no campo `headers` (ex.: `List-Unsubscribe`). */
+  cabecalhos: Record<string, string>
+  /** `Idempotency-Key` do pedido, se veio. */
+  chaveDeIdempotencia: string | null
   em: string
 }
 
@@ -133,6 +153,25 @@ function chaveDoSimulador(env: AmbienteDoSimulador): string {
   return env.CHAVE_DO_SIMULADOR || 'simulador'
 }
 
+/** Consome uma falha roteirizada para o destinatário, se houver. */
+async function falhaRoteirizada(
+  env: AmbienteDoSimulador,
+  para: string,
+): Promise<RoteiroMillionSend['falha'] | null> {
+  const roteiros = await lerRoteiros(env.ESTADO)
+  const indice = roteiros.millionsend.findIndex(
+    (r) => r.para.toLowerCase() === para.toLowerCase() && (r.vezes === undefined || r.vezes > 0),
+  )
+  if (indice < 0) return null
+  const roteiro = roteiros.millionsend[indice]
+  if (roteiro.vezes !== undefined) {
+    const millionsend = [...roteiros.millionsend]
+    millionsend[indice] = { ...roteiro, vezes: roteiro.vezes - 1 }
+    await gravarRoteiros(env.ESTADO, { ...roteiros, millionsend })
+  }
+  return roteiro.falha
+}
+
 async function millionsend(
   pedido: Request,
   caminho: string,
@@ -160,15 +199,42 @@ async function millionsend(
   if (!para.includes('@') || !texto(corpo.subject)) {
     return json({ statusCode: 422, name: 'validation_error', message: 'to e subject' }, 422)
   }
+  const falha = await falhaRoteirizada(env, para)
+  if (falha === 'suprimido') {
+    return json(
+      { statusCode: 422, name: 'all_recipients_suppressed', message: 'destinatário suprimido' },
+      422,
+    )
+  }
+  if (falha === 'recusado') {
+    return json({ statusCode: 422, name: 'validation_error', message: 'recusado' }, 422)
+  }
+  if (falha === 'temporario') {
+    return json({ statusCode: 503, name: 'internal_server_error', message: 'fora do ar' }, 503)
+  }
+  const chaveDeIdempotencia = pedido.headers.get('idempotency-key')
+  const estado = await lerEstado(env.ESTADO)
+  const repetido = chaveDeIdempotencia
+    ? estado.emails.find((e) => e.chaveDeIdempotencia === chaveDeIdempotencia)
+    : undefined
+  if (repetido) return json({ id: repetido.id })
+  const cabecalhos: Record<string, string> = {}
+  if (corpo.headers && typeof corpo.headers === 'object') {
+    for (const [nome, valor] of Object.entries(corpo.headers as Record<string, unknown>)) {
+      if (typeof valor === 'string') cabecalhos[nome] = valor
+    }
+  }
   const email: EmailRecebido = {
     id: crypto.randomUUID(),
     de: texto(corpo.from),
     para,
     assunto: texto(corpo.subject),
     texto: texto(corpo.text),
+    html: texto(corpo.html),
+    cabecalhos,
+    chaveDeIdempotencia,
     em: new Date().toISOString(),
   }
-  const estado = await lerEstado(env.ESTADO)
   estado.emails.push(email)
   await gravarEstado(env.ESTADO, estado)
   console.log(`[simulador] e-mail para ${email.para}: ${email.assunto}`)
@@ -244,6 +310,7 @@ export async function gravarRoteiros(kv: KvSimples, roteiros: Partial<Roteiros>)
       openrouter: roteiros.openrouter ?? [],
       datajud: roteiros.datajud ?? [],
       opencage: roteiros.opencage ?? [],
+      millionsend: roteiros.millionsend ?? [],
     }),
   )
 }

@@ -1,6 +1,7 @@
 // Cliente da MillionSend com respostas simuladas: nenhum teste chama a API real.
 import { describe, expect, it, vi } from 'vitest'
 import { ErroDoEmail } from '../contratos/email'
+import { cabecalhosDeDescadastro } from '../contratos/notificacoes'
 import { htmlDoTexto } from './modelo-html'
 import { provedorDeEmailDoAmbiente } from './index'
 import { criarProvedorMillionSend } from './millionsend'
@@ -46,6 +47,28 @@ describe('MillionSend', () => {
       html: htmlDoTexto('Corpo', { titulo: 'Assunto' }),
       reply_to: 'suporte@exemplo.invalid',
     })
+  })
+
+  it('cabeçalhos extras (descadastro de um clique) vão no campo `headers`; sem eles, nada', async () => {
+    const pedir = simular(() => Response.json({ id: 'uuid-3' }))
+    const provedor = criarProvedorMillionSend({
+      apiKey: 'ms_x',
+      remetente: 'Leilões <leiloes@exemplo.invalid>',
+      fetch: pedir as unknown as typeof fetch,
+    })
+    const url = 'https://leiloes.exemplo.invalid/api/descadastro?token=abc'
+    await provedor.enviar({
+      ...EMAIL,
+      cabecalhos: cabecalhosDeDescadastro(url),
+    })
+    await provedor.enviar({ ...EMAIL, cabecalhos: {} })
+    const com = JSON.parse(pedir.mock.calls[0][1]?.body as string) as Record<string, unknown>
+    const sem = JSON.parse(pedir.mock.calls[1][1]?.body as string) as Record<string, unknown>
+    expect(com.headers).toEqual({
+      'List-Unsubscribe': `<${url}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    })
+    expect(sem).not.toHaveProperty('headers')
   })
 
   it('todo e-mail vai com o texto e o HTML gerado dele (para medir abertura e clique)', async () => {

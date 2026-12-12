@@ -14,6 +14,11 @@ export interface EmailParaEnviar {
   nomeDoRemetente?: string
   /** Chave de idempotência no provedor: a mesma chave em duas chamadas manda o e-mail uma vez só. */
   chaveDeIdempotencia?: string
+  /**
+   * Cabeçalhos extras da mensagem (campo `headers` da MillionSend; os de transporte são recusados).
+   * Uso: `List-Unsubscribe` e `List-Unsubscribe-Post` dos alertas (`cabecalhosDeDescadastro`).
+   */
+  cabecalhos?: Record<string, string>
 }
 
 export interface ProvedorDeEmail {
