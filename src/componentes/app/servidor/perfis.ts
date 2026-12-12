@@ -2,7 +2,7 @@
 // `doUsuario` (dono embutido) e pela cifra de `shared/db/perfis.ts`. Criar ou editar um perfil põe
 // `{ perfilId }` na fila `compatibilidade` (notificacoes.md §1): o motor recalcula e o feed mostra
 // "calculando" até lá.
-import { and, asc, eq } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import type { PerfilFinanceiro } from '@shared/contratos/regras'
 import { novoId } from '@shared/contratos/ids'
 import { LIMITES } from '@shared/assinatura'
@@ -162,7 +162,7 @@ export async function apagarPerfil(sessao: SessaoDoApp, perfilId: string): Promi
   if ((await eu.contar(perfilFinanceiro)) <= 1) {
     throw new ErroDoApp(409, 'Esse é o seu único perfil. Edite-o em vez de apagar.')
   }
-  await eu.apagar(perfilFinanceiro, and(eq(perfilFinanceiro.id, perfilId)))
+  await eu.apagar(perfilFinanceiro, eq(perfilFinanceiro.id, perfilId))
 }
 
 /** O que o navegador recebe de um perfil (o mesmo `PerfilFinanceiro`, sem o id do usuário). */

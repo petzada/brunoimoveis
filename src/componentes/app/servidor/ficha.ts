@@ -82,6 +82,11 @@ export interface Ficha {
     origem: 'calculado' | 'gravado'
   } | null
   ajustes: AjustesUsuario
+  /** Para a folha "Ajustar reforma": custo por m² de cada nível (centavos) e o nível padrão. */
+  reforma: {
+    porM2: Record<'leve' | 'media' | 'pesada', number>
+    padrao: 'leve' | 'media' | 'pesada'
+  }
 }
 
 function analiseDaLinha(linha: Linha<typeof analise>): Analise | null {
@@ -248,6 +253,14 @@ export async function carregarFicha(
     },
     calculo,
     ajustes,
+    reforma: {
+      porM2: {
+        leve: premissas.numeros.reforma_leve_m2,
+        media: premissas.numeros.reforma_media_m2,
+        pesada: premissas.numeros.reforma_pesada_m2,
+      },
+      padrao: premissas.reformaPadrao,
+    },
   }
 }
 
