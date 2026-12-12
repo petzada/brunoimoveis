@@ -9,9 +9,10 @@ import { buscarLanceMaximo } from './lance-maximo'
 export function calcularFinanceiro(e: EntradaRegras): ResultadoFinanceiro {
   const base = calcular(e)
   const lance = buscarLanceMaximo(e, base)
-  return lance.lanceCentavos === null
-    ? base.resultado
-    : { ...base.resultado, lanceMaximoCentavos: lance.lanceCentavos }
+  if (lance.lanceCentavos !== null) {
+    return { ...base.resultado, lanceMaximoCentavos: lance.lanceCentavos }
+  }
+  return lance.motivo ? { ...base.resultado, lanceMaximoMotivo: lance.motivo } : base.resultado
 }
 
 /** Cabe/Apertado/Não cabe, nota 0–100 e motivos (regras.md §8). */

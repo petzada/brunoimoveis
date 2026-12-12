@@ -249,6 +249,10 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     expect(item(r.itens, 'juros_posse')).toBe(Math.round(parcelas))
     expect(r.custoTotalCentavos).toBe(28_070_000 + Math.round(parcelas))
     expect(r.dinheiroNecessarioCentavos).toBe(r.custoTotalCentavos - financiado)
+    // Campos opcionais para a ficha mostrar a conta do financiamento (pedido serial #26).
+    expect(r.financiadoCentavos).toBe(financiado)
+    expect(r.primeiraParcelaCentavos).toBe(Math.round(parcelaSac(financiado, 420, i, 1)))
+    expect(r.fgtsUsadoCentavos).toBeUndefined()
     expect(
       r.avisos.some((a) =>
         /^Conta com financiamento de R\$ 160 mil \(SAC, 420 meses, 1ª parcela de R\$ [\d.]+\), sujeito à aprovação do banco\.$/.test(
@@ -273,6 +277,8 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
   it('sem aceitar financiamento, ou sem renda, a conta é à vista', () => {
     const naoAceita = fin({ perfil: comFinanciamento.perfil })
     expect(naoAceita.dinheiroNecessarioCentavos).toBe(28_070_000)
+    expect(naoAceita.financiadoCentavos).toBeUndefined()
+    expect(naoAceita.primeiraParcelaCentavos).toBeUndefined()
     expect(naoAceita.avisos).toContain('Este imóvel não aceita financiamento: a conta é à vista.')
     const naoSabe = fin({
       imovel: { aceitaFinanciamento: undefined },
@@ -301,6 +307,7 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     )
     const comEdital = fin({ perfil, analise: fazerAnalise({ aceita_fgts: campo('sim') }) })
     expect(comEdital.dinheiroNecessarioCentavos).toBe(23_070_000)
+    expect(comEdital.fgtsUsadoCentavos).toBe(5_000_000)
     const muitoFgts = fin({
       perfil: { usaFgts: true, fgtsCentavos: 90_000_000 },
       analise: fazerAnalise({ aceita_fgts: campo('sim') }),
@@ -404,6 +411,9 @@ describe('retorno por objetivo (C3)', () => {
     const e = fazerEntrada({ ajustes: { valorMercadoCentavos: 45_000_000 } })
     const r = calcularFinanceiro(e)
     expect(r.lanceMaximoCentavos).toBeGreaterThanOrEqual(20_000_000)
-    expect(calcularFinanceiro(fazerEntrada()).lanceMaximoCentavos).toBeUndefined()
+    const semLance = calcularFinanceiro(fazerEntrada())
+    expect(semLance.lanceMaximoCentavos).toBeUndefined()
+    expect(semLance.lanceMaximoMotivo).toBe('Nem o lance mínimo atinge sua margem.')
+    expect(r.lanceMaximoMotivo).toBeUndefined()
   })
 })

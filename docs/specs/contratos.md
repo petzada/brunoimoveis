@@ -371,7 +371,7 @@ globais (catálogo); 👤 são por usuário.
 | `convite` | id, email, whatsapp, criado_por, usado_por, usado_em, expira_em | único (email), único (whatsapp) |
 | `lista_espera` | id, email (minúsculo, único), aceite_versao, aceite_em, criado_em, convidado_em | — |
 | `lead` | id, origem (`isca_a`/`isca_b`), nome, whatsapp, email, optin_em, validado_em, usuario_id (M1) | único (whatsapp) |
-| `notificacao` | id, destino_tipo (`usuario`/`lead`/`lista_espera`), destino_id, canal, modelo, chave_idempotencia, status, enviado_em, erro | único (chave_idempotencia) |
+| `notificacao` | id, destino_tipo (`usuario`/`lead`/`lista_espera`/`convite`), destino_id, canal, modelo, chave_idempotencia, status, enviado_em, erro | único (chave_idempotencia) |
 | `rastreio_evento` | copiado do Garimpo: id, usuario_id, nome, props (json), em | (nome, em) |
 | `mensagem_morta` | id, fila, corpo (json), tentativas, erro, recebida_em, resolvida_em. O motor grava o que chega às filas de mortas (§5) e alerta a equipe; o `/saude` conta as não resolvidas; o painel (I3) mostra e resolve | (resolvida_em, recebida_em) |
 
@@ -401,7 +401,7 @@ Premissas para as regras: `carregarPremissas(d1)` em `shared/db/premissas.ts`; `
 | `enriquecer` | `{ imovelId }` | análise concluída → frente D: DataJud e dados de mercado |
 | `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada depois do lote offline → frente A: fallback OpenCage |
 | `compatibilidade` | `{ imovelId } \| { perfilId }` | imóvel novo/alterado ou perfil alterado → recalcula |
-| `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier` |
+| `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier`. Convenção: `dados.destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`) e `dados.destinoId` (id da linha correspondente: `usuario.id`, `lead.id`, `lista_espera.id`, `convite.id`) dizem a quem a mensagem se refere e viram `notificacao.destino_tipo`/`destino_id` |
 
 | Cron | O quê |
 |---|---|

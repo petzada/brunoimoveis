@@ -436,6 +436,11 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
     dinheiroNecessarioCentavos: dinheiroNecessario,
     avisos,
   }
+  if (financiado > 0) {
+    resultado.financiadoCentavos = Math.round(financiado)
+    resultado.primeiraParcelaCentavos = Math.round(primeiraParcela)
+  }
+  if (fgtsUsado > 0) resultado.fgtsUsadoCentavos = Math.round(fgtsUsado)
 
   // Valor de mercado: ajuste → mediana do distrito × área → avaliação (com aviso).
   if (e.ajustes.valorMercadoCentavos !== undefined) {
