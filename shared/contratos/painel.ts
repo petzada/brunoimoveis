@@ -174,7 +174,10 @@ export interface MetricasDoPainel {
   momentoAha: Metrica
   /** Fichas abertas por usuário ativo (≥ 1 evento) por semana, no período. */
   northStar: Metrica
-  /** Campos `nao_verificado` / campos das análises do catálogo concluídas no período. */
+  /**
+   * Campos que a IA não verificou (`nao_verificado`, ou `corrigido` depois pelo especialista, que só
+   * revisa campo não verificado) / campos das análises do catálogo concluídas no período.
+   */
   qualidadeIa: Metrica
   /** Correções do especialista no período / campos extraídos nas análises do período. */
   correcoes: Metrica
