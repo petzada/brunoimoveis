@@ -7,7 +7,7 @@ export const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
 /** Sem acento e em minúsculas, para comparar ("Imissão" e "imissao" são iguais). */
 export function semAcento(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
 /** Letra do índice de um termo: a inicial sem acento; número ou símbolo vai para `#`. */

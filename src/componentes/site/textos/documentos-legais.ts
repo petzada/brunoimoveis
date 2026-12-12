@@ -55,7 +55,7 @@ export function ancoraDoTitulo(titulo: string): string {
   return (
     titulo
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/\p{M}/gu, '')
       .toLowerCase()
       .replace(/[*_`~[\]()]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
