@@ -34,3 +34,8 @@ export type PrefixoId = (typeof PREFIXOS)[keyof typeof PREFIXOS]
 export function novoId(prefixo: PrefixoId, agora: number = Date.now()): string {
   return `${prefixo}_${ulid(agora)}`
 }
+
+/** Um ID do formato de `novoId(prefixo)`: prefixo + `_` + ULID (26 caracteres Crockford). */
+export function ehIdCom(prefixo: PrefixoId, valor: unknown): valor is string {
+  return typeof valor === 'string' && new RegExp(`^${prefixo}_[0-9A-HJKMNP-TV-Z]{26}$`).test(valor)
+}
