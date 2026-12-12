@@ -13,7 +13,12 @@ describe('flags', () => {
 
   it('grava e respeita o escopo por usuário', async () => {
     const d1 = bancoDeTeste()
-    await gravarFlag(d1, 'jev_verificador', { ligada: true, escopo: { usuarioIds: ['usr_a'] } }, 'usr_f')
+    await gravarFlag(
+      d1,
+      'jev_verificador',
+      { ligada: true, escopo: { usuarioIds: ['usr_a'] } },
+      'usr_f',
+    )
     expect(await flagLigada(d1, 'jev_verificador', 'usr_a')).toBe(true)
     expect(await flagLigada(d1, 'jev_verificador', 'usr_b')).toBe(false)
     expect(await flagLigada(d1, 'jev_verificador')).toBe(false)
@@ -24,6 +29,8 @@ describe('flags', () => {
   })
 
   it('recusa chave fora do contrato', async () => {
-    await expect(gravarFlag(bancoDeTeste(), 'nada' as never, { ligada: true }, 'x')).rejects.toThrow()
+    await expect(
+      gravarFlag(bancoDeTeste(), 'nada' as never, { ligada: true }, 'x'),
+    ).rejects.toThrow()
   })
 })

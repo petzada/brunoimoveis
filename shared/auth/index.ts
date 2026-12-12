@@ -48,15 +48,13 @@ export interface OpcoesDoLogin {
 const normalizar = (email: string) => email.trim().toLowerCase()
 
 export function emailsFundadores(ambiente: Pick<AmbienteDaWeb, 'EMAILS_FUNDADORES'>): Set<string> {
-  return new Set(
-    (ambiente.EMAILS_FUNDADORES ?? '')
-      .split(',')
-      .map(normalizar)
-      .filter(Boolean),
-  )
+  return new Set((ambiente.EMAILS_FUNDADORES ?? '').split(',').map(normalizar).filter(Boolean))
 }
 
-export function papelInicial(email: string, ambiente: Pick<AmbienteDaWeb, 'EMAILS_FUNDADORES'>): Papel {
+export function papelInicial(
+  email: string,
+  ambiente: Pick<AmbienteDaWeb, 'EMAILS_FUNDADORES'>,
+): Papel {
   return emailsFundadores(ambiente).has(normalizar(email)) ? 'fundador' : 'usuario'
 }
 

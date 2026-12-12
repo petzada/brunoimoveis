@@ -13,7 +13,7 @@ export default async function Entrar({
   return (
     <main className="mx-auto max-w-[var(--width-content)] px-6 py-24">
       <h1 className="text-[length:var(--text-title)] font-medium">Entrar</h1>
-      {error ? <p className="mt-4 text-danger-text">Não foi possível entrar ({error}).</p> : null}
+      {error ? <p className="text-danger-text mt-4">Não foi possível entrar ({error}).</p> : null}
       <FormularioProvisorio volta={volta} />
     </main>
   )

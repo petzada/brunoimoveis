@@ -1,10 +1,6 @@
 // Frente C (regras.md). Stub do T0 com as assinaturas de contratos.md §3: a frente C troca os corpos
 // sem mudar as assinaturas. Funções puras: nada de banco, rede ou relógio (a hora vem em `agora`).
-import type {
-  Compatibilidade,
-  EntradaRegras,
-  ResultadoFinanceiro,
-} from '../contratos/regras'
+import type { Compatibilidade, EntradaRegras, ResultadoFinanceiro } from '../contratos/regras'
 
 export function calcularFinanceiro(_e: EntradaRegras): ResultadoFinanceiro {
   throw new Error('não implementado')
@@ -39,7 +35,13 @@ export function avaliarCompatibilidadeFalsa(e: EntradaRegras): Compatibilidade {
   const preco = e.imovel.precoCentavos ?? 0
   const financeiro: ResultadoFinanceiro = {
     itens: [
-      { chave: 'lance', rotulo: 'Lance', valorCentavos: preco, origem: 'csv', momento: 'aquisicao' },
+      {
+        chave: 'lance',
+        rotulo: 'Lance',
+        valorCentavos: preco,
+        origem: 'csv',
+        momento: 'aquisicao',
+      },
     ],
     custoAquisicaoCentavos: preco,
     custoTotalCentavos: preco,

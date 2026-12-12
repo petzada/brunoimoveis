@@ -3,9 +3,9 @@ import { alertarEquipe, criarTelegram, textoDoAlerta } from './index'
 
 describe('alertarEquipe', () => {
   it('monta o texto mascarado', () => {
-    expect(textoDoAlerta('dlq', { fila: 'leiloes-coleta', erro: 'falhou para ana@exemplo.com' })).toBe(
-      '[leiloes] Mensagens na fila de mortas\nfila: leiloes-coleta\nerro: falhou para [email]',
-    )
+    expect(
+      textoDoAlerta('dlq', { fila: 'leiloes-coleta', erro: 'falhou para ana@exemplo.com' }),
+    ).toBe('[leiloes] Mensagens na fila de mortas\nfila: leiloes-coleta\nerro: falhou para [email]')
   })
 
   it('sem Telegram configurado, só registra e devolve false', async () => {
@@ -20,7 +20,12 @@ describe('alertarEquipe', () => {
       pedidos.push({ url, corpo: JSON.parse(String(init?.body)) })
       return new Response('{}', { status: pedidos.length === 1 ? 200 : 400 })
     }) as typeof fetch
-    const telegram = criarTelegram({ token: 'T', chatId: '42', baseUrl: 'https://tg.teste', fetch: buscar })
+    const telegram = criarTelegram({
+      token: 'T',
+      chatId: '42',
+      baseUrl: 'https://tg.teste',
+      fetch: buscar,
+    })
     expect(await alertarEquipe('coletor_bloqueado', { fonte: 'caixa' }, {}, telegram)).toBe(true)
     expect(pedidos[0]).toMatchObject({
       url: 'https://tg.teste/botT/sendMessage',

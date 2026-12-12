@@ -38,7 +38,11 @@
   // Limites de taxa (operacao.md §5). `namespace_id` é um número escolhido por nós, único na conta.
   "ratelimits": [
     { "name": "LIMITE_LOGIN", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
-    { "name": "LIMITE_LISTA_ESPERA", "namespace_id": "4102", "simple": { "limit": 5, "period": 60 } },
+    {
+      "name": "LIMITE_LISTA_ESPERA",
+      "namespace_id": "4102",
+      "simple": { "limit": 5, "period": 60 },
+    },
     { "name": "LIMITE_UPLOAD", "namespace_id": "4103", "simple": { "limit": 5, "period": 60 } },
     { "name": "LIMITE_CHAT", "namespace_id": "4104", "simple": { "limit": 20, "period": 60 } },
   ],

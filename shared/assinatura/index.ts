@@ -3,7 +3,13 @@
 export * from './planos'
 import { ehPlano, type Plano } from './planos'
 
-export const ESTADOS_DA_ASSINATURA = ['pendente', 'ativa', 'atrasada', 'cancelada', 'encerrada'] as const
+export const ESTADOS_DA_ASSINATURA = [
+  'pendente',
+  'ativa',
+  'atrasada',
+  'cancelada',
+  'encerrada',
+] as const
 export type EstadoDaAssinatura = (typeof ESTADOS_DA_ASSINATURA)[number]
 
 /** Estados em que o plano pago vale até `periodoAte` (cancelada vale até o fim do período pago). */
@@ -15,6 +21,7 @@ export function planoDaAssinatura(
   agora: Date,
 ): Plano {
   if (!assinatura || !VALEM.has(assinatura.estado) || !ehPlano(assinatura.plano)) return 'gratis'
-  if (!assinatura.periodoAte || Date.parse(assinatura.periodoAte) <= agora.getTime()) return 'gratis'
+  if (!assinatura.periodoAte || Date.parse(assinatura.periodoAte) <= agora.getTime())
+    return 'gratis'
   return assinatura.plano
 }

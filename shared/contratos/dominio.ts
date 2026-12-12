@@ -32,7 +32,14 @@ export const MODALIDADES = [
 export type Modalidade = (typeof MODALIDADES)[number]
 export const modalidadeSchema = z.enum(MODALIDADES)
 
-export const TIPOS_IMOVEL = ['apartamento', 'casa', 'terreno', 'comercial', 'rural', 'outro'] as const
+export const TIPOS_IMOVEL = [
+  'apartamento',
+  'casa',
+  'terreno',
+  'comercial',
+  'rural',
+  'outro',
+] as const
 export type TipoImovel = (typeof TIPOS_IMOVEL)[number]
 export const tipoImovelSchema = z.enum(TIPOS_IMOVEL)
 

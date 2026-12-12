@@ -5,16 +5,19 @@ describe('custoEmDolares', () => {
   it('cobra entrada, cache e saída pelo preço do modelo', () => {
     // 1M entrada (200k do cache) + 100k saída no Sonnet: 0,8×2 + 0,2×0,1 + 0,1×10 = 2,62
     expect(
-      custoEmDolares('sonnet', { tokensEntrada: 1_000_000, tokensEmCache: 200_000, tokensSaida: 100_000 }),
+      custoEmDolares('sonnet', {
+        tokensEntrada: 1_000_000,
+        tokensEmCache: 200_000,
+        tokensSaida: 100_000,
+      }),
     ).toBeCloseTo(2.62, 6)
   })
 
   it('aplica o desconto da Batch API', () => {
     const normal = custoEmDolares('haiku', { tokensEntrada: 50_000, tokensSaida: 2_000 })
-    expect(custoEmDolares('haiku', { tokensEntrada: 50_000, tokensSaida: 2_000 }, { lote: true })).toBeCloseTo(
-      normal / 2,
-      10,
-    )
+    expect(
+      custoEmDolares('haiku', { tokensEntrada: 50_000, tokensSaida: 2_000 }, { lote: true }),
+    ).toBeCloseTo(normal / 2, 10)
   })
 
   it('multiplica o Haiku acima de 100 mil tokens', () => {

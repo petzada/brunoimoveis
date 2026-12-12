@@ -160,7 +160,12 @@ async function telegram(pedido: Request, caminho: string, env: AmbienteDoSimulad
     return json({ ok: false, description: 'Unauthorized' }, 401)
   }
   const corpo = await corpoJson(pedido)
-  const mensagem = await guardarMensagem(env, 'telegram', String(corpo.chat_id ?? ''), texto(corpo.text))
+  const mensagem = await guardarMensagem(
+    env,
+    'telegram',
+    String(corpo.chat_id ?? ''),
+    texto(corpo.text),
+  )
   return json({ ok: true, result: { message_id: mensagem.id } })
 }
 
@@ -226,7 +231,8 @@ export async function tratar(pedido: Request, env: AmbienteDoSimulador): Promise
   if (pathname.startsWith('/millionsend/')) {
     return millionsend(pedido, pathname.slice('/millionsend'.length), env, url)
   }
-  if (pathname.startsWith('/telegram/')) return telegram(pedido, pathname.slice('/telegram'.length), env)
+  if (pathname.startsWith('/telegram/'))
+    return telegram(pedido, pathname.slice('/telegram'.length), env)
   if (pathname.startsWith('/whatsmiau/')) {
     return whatsmiau(pedido, pathname.slice('/whatsmiau'.length), env)
   }

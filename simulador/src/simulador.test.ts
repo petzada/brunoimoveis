@@ -38,7 +38,10 @@ describe('simulador local', () => {
     const { idNoProvedor } = await provedor.enviar(emailDoLinkMagico('Ana@exemplo.invalid', link))
     expect(idNoProvedor).toBeTruthy()
 
-    const ultimo = await tratar(new Request(`${BASE}/millionsend/ultimo?para=ana@exemplo.invalid`), env)
+    const ultimo = await tratar(
+      new Request(`${BASE}/millionsend/ultimo?para=ana@exemplo.invalid`),
+      env,
+    )
     expect(((await ultimo.json()) as { texto: string }).texto).toContain(link)
     const painel = await (await tratar(new Request(`${BASE}/`), env)).text()
     expect(painel).toContain(`<a href="${link}">`)
@@ -46,20 +49,33 @@ describe('simulador local', () => {
 
   it('recusa chave errada', async () => {
     const provedor = provedorDeEmailDoAmbiente(
-      { MILLIONSEND_API_KEY: 'outra', EMAIL_REMETENTE: 'L <l@exemplo.invalid>', MILLIONSEND_BASE_URL: `${BASE}/millionsend` },
+      {
+        MILLIONSEND_API_KEY: 'outra',
+        EMAIL_REMETENTE: 'L <l@exemplo.invalid>',
+        MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
+      },
       { fetch: buscarNo(ambiente()) },
     )
-    await expect(provedor.enviar(emailDoLinkMagico('a@exemplo.invalid', 'x'))).rejects.toMatchObject({
+    await expect(
+      provedor.enviar(emailDoLinkMagico('a@exemplo.invalid', 'x')),
+    ).rejects.toMatchObject({
       codigo: 'recusado',
     })
   })
 
   it('recebe Telegram e WhatsApp e escapa o painel', async () => {
     const env = ambiente()
-    await criarTelegram({ token: 'simulador', chatId: '1', baseUrl: `${BASE}/telegram`, fetch: buscarNo(env) }).enviar(
-      '<b>alerta</b>',
-    )
-    const whatsapp = criarProvedorWhatsmiau({ apiKey: 'simulador', baseUrl: `${BASE}/whatsmiau`, fetch: buscarNo(env) })
+    await criarTelegram({
+      token: 'simulador',
+      chatId: '1',
+      baseUrl: `${BASE}/telegram`,
+      fetch: buscarNo(env),
+    }).enviar('<b>alerta</b>')
+    const whatsapp = criarProvedorWhatsmiau({
+      apiKey: 'simulador',
+      baseUrl: `${BASE}/whatsmiau`,
+      fetch: buscarNo(env),
+    })
     const { idProvedor } = await whatsapp.enviarTexto('leiloes-teste', {
       para: { telefone: '5511999990000' },
       texto: 'oi',

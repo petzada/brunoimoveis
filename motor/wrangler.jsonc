@@ -38,14 +38,54 @@
     // (`atrasoDaNovaTentativa`), depois a fila de mortas dela (`filaDeMortas`), que o próprio motor
     // consome: grava em `mensagem_morta` e alerta a equipe. Coleta e análise: uma mensagem por vez.
     "consumers": [
-      { "queue": "leiloes-coleta", "max_batch_size": 1, "max_retries": 5, "dead_letter_queue": "leiloes-coleta-mortas" },
-      { "queue": "leiloes-documentos", "max_batch_size": 5, "max_retries": 5, "dead_letter_queue": "leiloes-documentos-mortas" },
-      { "queue": "leiloes-analise", "max_batch_size": 1, "max_retries": 5, "dead_letter_queue": "leiloes-analise-mortas" },
-      { "queue": "leiloes-lote-analise", "max_batch_size": 1, "max_retries": 5, "dead_letter_queue": "leiloes-lote-analise-mortas" },
-      { "queue": "leiloes-enriquecer", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-enriquecer-mortas" },
-      { "queue": "leiloes-geocodificar", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-geocodificar-mortas" },
-      { "queue": "leiloes-compatibilidade", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-compatibilidade-mortas" },
-      { "queue": "leiloes-notificar", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-notificar-mortas" },
+      {
+        "queue": "leiloes-coleta",
+        "max_batch_size": 1,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-coleta-mortas",
+      },
+      {
+        "queue": "leiloes-documentos",
+        "max_batch_size": 5,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-documentos-mortas",
+      },
+      {
+        "queue": "leiloes-analise",
+        "max_batch_size": 1,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-analise-mortas",
+      },
+      {
+        "queue": "leiloes-lote-analise",
+        "max_batch_size": 1,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-lote-analise-mortas",
+      },
+      {
+        "queue": "leiloes-enriquecer",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-enriquecer-mortas",
+      },
+      {
+        "queue": "leiloes-geocodificar",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-geocodificar-mortas",
+      },
+      {
+        "queue": "leiloes-compatibilidade",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-compatibilidade-mortas",
+      },
+      {
+        "queue": "leiloes-notificar",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "dead_letter_queue": "leiloes-notificar-mortas",
+      },
       { "queue": "leiloes-coleta-mortas", "max_batch_size": 10, "max_retries": 3 },
       { "queue": "leiloes-documentos-mortas", "max_batch_size": 10, "max_retries": 3 },
       { "queue": "leiloes-analise-mortas", "max_batch_size": 10, "max_retries": 3 },

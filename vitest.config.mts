@@ -24,9 +24,19 @@ export default defineConfig(async () => {
   // Os mesmos produtores de `shared/contratos/filas.ts` (BINDING_DA_FILA → FILA_NA_CLOUDFLARE).
   // Escritos aqui porque a config não importa TypeScript; o teste do /saude falha se faltar um.
   const filas = Object.fromEntries(
-    ['coleta', 'documentos', 'analise', 'lote-analise', 'enriquecer', 'geocodificar', 'compatibilidade', 'notificar'].map(
-      (fila) => [`FILA_${fila.replace('-', '_').toUpperCase()}`, { queueName: `leiloes-${fila}` }],
-    ),
+    [
+      'coleta',
+      'documentos',
+      'analise',
+      'lote-analise',
+      'enriquecer',
+      'geocodificar',
+      'compatibilidade',
+      'notificar',
+    ].map((fila) => [
+      `FILA_${fila.replace('-', '_').toUpperCase()}`,
+      { queueName: `leiloes-${fila}` },
+    ]),
   )
 
   return {

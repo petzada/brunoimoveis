@@ -62,7 +62,9 @@ export function destinoSeguro(volta: string | null | undefined): string {
 export async function exigirUsuario(volta?: string): Promise<Sessao> {
   const sessao = await sessaoAtual()
   if (!sessao) {
-    const alvo = volta ? `${ROTA_DE_LOGIN}?volta=${encodeURIComponent(destinoSeguro(volta))}` : ROTA_DE_LOGIN
+    const alvo = volta
+      ? `${ROTA_DE_LOGIN}?volta=${encodeURIComponent(destinoSeguro(volta))}`
+      : ROTA_DE_LOGIN
     redirect(alvo)
   }
   return sessao
@@ -85,7 +87,10 @@ export function comUsuario<C = unknown>(rota: Rota<C>) {
     if (recusa) return recusa
     const sessao = await lerSessao(requisicao.headers)
     if (!sessao) {
-      return Response.json({ erro: 'Entre para continuar.' }, { status: 401, headers: NAO_ARMAZENAR })
+      return Response.json(
+        { erro: 'Entre para continuar.' },
+        { status: 401, headers: NAO_ARMAZENAR },
+      )
     }
     return rota(requisicao, sessao, contexto)
   }

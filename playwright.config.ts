@@ -45,7 +45,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: 'pnpm exec wrangler d1 migrations apply leiloes --local && pnpm exec next start --port 3000',
+      command:
+        'pnpm exec wrangler d1 migrations apply leiloes --local && pnpm exec next start --port 3000',
       url: 'http://localhost:3000/saude',
       timeout: 180_000,
       reuseExistingServer: false,

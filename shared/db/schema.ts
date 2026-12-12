@@ -209,7 +209,9 @@ export const editalCaixa = sqliteTable('edital_caixa', {
   siteLeiloeiro: text('site_leiloeiro'),
   dataLeilao1: data('data_leilao_1'),
   dataLeilao2: data('data_leilao_2'),
-  idsImoveis: json<string[]>('ids_imoveis').notNull().default(sql`'[]'`),
+  idsImoveis: json<string[]>('ids_imoveis')
+    .notNull()
+    .default(sql`'[]'`),
   indexadoEm: data('indexado_em'),
 })
 
@@ -261,7 +263,9 @@ export const loteAnalise = sqliteTable(
     batchIdAnthropic: text('batch_id_anthropic'),
     /** `montando` / `enviado` / `concluido` / `falhou` */
     status: text('status').notNull().default('montando'),
-    itens: json<string[]>('itens').notNull().default(sql`'[]'`),
+    itens: json<string[]>('itens')
+      .notNull()
+      .default(sql`'[]'`),
     enviadoEm: data('enviado_em'),
     concluidoEm: data('concluido_em'),
     custoUsd: real('custo_usd'),
@@ -276,12 +280,16 @@ export const analise = sqliteTable(
     id: text('id').primaryKey(),
     imovelId: text('imovel_id').references(() => imovel.id, { onDelete: 'set null' }),
     usuarioId: text('usuario_id').references(() => usuario.id, { onDelete: 'cascade' }),
-    documentoIds: json<string[]>('documento_ids').notNull().default(sql`'[]'`),
+    documentoIds: json<string[]>('documento_ids')
+      .notNull()
+      .default(sql`'[]'`),
     campos: json<CamposAnalise>('campos'),
     riscos: json<Risco[]>('riscos'),
     resumo: text('resumo'),
     versaoPrompt: text('versao_prompt').notNull(),
-    modelos: json<Record<string, string>>('modelos').notNull().default(sql`'{}'`),
+    modelos: json<Record<string, string>>('modelos')
+      .notNull()
+      .default(sql`'{}'`),
     custoUsd: real('custo_usd').notNull().default(0),
     status: text('status').notNull().default('pendente'),
     loteId: text('lote_id'),
@@ -343,9 +351,7 @@ export const precoM2 = sqliteTable(
     periodoFim: text('periodo_fim').notNull(),
     fonte: text('fonte').notNull(),
   },
-  (t) => [
-    uniqueIndex('preco_m2_uq').on(t.municipio, t.distrito, t.tipo, t.natureza, t.periodoFim),
-  ],
+  (t) => [uniqueIndex('preco_m2_uq').on(t.municipio, t.distrito, t.tipo, t.natureza, t.periodoFim)],
 )
 
 export const aluguelM2 = sqliteTable(
@@ -367,7 +373,9 @@ export const enriquecimento = sqliteTable('enriquecimento', {
     .references(() => imovel.id, { onDelete: 'cascade' }),
   alagamentoDistM: real('alagamento_dist_m'),
   scoreLocalizacao: real('score_localizacao'),
-  detalhes: json<Record<string, unknown>>('detalhes').notNull().default(sql`'{}'`),
+  detalhes: json<Record<string, unknown>>('detalhes')
+    .notNull()
+    .default(sql`'{}'`),
   calculadoEm: criadoEm('calculado_em'),
 })
 
@@ -494,7 +502,9 @@ export const chatMensagem = sqliteTable(
     /** `usuario` / `assistente` */
     papel: text('papel').notNull(),
     texto: text('texto').notNull(),
-    citacoes: json<Citacao[]>('citacoes').notNull().default(sql`'[]'`),
+    citacoes: json<Citacao[]>('citacoes')
+      .notNull()
+      .default(sql`'[]'`),
     tokensEntrada: integer('tokens_entrada'),
     tokensSaida: integer('tokens_saida'),
     criadoEm: criadoEm(),
@@ -661,7 +671,9 @@ export const rastreioEvento = sqliteTable(
     id: text('id').primaryKey(),
     usuarioId: text('usuario_id').references(() => usuario.id, { onDelete: 'cascade' }),
     nome: text('nome').notNull(),
-    props: json<Record<string, unknown>>('props').notNull().default(sql`'{}'`),
+    props: json<Record<string, unknown>>('props')
+      .notNull()
+      .default(sql`'{}'`),
     em: criadoEm('em'),
   },
   (t) => [index('rastreio_evento_nome_em_idx').on(t.nome, t.em)],

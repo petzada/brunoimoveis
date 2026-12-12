@@ -8,7 +8,12 @@ describe('credenciais', () => {
 
   it('lista os segredos de operacao.md §2', () => {
     const chaves = ITENS.map(([chave]) => chave)
-    for (const chave of ['ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'SENTRY_DSN', 'TELEGRAM_BOT_TOKEN']) {
+    for (const chave of [
+      'ANTHROPIC_API_KEY',
+      'OPENROUTER_API_KEY',
+      'SENTRY_DSN',
+      'TELEGRAM_BOT_TOKEN',
+    ]) {
       expect(chaves).toContain(chave)
     }
   })

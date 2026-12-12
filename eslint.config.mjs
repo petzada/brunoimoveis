@@ -27,7 +27,8 @@ const SO_PELA_CAMADA_DE_DADOS = {
     'error',
     {
       selector: "CallExpression[callee.property.name='prepare']",
-      message: 'SQL direto no D1 só dentro de shared/db. Use a camada de dados (shared/db/dono.ts).',
+      message:
+        'SQL direto no D1 só dentro de shared/db. Use a camada de dados (shared/db/dono.ts).',
     },
   ],
 }

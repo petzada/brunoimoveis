@@ -40,7 +40,8 @@ testarIsolamento<{ usuarioA: string }>('cotas', {
     return { usuarioA }
   },
   tentativas: {
-    'ver a cota de A pela própria': async (d1, b) => (await situacaoDaCota(d1, b, 'upload', agora)).usados,
+    'ver a cota de A pela própria': async (d1, b) =>
+      (await situacaoDaCota(d1, b, 'upload', agora)).usados,
     'devolver a cota de A': (d1, b) => devolverCota(d1, b, 'upload', agora).then(() => null),
   },
 })

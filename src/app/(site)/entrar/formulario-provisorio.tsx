@@ -32,12 +32,12 @@ export function FormularioProvisorio({ volta }: { volta?: string }) {
         type="email"
         required
         autoComplete="email"
-        className="h-[var(--height-control)] rounded-[var(--radius-md)] bg-fill-1 px-4"
+        className="bg-fill-1 h-[var(--height-control)] rounded-[var(--radius-md)] px-4"
       />
       <button
         type="submit"
         disabled={estado === 'enviando'}
-        className="h-[var(--height-control)] rounded-full bg-primary text-primary-foreground"
+        className="bg-primary text-primary-foreground h-[var(--height-control)] rounded-full"
       >
         Receber link de acesso
       </button>

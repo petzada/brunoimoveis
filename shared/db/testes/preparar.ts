@@ -8,6 +8,8 @@ await reset()
 // O `reset()` nem sempre apaga (visto no Garimpo): o que sobrar sai aqui.
 const sobras = await esvaziar(env.DB)
 if (sobras.length > 0) {
-  console.warn(`preparar: o reset() deixou ${sobras.length} tabelas; apagadas antes das migrations.`)
+  console.warn(
+    `preparar: o reset() deixou ${sobras.length} tabelas; apagadas antes das migrations.`,
+  )
 }
 await applyD1Migrations(env.DB, env.MIGRATIONS_DE_TESTE)

@@ -1,6 +1,12 @@
 import { getTableColumns, getTableName } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
-import { compatibilidade, TABELAS_DO_USUARIO, TABELAS_GLOBAIS, TABELAS_MISTAS, usuario } from './schema'
+import {
+  compatibilidade,
+  TABELAS_DO_USUARIO,
+  TABELAS_GLOBAIS,
+  TABELAS_MISTAS,
+  usuario,
+} from './schema'
 import * as schema from './schema'
 import { bancoDeTeste } from './testes/isolamento'
 
@@ -40,7 +46,9 @@ describe('esquema e migrations', () => {
       .all<{ name: string }>()
     const conhecidas = new Set<string>(classificadas.map((tabela) => getTableName(tabela)))
     expect(
-      results.map((linha) => linha.name).filter((nome) => !conhecidas.has(nome) && !FORA_DO_ESQUEMA.test(nome)),
+      results
+        .map((linha) => linha.name)
+        .filter((nome) => !conhecidas.has(nome) && !FORA_DO_ESQUEMA.test(nome)),
     ).toEqual([])
   })
 
@@ -48,13 +56,19 @@ describe('esquema e migrations', () => {
     const todas = Object.values(schema).filter(
       (valor) => typeof valor === 'object' && valor !== null && Symbol.for('drizzle:Name') in valor,
     )
-    expect(todas.filter((tabela) => !classificadas.includes(tabela as never)).map((t) => getTableName(t as never))).toEqual([])
+    expect(
+      todas
+        .filter((tabela) => !classificadas.includes(tabela as never))
+        .map((t) => getTableName(t as never)),
+    ).toEqual([])
   })
 
   it('a busca textual FTS5 existe e ignora acentos', async () => {
     const d1 = bancoDeTeste()
     await d1
-      .prepare(`insert into imovel_fts (imovel_id, endereco, bairro, cidade, descricao) values (?, ?, ?, ?, ?)`)
+      .prepare(
+        `insert into imovel_fts (imovel_id, endereco, bairro, cidade, descricao) values (?, ?, ?, ?, ?)`,
+      )
       .bind('imv_teste', 'Rua Exemplo, 10', 'Água Branca', 'São Paulo', 'apartamento')
       .run()
     const { results } = await d1

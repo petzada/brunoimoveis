@@ -34,7 +34,9 @@ export async function esvaziar(d1: D1Database): Promise<string[]> {
        where m.type = 'table'`,
     )
     .all<{ filha: string; mae: string }>()
-  const restantes = new Set(tabelas.filter((nome) => !virtuais.includes(nome) && !sombras.has(nome)))
+  const restantes = new Set(
+    tabelas.filter((nome) => !virtuais.includes(nome) && !sombras.has(nome)),
+  )
   const ordem: string[] = [...virtuais]
   while (restantes.size > 0) {
     const livres = [...restantes].filter(

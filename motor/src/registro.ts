@@ -45,10 +45,30 @@ const DIA = 24 * HORA
 
 /** Rotinas do cron único (`* * * * *`), na ordem de execução dentro do minuto. */
 export const ROTINAS: readonly Rotina[] = [
-  { modulo: 'coleta', aCadaMinutos: DIA, deslocamento: 5 * HORA, descricao: '05:00: coleta de todas as fontes ativas' },
-  { modulo: 'analise', aCadaMinutos: 30, deslocamento: 0, descricao: 'a cada 30 min: lotes da Batch API' },
-  { modulo: 'alertas', aCadaMinutos: DIA, deslocamento: 8 * HORA, descricao: '08:00: resumo diário e semanal (segundas)' },
-  { modulo: 'manutencao', aCadaMinutos: DIA, deslocamento: 3 * HORA, descricao: '03:00: retenção e exclusão de contas' },
+  {
+    modulo: 'coleta',
+    aCadaMinutos: DIA,
+    deslocamento: 5 * HORA,
+    descricao: '05:00: coleta de todas as fontes ativas',
+  },
+  {
+    modulo: 'analise',
+    aCadaMinutos: 30,
+    deslocamento: 0,
+    descricao: 'a cada 30 min: lotes da Batch API',
+  },
+  {
+    modulo: 'alertas',
+    aCadaMinutos: DIA,
+    deslocamento: 8 * HORA,
+    descricao: '08:00: resumo diário e semanal (segundas)',
+  },
+  {
+    modulo: 'manutencao',
+    aCadaMinutos: DIA,
+    deslocamento: 3 * HORA,
+    descricao: '03:00: retenção e exclusão de contas',
+  },
 ]
 
 /** Minuto do dia em São Paulo (UTC−3, sem horário de verão). */

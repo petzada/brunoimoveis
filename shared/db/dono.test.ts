@@ -56,7 +56,12 @@ async function semear(d1: D1Database, usuarioA: string): Promise<DadosDeA> {
     margemAlvo: 0.2,
   })
   await eu.inserir(favorito, { imovelId })
-  await eu.inserir(chatMensagem, { id: novoId('msg'), imovelId, papel: 'usuario', texto: 'pergunta' })
+  await eu.inserir(chatMensagem, {
+    id: novoId('msg'),
+    imovelId,
+    papel: 'usuario',
+    texto: 'pergunta',
+  })
   await eu.inserir(preferenciaNotificacao, { descadastroToken: novoId('ntf') })
   await eu.inserir(documento, {
     id: documentoId,
@@ -100,7 +105,11 @@ testarIsolamento<DadosDeA>('camada de dados', {
     'ler as compatibilidades de A': (d1, b, a) =>
       doUsuario(d1, b).compatibilidades(eq(compatibilidade.perfilId, a.perfilId)),
     'alterar o perfil de A': (d1, b, a) =>
-      doUsuario(d1, b).atualizar(perfilFinanceiro, { nome: 'invadido' }, eq(perfilFinanceiro.id, a.perfilId)),
+      doUsuario(d1, b).atualizar(
+        perfilFinanceiro,
+        { nome: 'invadido' },
+        eq(perfilFinanceiro.id, a.perfilId),
+      ),
     'apagar os favoritos de A': (d1, b, a) =>
       doUsuario(d1, b).apagar(favorito, eq(favorito.imovelId, a.imovelId)),
     'apagar a análise de A': (d1, b, a) =>

@@ -16,7 +16,12 @@ import {
 export const SIM_NAO = ['sim', 'nao', 'nao_informado'] as const
 export type SimNao = (typeof SIM_NAO)[number]
 
-export const RESPONSAVEL_IPTU = ['comprador', 'vendedor', 'sub_rogado_no_preco', 'nao_informado'] as const
+export const RESPONSAVEL_IPTU = [
+  'comprador',
+  'vendedor',
+  'sub_rogado_no_preco',
+  'nao_informado',
+] as const
 export type ResponsavelIptu = (typeof RESPONSAVEL_IPTU)[number]
 
 export const RESPONSAVEL = ['comprador', 'vendedor', 'nao_informado'] as const

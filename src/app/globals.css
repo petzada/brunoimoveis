@@ -14,7 +14,8 @@
  */
 @theme inline {
   /* Geist pelo next/font (variável `--font-geist`, layout raiz). */
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans:
+    var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-heading: var(--font-sans);
 
   --color-background: var(--color-bg);
@@ -43,7 +44,7 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-background text-foreground font-sans antialiased;
     font-size: var(--text-body);
     line-height: var(--leading-body);
   }
