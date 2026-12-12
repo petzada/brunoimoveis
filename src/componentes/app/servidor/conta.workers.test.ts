@@ -3,6 +3,7 @@
 // lê e muda a conta da sessão (AGENTS.md regra 8).
 import { env } from 'cloudflare:workers'
 import { describe, expect, it, vi } from 'vitest'
+import { INTERVALO_DA_EXCLUSAO_MS, PRAZO_EXCLUSAO_MS } from '@shared/contratos/conta'
 import type { TermoGlossario } from '@shared/contratos/conteudo'
 import { novoId } from '@shared/contratos/ids'
 import type { DadosDaConta } from '@shared/contratos/notificacoes'
@@ -200,7 +201,7 @@ describe('DELETE /api/conta', () => {
     expect(await doUsuario(d1, usuario).contar(tabelaSessao)).toBe(1)
   })
 
-  it('marca para 24 h, derruba as sessões, vence os cookies e não adia em pedido repetido', async () => {
+  it('marca para o prazo (exclusão em até 24 h), derruba as sessões, vence os cookies e não adia em pedido repetido', async () => {
     const usuario = await criarUsuarioDeTeste(d1, 'apagar')
     await abrirSessao(usuario)
     await abrirSessao(usuario)
@@ -210,8 +211,10 @@ describe('DELETE /api/conta', () => {
     expect(resposta.status).toBe(200)
     const { apagarEm } = await corpo<{ apagarEm: string }>(resposta)
     const prazo = new Date(apagarEm).getTime() - antes
-    expect(prazo).toBeGreaterThanOrEqual(24 * 3600_000 - 1000)
-    expect(prazo).toBeLessThanOrEqual(24 * 3600_000 + 60_000)
+    expect(prazo).toBeGreaterThanOrEqual(PRAZO_EXCLUSAO_MS - 1000)
+    expect(prazo).toBeLessThanOrEqual(PRAZO_EXCLUSAO_MS + 60_000)
+    // A manutenção apaga as vencidas a cada 15 min: some em até 24 h do pedido.
+    expect(PRAZO_EXCLUSAO_MS + INTERVALO_DA_EXCLUSAO_MS).toBeLessThanOrEqual(24 * 3600_000)
 
     const cookies = resposta.headers.getSetCookie()
     expect(cookies).toEqual(cookiesVencidos())

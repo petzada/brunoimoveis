@@ -1,11 +1,13 @@
-// Manutenção diária (03:00; frente H, H5; operacao.md §4, LGPD). Em ordem:
+// Manutenção (frente H, H5; operacao.md §4, LGPD). Às 03:00, em ordem (a etapa 4 também roda a cada
+// 15 min, `soContas`, para a exclusão sair em até 24 h do pedido):
 // 1. Uploads vencidos (90 dias): análises, conversa e documento no D1; o PDF e o texto no R2.
 // 2. PDFs do catálogo vencidos (imóvel encerrado há mais de 1 ano, sem edital recente).
 // 3. Fotos 90 dias depois do último leilão: objeto do R2 apagado, a linha fica com o link de origem.
 // 4. Contas marcadas por `apagarConta()` com o prazo vencido: o e-mail de confirmação entra na fila
 //    `notificar` (antes de apagar, enquanto o endereço existe; o envio só sai depois de a conta sumir,
 //    `destinoAtualDoAlerta`), tudo do usuário sai (cascata) e os arquivos dos uploads saem do R2.
-// 5. Rastreio de abertura e clique da MillionSend desligado no domínio do remetente (pedido #87).
+// 5. Rastreio de abertura e clique da MillionSend conferido no domínio do remetente (só leitura;
+//    ligado → alerta para a equipe desligar no painel; pedido #87).
 //
 // O R2 é endereçado pelo conteúdo (`pdfs/{sha256}.pdf`, `textos/{sha256}.json`) e o mesmo arquivo pode
 // ser de vários donos (dois usuários, ou um upload que repete um edital do catálogo). Ordem segura:
@@ -32,7 +34,8 @@ import {
   uploadsVencidos,
   type ArquivosDoDocumento,
 } from '../../../shared/db/manutencao'
-import { garantirRastreioDesligadoDaMillionSend } from '../../../shared/email/millionsend'
+import { alertarEquipe, type Telegram } from '../../../shared/alertas-equipe'
+import { conferirRastreioDaMillionSend } from '../../../shared/email/millionsend'
 import { mensagemDeContaApagada } from '../../../shared/notificacoes/conta'
 
 export type AmbienteDaManutencao = Pick<
@@ -43,6 +46,9 @@ export type AmbienteDaManutencao = Pick<
   | 'MILLIONSEND_API_KEY'
   | 'EMAIL_REMETENTE'
   | 'MILLIONSEND_BASE_URL'
+  | 'TELEGRAM_BOT_TOKEN'
+  | 'TELEGRAM_CHAT_ID'
+  | 'TELEGRAM_BASE_URL'
 >
 
 /** Páginas por etapa numa execução (5 × 200 = 1.000 itens; a rotina tem 5 min de CPU). */
@@ -53,6 +59,10 @@ export interface OpcoesDaManutencao {
   fetch?: typeof fetch
   /** Itens por página (testes usam páginas pequenas). */
   porPagina?: number
+  /** Canal dos alertas da equipe (testes observam; padrão: o Telegram do ambiente). */
+  telegram?: Telegram
+  /** Só a etapa das contas (a rotina de 15 em 15 min; a completa é às 03:00). */
+  soContas?: boolean
 }
 
 export interface ResumoDaManutencao {
@@ -66,7 +76,10 @@ export interface ResumoDaManutencao {
   objetosMantidos: number
   /** E-mails de conta apagada que não entraram na fila (a fila falhou; a conta foi apagada assim mesmo). */
   emailsNaoEnviados: number
-  /** Rastreio da MillionSend no domínio do remetente (`garantirRastreioDesligadoDaMillionSend`). */
+  /**
+   * Rastreio da MillionSend no domínio do remetente (`conferirRastreioDaMillionSend`): `desligado`,
+   * `ligado` (alerta à equipe), `dominio_ausente` (alerta), `erro` ou `sem_configuracao`.
+   */
   rastreio: string
   /** Etapas que falharam (as outras rodaram). */
   falhas: string[]
@@ -209,11 +222,12 @@ async function etapaContas(
 }
 
 /**
- * Rastreio de abertura e clique desligado no domínio do remetente (pedido #87: "e-mail sem rastreador
- * de terceiros"). A API de envio da MillionSend não tem campo por e-mail; o rastreio é do domínio
- * (`open_tracking`/`click_tracking`, desligados por padrão). Confere todo dia e desliga se alguém
- * ligou no painel. Sem chave (local sem simulador) não confere; chave sem permissão de domínio é
- * registrada no resumo, sem falhar a manutenção.
+ * Rastreio de abertura e clique no domínio do remetente (operacao.md §4: "e-mail sem rastreador").
+ * A API de envio da MillionSend não tem campo por e-mail; o rastreio é do domínio
+ * (`open_tracking`/`click_tracking`, desligados por padrão). Só confere: se alguém ligou no painel,
+ * alerta a equipe (Telegram) para desligar lá; a manutenção não muda configuração externa sozinha.
+ * Sem chave (local sem simulador) não confere; chave sem permissão de ler domínios fica no resumo
+ * (`erro`), sem falhar a manutenção nem alertar todo dia.
  */
 async function etapaRastreio(
   ambiente: AmbienteDaManutencao,
@@ -224,8 +238,9 @@ async function etapaRastreio(
     resumo.rastreio = 'sem_configuracao'
     return
   }
+  let conferido: Awaited<ReturnType<typeof conferirRastreioDaMillionSend>>
   try {
-    resumo.rastreio = await garantirRastreioDesligadoDaMillionSend(
+    conferido = await conferirRastreioDaMillionSend(
       {
         apiKey: ambiente.MILLIONSEND_API_KEY,
         baseUrl: ambiente.MILLIONSEND_BASE_URL,
@@ -236,6 +251,21 @@ async function etapaRastreio(
   } catch (erro) {
     console.error('manutenção: rastreio da MillionSend não conferido', { erro: texto(erro) })
     resumo.rastreio = 'erro'
+    return
+  }
+  resumo.rastreio = conferido.situacao
+  if (conferido.situacao !== 'desligado') {
+    await alertarEquipe(
+      'rastreio_email',
+      {
+        dominio: conferido.dominio,
+        situacao: conferido.situacao,
+        abertura: conferido.abertura,
+        clique: conferido.clique,
+      },
+      ambiente,
+      opcoes.telegram,
+    )
   }
 }
 
@@ -265,6 +295,7 @@ export async function rodarManutencao(
     ['rastreio', () => etapaRastreio(ambiente, resumo, opcoes)],
   ]
   for (const [nome, etapa] of etapas) {
+    if (opcoes.soContas && nome !== 'contas') continue
     try {
       await etapa()
     } catch (erro) {

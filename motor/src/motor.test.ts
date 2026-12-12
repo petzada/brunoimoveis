@@ -19,13 +19,13 @@ describe('registro do motor', () => {
   it('os horários seguem São Paulo', () => {
     expect(minutoDoDiaEmSaoPaulo(emSaoPaulo(0, 0))).toBe(0)
     const nomes = (instante: number) => rotinasDoMinuto(instante).map((rotina) => rotina.modulo)
-    expect(nomes(emSaoPaulo(5, 0))).toEqual(['coleta', 'analise', 'alertas'])
+    expect(nomes(emSaoPaulo(5, 0))).toEqual(['coleta', 'analise', 'alertas', 'manutencao'])
     expect(nomes(emSaoPaulo(3, 0))).toEqual(['analise', 'alertas', 'manutencao'])
-    expect(nomes(emSaoPaulo(8, 0))).toEqual(['analise', 'alertas'])
-    expect(nomes(emSaoPaulo(8, 15))).toEqual(['alertas'])
-    expect(nomes(emSaoPaulo(8, 30))).toEqual(['analise', 'alertas'])
+    expect(nomes(emSaoPaulo(8, 0))).toEqual(['analise', 'alertas', 'manutencao'])
+    expect(nomes(emSaoPaulo(8, 15))).toEqual(['alertas', 'manutencao'])
+    expect(nomes(emSaoPaulo(8, 30))).toEqual(['analise', 'alertas', 'manutencao'])
     expect(nomes(emSaoPaulo(8, 31))).toEqual([])
-    expect(nomes(emSaoPaulo(6, 30))).toEqual(['analise', 'enriquecimento', 'alertas'])
+    expect(nomes(emSaoPaulo(6, 30))).toEqual(['analise', 'enriquecimento', 'alertas', 'manutencao'])
   })
 })
 

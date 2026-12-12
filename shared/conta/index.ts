@@ -1,6 +1,6 @@
 // Exclusão de conta (operacao.md §4, LGPD). `apagarConta` só MARCA a conta: grava
-// `usuario.apagar_em` (agora + 24 h) e derruba as sessões. A remoção de verdade (perfil, favoritos,
-// chats, uploads e a própria linha do usuário) roda na manutenção diária da frente H.
+// `usuario.apagar_em` (agora + `PRAZO_EXCLUSAO_MS`) e derruba as sessões. A remoção (perfil, favoritos,
+// chats, uploads e a própria linha do usuário) roda na manutenção da frente H, em até 24 h do pedido.
 // Chamada por `DELETE /api/conta` (frente I2).
 //
 // Entrar de novo enquanto a conta existe cancela a exclusão (pedido #17, decisão do fundador de

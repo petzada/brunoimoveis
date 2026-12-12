@@ -307,15 +307,54 @@ describe('contas marcadas para exclusão', () => {
     expect(await emails()).toHaveLength(0)
   })
 
-  it('rastreio da MillionSend: liga no painel, a manutenção desliga', async () => {
-    const { rodar, sim } = montagem()
+  it('rastreio da MillionSend: só confere; ligado no painel → alerta a equipe, nada muda lá', async () => {
+    const { ambiente, sim } = montagem()
+    const telegram = { enviar: vi.fn(async () => {}) }
+    const rodarComTelegram = () => rodarManutencao(ambiente, AGORA, { fetch: sim.fetch, telegram })
+    const dominio = async () =>
+      (
+        (await (
+          await sim.fetch('https://simulador.teste/millionsend/domains', {
+            headers: { Authorization: 'Bearer simulador' },
+          })
+        ).json()) as { data: { name: string; open_tracking: boolean; click_tracking: boolean }[] }
+      ).data.find((d) => d.name === 'exemplo.invalid')
+
+    // Domínio ainda não está na conta: alerta (o envio falharia).
+    expect((await rodarComTelegram()).rastreio).toBe('dominio_ausente')
+    expect(telegram.enviar).toHaveBeenCalledTimes(1)
+
     await sim.fetch('https://simulador.teste/millionsend/domains', {
       method: 'POST',
       headers: { Authorization: 'Bearer simulador' },
       body: JSON.stringify({ name: 'exemplo.invalid', open_tracking: true, click_tracking: false }),
     })
-    expect((await rodar()).rastreio).toBe('desligado')
-    expect((await rodar()).rastreio).toBe('ja_desligado')
+    telegram.enviar.mockClear()
+    expect((await rodarComTelegram()).rastreio).toBe('ligado')
+    expect(telegram.enviar).toHaveBeenCalledTimes(1)
+    const texto = (telegram.enviar.mock.calls[0] as unknown as [string])[0]
+    expect(texto).toContain('Rastreio de e-mail ligado')
+    expect(texto).toContain('exemplo.invalid')
+    // Nenhum PATCH: a configuração do domínio continua como a equipe deixou.
+    expect(await dominio()).toMatchObject({ open_tracking: true, click_tracking: false })
+  })
+
+  it('rastreio desligado no domínio: nada a alertar; chave sem acesso a domínios → erro, sem alerta', async () => {
+    const { ambiente, sim } = montagem()
+    await sim.fetch('https://simulador.teste/millionsend/domains', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer simulador' },
+      body: JSON.stringify({ name: 'exemplo.invalid' }),
+    })
+    const telegram = { enviar: vi.fn(async () => {}) }
+    expect((await rodarManutencao(ambiente, AGORA, { fetch: sim.fetch, telegram })).rastreio).toBe(
+      'desligado',
+    )
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const semAcesso = { ...ambiente, MILLIONSEND_API_KEY: 'errada' } as AmbienteDoMotor
+    const resumo = await rodarManutencao(semAcesso, AGORA, { fetch: sim.fetch, telegram })
+    expect(resumo).toMatchObject({ rastreio: 'erro', falhas: [] })
+    expect(telegram.enviar).not.toHaveBeenCalled()
   })
 })
 
@@ -352,5 +391,41 @@ describe('falhas', () => {
         agora: AGORA.getTime(),
       }),
     ).rejects.toThrow(/uploads/)
+  })
+})
+
+describe('cadência', () => {
+  it('fora das 03:00 só apaga as contas vencidas (exclusão em até 24 h); às 03:00, tudo', async () => {
+    const d1 = bancoDeTeste()
+    const dono = await criarUsuarioDeTeste(d1)
+    const { documentoId } = await upload(dono, shaUnico(), new Date(AGORA.getTime() - 100 * DIA))
+    const sai = await criarUsuarioDeTeste(d1)
+    // Pedido há 23 h 50 min: o prazo de graça (23 h 45 min) já venceu.
+    await apagarConta(d1, sai, new Date(AGORA.getTime() - (23 * 60 + 50) * 60_000))
+    const { ambiente, sim } = montagem()
+    const rotina = criarModulo({ fetch: sim.fetch }).rotina!
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    // 10:15 em São Paulo.
+    const dezEQuinze = Date.parse('2027-06-01T13:15:00.000Z')
+    await rotina({
+      ambiente,
+      execucao: createExecutionContext(),
+      agora: dezEQuinze,
+      agendadoPara: dezEQuinze,
+    })
+    expect(await doUsuario(d1, sai).eu()).toBeNull()
+    const vivo = entreUsuarios(d1, 'teste: upload ainda existe')
+    expect(await vivo.contar(documento, eq(documento.id, documentoId))).toBe(1)
+
+    // 03:00 em São Paulo do dia seguinte: a retenção roda.
+    const tresHoras = Date.parse('2027-06-02T06:00:00.000Z')
+    await rotina({
+      ambiente,
+      execucao: createExecutionContext(),
+      agora: tresHoras,
+      agendadoPara: tresHoras,
+    })
+    expect(await vivo.contar(documento, eq(documento.id, documentoId))).toBe(0)
   })
 })

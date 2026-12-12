@@ -5,5 +5,6 @@ export const TIPOS_ALERTA_EQUIPE = [
   'dlq', // motor (T0): mensagens na fila de mortas
   'custo_ia', // frente B: custo do dia acima de custo_ia_alerta_usd_dia
   'erro_pagamento', // M1
+  'rastreio_email', // frente H: manutenção achou o rastreio da MillionSend ligado no domínio
 ] as const
 export type TipoAlertaEquipe = (typeof TIPOS_ALERTA_EQUIPE)[number]

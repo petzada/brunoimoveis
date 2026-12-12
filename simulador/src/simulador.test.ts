@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { criarTelegram } from '../../shared/alertas-equipe'
 import { provedorDeEmailDoAmbiente } from '../../shared/email'
-import { garantirRastreioDesligadoDaMillionSend } from '../../shared/email/millionsend'
+import { conferirRastreioDaMillionSend } from '../../shared/email/millionsend'
 import type { EmailParaEnviar } from '../../shared/contratos/email'
 import { criarProvedorWhatsmiau } from '../../shared/whatsapp'
 import { cabecalhosDeDescadastro } from '../../shared/contratos/notificacoes'
@@ -147,14 +147,15 @@ describe('simulador local', () => {
     expect(painel).toContain('whatsapp para 5511999990000')
   })
 
-  it('rastreio de abertura e clique: a manutenção desliga no domínio e o e-mail sai sem rastreio', async () => {
+  it('rastreio de abertura e clique: a conferência lê o domínio e não muda nada', async () => {
     const env = ambiente()
     const fetchDoSimulador = buscarNo(env)
     const config = { apiKey: 'simulador', baseUrl: `${BASE}/millionsend`, fetch: fetchDoSimulador }
     const remetente = 'Leilões <leiloes@exemplo.invalid>'
+    const situacao = async () => (await conferirRastreioDaMillionSend(config, remetente)).situacao
 
     // Domínio que ainda não está na conta.
-    expect(await garantirRastreioDesligadoDaMillionSend(config, remetente)).toBe('dominio_ausente')
+    expect(await situacao()).toBe('dominio_ausente')
 
     // Alguém ligou o rastreio no painel da MillionSend.
     const criado = await fetchDoSimulador(`${BASE}/millionsend/domains`, {
@@ -178,14 +179,32 @@ describe('simulador local', () => {
       ).json()) as { rastreio: { abertura: boolean; clique: boolean } }
     expect((await lerUltimo()).rastreio).toEqual({ abertura: true, clique: true })
 
-    expect(await garantirRastreioDesligadoDaMillionSend(config, remetente)).toBe('desligado')
-    expect(await garantirRastreioDesligadoDaMillionSend(config, remetente)).toBe('ja_desligado')
+    expect(await conferirRastreioDaMillionSend(config, remetente)).toEqual({
+      situacao: 'ligado',
+      dominio: 'exemplo.invalid',
+      abertura: true,
+      clique: true,
+    })
+    // Só leu: o próximo e-mail ainda sai com rastreio (quem desliga é a equipe, no painel).
     await provedor.enviar(emailDeTeste('a@exemplo.invalid', 'y'))
-    expect((await lerUltimo()).rastreio).toEqual({ abertura: false, clique: false })
+    expect((await lerUltimo()).rastreio).toEqual({ abertura: true, clique: true })
+
+    // A equipe desligou no painel.
+    const { data } = (await (
+      await fetchDoSimulador(`${BASE}/millionsend/domains`, {
+        headers: { Authorization: 'Bearer simulador' },
+      })
+    ).json()) as { data: { id: string }[] }
+    await fetchDoSimulador(`${BASE}/millionsend/domains/${data[0]!.id}`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer simulador' },
+      body: JSON.stringify({ open_tracking: false, click_tracking: false }),
+    })
+    expect(await situacao()).toBe('desligado')
 
     // Chave errada: a API recusa e a função lança (a manutenção registra e segue).
     await expect(
-      garantirRastreioDesligadoDaMillionSend({ ...config, apiKey: 'errada' }, remetente),
+      conferirRastreioDaMillionSend({ ...config, apiKey: 'errada' }, remetente),
     ).rejects.toThrow(/403/)
   })
 })

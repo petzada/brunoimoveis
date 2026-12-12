@@ -2,8 +2,8 @@
 // tratadores recebem a sessão já conferida (`comUsuario`, que também barra pedido de outra origem)
 // e falam só com a camada de dados com dono (`shared/db/notificacoes.ts`) e com `shared/conta`.
 //
-// Apagar a conta só MARCA a exclusão para daqui a 24 h e derruba as sessões (`apagarConta`); a
-// manutenção diária da frente H apaga de fato. Entrar de novo antes disso cancela o pedido
+// Apagar a conta só MARCA a exclusão (`PRAZO_EXCLUSAO_MS`) e derruba as sessões (`apagarConta`); a
+// manutenção da frente H (a cada 15 min) apaga de fato, em até 24 h do pedido. Entrar de novo antes disso cancela o pedido
 // (pedido #17). O pedido precisa da confirmação digitada (`{ confirmacao: 'APAGAR' }`, como no
 // mockup da fatia 5): um DELETE solto, sem corpo, não apaga ninguém.
 import type { D1Database } from '@cloudflare/workers-types'
@@ -95,8 +95,8 @@ export const atualizarContaRota: Tratador = (requisicao, sessao) =>
   })
 
 /**
- * `DELETE /api/conta` `{ confirmacao: 'APAGAR' }` → `{ apagarEm }`. Marca a conta para exclusão em
- * 24 h, derruba todas as sessões (no D1 e os cookies deste navegador), põe na fila o e-mail
+ * `DELETE /api/conta` `{ confirmacao: 'APAGAR' }` → `{ apagarEm }`. Marca a conta para exclusão (some
+ * em até 24 h), derruba todas as sessões (no D1 e os cookies deste navegador), põe na fila o e-mail
  * `conta_exclusao_pedida` e não adia em pedido repetido.
  */
 export const apagarContaRota: Tratador = (requisicao, sessao) =>

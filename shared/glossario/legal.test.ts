@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DIAS_DE_RETENCAO_DO_UPLOAD,
   DOCUMENTOS_LEGAIS,
-  PRAZO_EXCLUSAO_MS,
+  PRAZO_MAXIMO_DA_EXCLUSAO_MS,
   VERSAO_ACEITE_LISTA,
   documentosLegaisSchema,
   type ChaveDocumentoLegal,
@@ -65,8 +65,10 @@ describe('documentos legais (G3)', () => {
     const texto = doc('privacidade').textoMd
     expect(texto).toContain(`${DIAS_DE_RETENCAO_DO_UPLOAD} dias depois do envio`)
     expect(texto).toContain(`${DIAS_DE_RETENCAO_DA_FOTO} dias depois do último leilão`)
-    expect(texto).toContain(`até ${PRAZO_EXCLUSAO_MS / 3_600_000} horas`)
-    expect(doc('termos').textoMd).toContain(`em até ${PRAZO_EXCLUSAO_MS / 3_600_000} horas`)
+    expect(texto).toContain(`até ${PRAZO_MAXIMO_DA_EXCLUSAO_MS / 3_600_000} horas`)
+    expect(doc('termos').textoMd).toContain(
+      `em até ${PRAZO_MAXIMO_DA_EXCLUSAO_MS / 3_600_000} horas`,
+    )
   })
 
   it('a privacidade lista todos os fornecedores que recebem dados', () => {

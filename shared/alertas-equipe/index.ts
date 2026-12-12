@@ -1,6 +1,6 @@
 // Alertas para a equipe por Telegram (operacao.md §3). Módulo serial (T0); quem dispara cada tipo:
 // coletor bloqueado ou queda de volume → frente A; DLQ → motor; custo de IA → frente B; erro de
-// pagamento → M1. Nunca dado pessoal nos dados (nada de e-mail, nome, CPF, valores de perfil).
+// pagamento → M1; rastreio de e-mail ligado → manutenção (H). Nunca dado pessoal nos dados (nada de e-mail, nome, CPF, valores de perfil).
 import type { AmbienteComum } from '../contratos/ambiente'
 import type { TipoAlertaEquipe } from '../contratos/alertas-equipe'
 import { mascarar } from '../sentry/opcoes'
@@ -14,6 +14,7 @@ const TITULOS: Record<TipoAlertaEquipe, string> = {
   dlq: 'Mensagens na fila de mortas',
   custo_ia: 'Custo de IA do dia acima do limite',
   erro_pagamento: 'Erro de pagamento',
+  rastreio_email: 'Rastreio de e-mail ligado na MillionSend (desligue no painel)',
 }
 
 export type DadosDoAlerta = Record<string, string | number | boolean | null | undefined>
