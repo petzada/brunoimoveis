@@ -22,7 +22,8 @@ import { novoId } from '../contratos/ids'
 import { entreUsuarios, global } from '../db/dono'
 import { convite, usuario } from '../db/schema'
 import { provedorDeEmailDoAmbiente } from '../email'
-import { emailDoLinkMagico, VALIDADE_DO_LINK_MIN } from '../email/link-magico'
+import { VALIDADE_DO_LINK_MIN } from '../email/link-magico'
+import { emailDeLogin } from '../email/modelos'
 import { cancelarExclusaoAoEntrar } from '../conta'
 import { flagLigada } from '../flags'
 import { rastrear } from '../rastreio'
@@ -193,7 +194,8 @@ export function criarAuth(ambiente: AmbienteDoLogin, opcoes: OpcoesDoLogin = {})
             throw semConvite()
           }
           const provedor = provedorDeEmailDoAmbiente(ambiente, { fetch: opcoes.fetch })
-          await provedor.enviar(emailDoLinkMagico(normalizar(email), url))
+          // Modelo `login` definitivo (textos da G; pedido #87).
+          await provedor.enviar(await emailDeLogin(normalizar(email), url))
         },
       }),
     ],

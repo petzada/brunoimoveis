@@ -10,11 +10,18 @@ export function mensagemDeAnalisePronta(entrada: {
   usuarioId: string
   email: string
   analiseId: string
+  /** Quando o edital foi enviado (`analise.criada_em`), para a frase "que você enviou em …". */
+  enviadoEm?: string
 }): MensagemSaida {
   return {
     destino: entrada.email,
     modelo: 'analise_pronta',
-    dados: { destinoTipo: 'usuario', destinoId: entrada.usuarioId, analiseId: entrada.analiseId },
+    dados: {
+      destinoTipo: 'usuario',
+      destinoId: entrada.usuarioId,
+      analiseId: entrada.analiseId,
+      ...(entrada.enviadoEm ? { enviadoEm: entrada.enviadoEm } : {}),
+    },
     chaveIdempotencia: `analise_pronta:${entrada.analiseId}`,
   }
 }
@@ -27,9 +34,12 @@ export async function avisarAnalisePronta(
   ambiente: Pick<AmbienteComum, 'DB' | 'FILA_NOTIFICAR'>,
   usuarioId: string,
   analiseId: string,
+  enviadoEm?: string,
 ): Promise<boolean> {
   const email = await emailParaAlerta(ambiente.DB, usuarioId)
   if (!email) return false
-  await ambiente.FILA_NOTIFICAR.send(mensagemDeAnalisePronta({ usuarioId, email, analiseId }))
+  await ambiente.FILA_NOTIFICAR.send(
+    mensagemDeAnalisePronta({ usuarioId, email, analiseId, enviadoEm }),
+  )
   return true
 }

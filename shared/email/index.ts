@@ -8,7 +8,6 @@ import { criarProvedorMillionSend } from './millionsend'
 
 export { comNome, criarProvedorMillionSend, URL_DA_MILLIONSEND } from './millionsend'
 export { htmlDoTexto, tituloDoAssunto } from './modelo-html'
-export { emailDoLinkMagico } from './link-magico'
 
 /**
  * O provedor de e-mail configurado no Worker. Sem a chave ou sem o remetente, lança `ErroDoEmail`

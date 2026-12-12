@@ -2,7 +2,7 @@
 // dados sintéticos (D38). A conta não recebe id na URL: o isolamento é provar que cada pedido só
 // lê e muda a conta da sessão (AGENTS.md regra 8).
 import { env } from 'cloudflare:workers'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { TermoGlossario } from '@shared/contratos/conteudo'
 import { novoId } from '@shared/contratos/ids'
 import type { DadosDaConta } from '@shared/contratos/notificacoes'
@@ -227,6 +227,42 @@ describe('DELETE /api/conta', () => {
       await apagar(usuario, { confirmacao: 'APAGAR' }),
     )
     expect(de_novo.apagarEm).toBe(apagarEm)
+  })
+
+  it('põe na fila o e-mail "recebemos o pedido", um por pedido; fila fora não muda a resposta', async () => {
+    const usuario = await criarUsuarioDeTeste(d1, 'aviso')
+    const email = (await doUsuario(d1, usuario).eu())!.email
+    const { sessao, notificacoes } = sessaoDe(usuario)
+    const pedir = () =>
+      apagarContaRota(pedido('/api/conta', 'DELETE', { confirmacao: 'APAGAR' }), sessao, {})
+    const { apagarEm } = await corpo<{ apagarEm: string }>(await pedir())
+    expect(notificacoes).toEqual([
+      {
+        destino: email,
+        modelo: 'conta_exclusao_pedida',
+        dados: { destinoTipo: 'usuario', destinoId: usuario, apagarEm },
+        chaveIdempotencia: `conta_exclusao_pedida:${usuario}:${apagarEm}`,
+      },
+    ])
+    // Repetir o pedido repete a mensagem com a mesma chave (a tabela `notificacao` não reenvia).
+    await pedir()
+    expect(
+      new Set(notificacoes.map((n) => (n as { chaveIdempotencia: string }).chaveIdempotencia)).size,
+    ).toBe(1)
+
+    const outra = await criarUsuarioDeTeste(d1, 'fila-fora')
+    const semFila = sessaoDe(outra).sessao
+    semFila.ambiente.FILA_NOTIFICAR.send = (async () => {
+      throw new Error('fila fora do ar')
+    }) as never
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const resposta = await apagarContaRota(
+      pedido('/api/conta', 'DELETE', { confirmacao: 'APAGAR' }),
+      semFila,
+      {},
+    )
+    expect(resposta.status).toBe(200)
+    expect((await doUsuario(d1, outra).eu())?.apagarEm).not.toBeNull()
   })
 
   it('conta que sumiu → 404', async () => {

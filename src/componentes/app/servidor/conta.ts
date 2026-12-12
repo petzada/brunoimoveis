@@ -17,6 +17,7 @@ import {
 } from '@shared/contratos/notificacoes'
 import { atualizarConta, dadosDaConta, preferenciasDoUsuario } from '@shared/db/notificacoes'
 import { flagLigada } from '@shared/flags'
+import { avisarExclusaoPedida } from '@shared/notificacoes/conta'
 import { erroComCodigo, json, lerCorpo, naoEncontrado, responder, type SessaoDoApp } from './http'
 
 type Tratador = (requisicao: Request, sessao: SessaoDoApp, contexto: unknown) => Promise<Response>
@@ -95,16 +96,22 @@ export const atualizarContaRota: Tratador = (requisicao, sessao) =>
 
 /**
  * `DELETE /api/conta` `{ confirmacao: 'APAGAR' }` → `{ apagarEm }`. Marca a conta para exclusão em
- * 24 h, derruba todas as sessões (no D1 e os cookies deste navegador) e não adia em pedido repetido.
+ * 24 h, derruba todas as sessões (no D1 e os cookies deste navegador), põe na fila o e-mail
+ * `conta_exclusao_pedida` e não adia em pedido repetido.
  */
 export const apagarContaRota: Tratador = (requisicao, sessao) =>
   responder(async () => {
     await lerCorpo(requisicao, pedidoDeApagarContaSchema)
     const { DB } = sessao.ambiente
-    if (!(await dadosDaConta(DB, sessao.usuarioId))) {
-      throw naoEncontrado('Não encontramos a sua conta.')
-    }
+    const conta = await dadosDaConta(DB, sessao.usuarioId)
+    if (!conta) throw naoEncontrado('Não encontramos a sua conta.')
     const marcada = await apagarConta(DB, sessao.usuarioId)
+    // E-mail "recebemos o pedido" (pedido #86): um por pedido, melhor esforço.
+    await avisarExclusaoPedida(sessao.ambiente, {
+      usuarioId: sessao.usuarioId,
+      email: conta.email,
+      apagarEm: marcada.apagarEm,
+    })
     const resposta = json(marcada satisfies ContaMarcadaParaExclusao)
     for (const cookie of cookiesVencidos()) resposta.headers.append('Set-Cookie', cookie)
     return resposta

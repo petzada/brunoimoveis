@@ -36,6 +36,7 @@ import { doUsuario } from '../../../shared/db/dono'
 import { carregarPremissas } from '../../../shared/db/premissas'
 import { analise } from '../../../shared/db/schema'
 import { flagLigada } from '../../../shared/flags'
+import { avisarAnalisePronta } from '../../../shared/notificacoes/analise-pronta'
 import { documentosParaAnalise, fallbackDoWorkersAi, transcricaoLigada } from './textos'
 
 export type Log = (evento: string, dados?: Record<string, unknown>) => void
@@ -80,6 +81,28 @@ async function paginasDoDocumento(
 class FalhaDoUpload extends Error {
   constructor(motivo: string, detalhe: string) {
     super(`${motivo}: ${detalhe}`)
+  }
+}
+
+/**
+ * E-mail `analise_pronta` (pedido #87, cola serial): só quando a análise conclui; falha não manda
+ * e-mail (a tela mostra o motivo). Melhor esforço: a fila fora não desfaz a análise já gravada
+ * (registra no log; a pessoa vê a ficha pronta em `/analises/[id]`).
+ */
+async function avisarQueFicouPronta(
+  ambiente: AmbienteDoMotor,
+  usuarioId: string,
+  linha: { id: string; criadaEm: string },
+  log: NonNullable<DependenciasDoUpload['log']>,
+): Promise<void> {
+  try {
+    const avisou = await avisarAnalisePronta(ambiente, usuarioId, linha.id, linha.criadaEm)
+    log('upload_aviso', { analiseId: linha.id, enfileirado: avisou })
+  } catch (erro) {
+    log('upload_aviso_falhou', {
+      analiseId: linha.id,
+      erro: erro instanceof Error ? erro.message.slice(0, 200) : 'erro',
+    })
   }
 }
 
@@ -156,6 +179,7 @@ export async function consumirUpload(
       }
       log('upload_concluido', { analiseId: linha.id, custoUsd: custos.totalUsd })
       feitas.push(linha.id)
+      await avisarQueFicouPronta(ambiente, usuarioId, linha, log)
     } catch (erro) {
       const motivo =
         erro instanceof FalhaDoUpload

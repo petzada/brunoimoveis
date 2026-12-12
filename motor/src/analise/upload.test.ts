@@ -41,17 +41,20 @@ function preparar(opcoes: { semIa?: boolean } = {}) {
         }),
   })
   const fila = { send: vi.fn(async () => {}), sendBatch: vi.fn(async () => {}) }
+  const notificar = { send: vi.fn(async (_mensagem: unknown) => {}), sendBatch: vi.fn() }
   const ambiente = {
     ...env,
     FILA_ENRIQUECER: fila,
     FILA_COMPATIBILIDADE: fila,
     FILA_LOTE_ANALISE: fila,
+    FILA_NOTIFICAR: notificar,
   } as unknown as AmbienteDoMotor
   const eventos: string[] = []
   return {
     sim,
     ambiente,
     fila,
+    notificar,
     eventos,
     dependencias: {
       fetchDaIa: sim.fetch,
@@ -89,7 +92,7 @@ const usados = async (usuarioId: string) =>
 
 describe('fila `analise`: upload F8', () => {
   it('analisa no modo imediato e grava a análise do usuário (sem revisão nem filas do catálogo)', async () => {
-    const { ambiente, fila, sim, dependencias } = preparar()
+    const { ambiente, fila, notificar, sim, dependencias } = preparar()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'upload')
     // Edital judicial enviado com a matrícula no mesmo PDF (CPFs sintéticos nas páginas 4 e 5).
     const { analiseId, mensagem } = await enviar(usuarioId, [
@@ -120,13 +123,21 @@ describe('fila `analise`: upload F8', () => {
     const custos = await global(env.DB).selecionar(custoIa, eq(custoIa.analiseId, analiseId))
     expect(custos.length).toBeGreaterThan(0)
     expect(await usados(usuarioId)).toBe(1)
+    // O e-mail "análise pronta" entrou na fila uma vez (pedido #87), com a data do envio.
+    expect(notificar.send).toHaveBeenCalledTimes(1)
+    expect(notificar.send.mock.calls[0]![0]).toMatchObject({
+      modelo: 'analise_pronta',
+      chaveIdempotencia: `analise_pronta:${analiseId}`,
+      dados: { destinoTipo: 'usuario', destinoId: usuarioId, analiseId },
+    })
 
-    // Reentrega: nada a fazer.
+    // Reentrega: nada a fazer (nem outro aviso).
     expect(await consumirAnalise(mensagem, ambiente, dependencias)).toBeNull()
+    expect(notificar.send).toHaveBeenCalledTimes(1)
   })
 
   it('mais de 300 páginas: falha antes de qualquer IA e devolve a cota', async () => {
-    const { ambiente, sim, dependencias } = preparar()
+    const { ambiente, sim, notificar, dependencias } = preparar()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'paginas')
     const paginas = Array.from({ length: PAGINAS_MAXIMAS_DO_UPLOAD }, (_, i) => `Página ${i + 1}`)
     const { analiseId, mensagem } = await enviar(usuarioId, paginas)
@@ -139,6 +150,8 @@ describe('fila `analise`: upload F8', () => {
     )
     expect(sim.pedidos()).toHaveLength(0)
     expect(await usados(usuarioId)).toBe(0)
+    // Falha não manda e-mail: a tela mostra o motivo.
+    expect(notificar.send).not.toHaveBeenCalled()
   })
 
   it('IA fora do ar no meio: falha, e a cota só volta se nada foi gasto', async () => {
