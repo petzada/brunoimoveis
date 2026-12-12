@@ -8,7 +8,8 @@
 // - `/telegram/bot<token>/sendMessage`: os alertas da equipe (`shared/alertas-equipe`).
 // - `/whatsmiau/v2/message/sendText/<instancia>`: envio de WhatsApp (M1).
 // - `/anthropic/v1/messages` e `/anthropic/v1/messages/batches…`: a API da Anthropic (Messages com
-//   Citations e Batch API), em `./anthropic.ts`. Chave em `x-api-key` (ou `Authorization: Bearer`).
+//   Citations, streaming SSE do chat e Batch API), em `./anthropic.ts`. Chave em `x-api-key` (ou
+//   `Authorization: Bearer`).
 // - `/openrouter/api/v1/chat/completions`: o Jev pelo OpenRouter (`./openrouter.ts`).
 // - `/datajud/api_publica_{tribunal}/_search` (POST): a API pública do DataJud (`./datajud.ts`), com
 //   `Authorization: APIKey <chave>`. Roteiros: encontrado, não encontrado, tribunal fora do ar.
