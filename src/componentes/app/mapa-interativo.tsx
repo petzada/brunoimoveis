@@ -238,7 +238,13 @@ export default function MapaInterativo({
                 type="button"
                 className={cx('pin-preco', sel && 'sel')}
                 aria-pressed={sel}
-                aria-label={`Imóvel que ${nomeDoResultado(pin.resultado)}: precisa ter ${rotuloDoPino(pin)}`}
+                aria-label={`Imóvel que ${nomeDoResultado(pin.resultado)}: ${
+                  pin.precisaTerCentavos !== null
+                    ? `precisa ter ${rotuloDoPino(pin)}`
+                    : pin.precoCentavos !== null
+                      ? `lance mínimo ${rotuloDoPino(pin)}`
+                      : 'ver o imóvel'
+                }`}
                 data-testid="pino"
                 onClick={(e) => {
                   e.stopPropagation()
