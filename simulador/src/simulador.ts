@@ -7,15 +7,38 @@
 //   endereço (usado pelo teste e2e do login).
 // - `/telegram/bot<token>/sendMessage`: os alertas da equipe (`shared/alertas-equipe`).
 // - `/whatsmiau/v2/message/sendText/<instancia>`: envio de WhatsApp (M1).
+// - `/anthropic/v1/messages` e `/anthropic/v1/messages/batches…`: a API da Anthropic (Messages com
+//   Citations e Batch API), em `./anthropic.ts`. Chave em `x-api-key` (ou `Authorization: Bearer`).
+// - `/openrouter/api/v1/chat/completions`: o Jev pelo OpenRouter (`./openrouter.ts`).
+// - `/roteiros` (GET/POST): as respostas roteirizadas da IA (`{ anthropic: [...], openrouter: [...] }`).
+//   Nos testes, use `simuladorEmMemoria({ roteiros })` de `./memoria.ts`.
 // - `/`: painel. `POST /limpar` apaga tudo.
 //
 // A Woovi (Pix, M1) entra com a cópia da integração de pagamento (pedido serial #11).
 // A chave de cada provedor tem de ser igual a `CHAVE_DO_SIMULADOR` (padrão `simulador`), como no
 // `.dev.vars.example`.
+import { tratarAnthropic, type RoteiroAnthropic } from './anthropic'
+import { tratarOpenRouter, type RoteiroOpenRouter } from './openrouter'
 
 export interface KvSimples {
   get(chave: string): Promise<string | null>
   put(chave: string, valor: string): Promise<void>
+}
+
+export interface ChamadaDeIa {
+  id: string
+  provedor: 'anthropic' | 'openrouter'
+  rota: string
+  modelo: string
+  tokensEntrada: number
+  tokensSaida: number
+  em: string
+}
+
+/** Respostas roteirizadas da IA (ver `./anthropic.ts` e `./openrouter.ts`). */
+export interface Roteiros {
+  anthropic: RoteiroAnthropic[]
+  openrouter: RoteiroOpenRouter[]
 }
 
 export interface AmbienteDoSimulador {
@@ -43,13 +66,16 @@ export interface MensagemRecebida {
 interface Estado {
   emails: EmailRecebido[]
   mensagens: MensagemRecebida[]
+  chamadasIa: ChamadaDeIa[]
 }
 
 const CHAVE_DO_ESTADO = 'estado'
+const CHAVE_DOS_ROTEIROS = 'roteiros'
+const CHAVE_DO_CONTADOR = 'contador'
 const GUARDADOS = 100
 
 async function lerEstado(kv: KvSimples): Promise<Estado> {
-  const vazio: Estado = { emails: [], mensagens: [] }
+  const vazio: Estado = { emails: [], mensagens: [], chamadasIa: [] }
   const bruto = await kv.get(CHAVE_DO_ESTADO)
   if (!bruto) return vazio
   try {
@@ -62,6 +88,7 @@ async function lerEstado(kv: KvSimples): Promise<Estado> {
 async function gravarEstado(kv: KvSimples, estado: Estado): Promise<void> {
   estado.emails = estado.emails.slice(-GUARDADOS)
   estado.mensagens = estado.mensagens.slice(-GUARDADOS)
+  estado.chamadasIa = estado.chamadasIa.slice(-GUARDADOS)
   await kv.put(CHAVE_DO_ESTADO, JSON.stringify(estado))
 }
 
@@ -182,6 +209,89 @@ async function whatsmiau(pedido: Request, caminho: string, env: AmbienteDoSimula
   return json({ key: { id: mensagem.id, fromMe: true }, status: 'sent' })
 }
 
+export async function lerRoteiros(kv: KvSimples): Promise<Roteiros> {
+  const vazio: Roteiros = { anthropic: [], openrouter: [] }
+  const bruto = await kv.get(CHAVE_DOS_ROTEIROS)
+  if (!bruto) return vazio
+  try {
+    return { ...vazio, ...(JSON.parse(bruto) as Partial<Roteiros>) }
+  } catch {
+    return vazio
+  }
+}
+
+export async function gravarRoteiros(kv: KvSimples, roteiros: Partial<Roteiros>): Promise<void> {
+  await kv.put(
+    CHAVE_DOS_ROTEIROS,
+    JSON.stringify({ anthropic: roteiros.anthropic ?? [], openrouter: roteiros.openrouter ?? [] }),
+  )
+}
+
+/** Número sequencial (ids determinísticos: `msg_sim_000001`, …). */
+async function proximoNumero(kv: KvSimples): Promise<number> {
+  const numero = Number((await kv.get(CHAVE_DO_CONTADOR)) ?? '0') + 1
+  await kv.put(CHAVE_DO_CONTADOR, String(numero))
+  return numero
+}
+
+async function registrarChamada(
+  env: AmbienteDoSimulador,
+  provedor: ChamadaDeIa['provedor'],
+  rota: string,
+  chamada: { modelo: string; entrada: number; saida: number } | undefined,
+): Promise<void> {
+  if (!chamada) return
+  const estado = await lerEstado(env.ESTADO)
+  estado.chamadasIa.push({
+    id: crypto.randomUUID(),
+    provedor,
+    rota,
+    modelo: chamada.modelo,
+    tokensEntrada: chamada.entrada,
+    tokensSaida: chamada.saida,
+    em: new Date().toISOString(),
+  })
+  await gravarEstado(env.ESTADO, estado)
+}
+
+async function anthropic(pedido: Request, caminho: string, env: AmbienteDoSimulador) {
+  const chave =
+    pedido.headers.get('x-api-key') ??
+    pedido.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
+  if (!mesmoSegredo(chave, chaveDoSimulador(env))) {
+    return json(
+      {
+        type: 'error',
+        error: { type: 'authentication_error', message: 'chave inválida' },
+        request_id: 'req_simulado',
+      },
+      401,
+    )
+  }
+  const { resposta, chamada } = await tratarAnthropic(pedido, caminho, '/anthropic', {
+    kv: env.ESTADO,
+    roteiros: (await lerRoteiros(env.ESTADO)).anthropic,
+    proximoNumero: () => proximoNumero(env.ESTADO),
+  })
+  await registrarChamada(env, 'anthropic', caminho, chamada)
+  return resposta
+}
+
+async function openrouter(pedido: Request, caminho: string, env: AmbienteDoSimulador) {
+  const chave = pedido.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
+  if (!mesmoSegredo(chave, chaveDoSimulador(env))) {
+    return json({ error: { code: 401, message: 'chave inválida' } }, 401)
+  }
+  const { resposta, chamada } = await tratarOpenRouter(
+    pedido,
+    caminho,
+    (await lerRoteiros(env.ESTADO)).openrouter,
+    () => proximoNumero(env.ESTADO),
+  )
+  await registrarChamada(env, 'openrouter', caminho, chamada)
+  return resposta
+}
+
 const ESCAPES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -215,6 +325,13 @@ export function htmlDoPainel(estado: Estado): string {
         `<article><p class="meta">${m.canal} para ${escapar(m.para)} · ${escapar(m.em)}</p><pre>${comLinks(m.texto)}</pre></article>`,
     )
     .join('\n')
+  const chamadasIa = [...estado.chamadasIa]
+    .reverse()
+    .map(
+      (c) =>
+        `<article><p class="meta">${c.provedor} ${escapar(c.rota)} · ${escapar(c.modelo)} · ${c.tokensEntrada} → ${c.tokensSaida} tokens · ${escapar(c.em)}</p></article>`,
+    )
+    .join('\n')
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Simulador local</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1f2328}
 article{border:1px solid #d0d7de;border-radius:8px;padding:12px 16px;margin:12px 0}h3{margin:0}
@@ -222,6 +339,7 @@ article{border:1px solid #d0d7de;border-radius:8px;padding:12px 16px;margin:12px
 <body><h1>Simulador local</h1><p>Nada daqui sai para a internet. <form method="post" action="/limpar"><button>Limpar</button></form></p>
 <h2>E-mails (MillionSend)</h2>${emails || '<p>Nenhum e-mail ainda.</p>'}
 <h2>Mensagens (Telegram e WhatsApp)</h2>${mensagens || '<p>Nenhuma mensagem ainda.</p>'}
+<h2>Chamadas de IA (Anthropic e OpenRouter, simuladas)</h2>${chamadasIa || '<p>Nenhuma chamada ainda.</p>'}
 </body></html>`
 }
 
@@ -236,8 +354,23 @@ export async function tratar(pedido: Request, env: AmbienteDoSimulador): Promise
   if (pathname.startsWith('/whatsmiau/')) {
     return whatsmiau(pedido, pathname.slice('/whatsmiau'.length), env)
   }
+  if (pathname.startsWith('/anthropic/')) {
+    return anthropic(pedido, pathname.slice('/anthropic'.length), env)
+  }
+  if (pathname.startsWith('/openrouter/')) {
+    return openrouter(pedido, pathname.slice('/openrouter'.length), env)
+  }
+  if (pathname === '/roteiros' && pedido.method === 'GET') {
+    return json(await lerRoteiros(env.ESTADO))
+  }
+  if (pathname === '/roteiros' && pedido.method === 'POST') {
+    const corpo = await corpoJson(pedido)
+    await gravarRoteiros(env.ESTADO, corpo as Partial<Roteiros>)
+    return json(await lerRoteiros(env.ESTADO))
+  }
   if (pathname === '/limpar' && pedido.method === 'POST') {
-    await gravarEstado(env.ESTADO, { emails: [], mensagens: [] })
+    await gravarEstado(env.ESTADO, { emails: [], mensagens: [], chamadasIa: [] })
+    await gravarRoteiros(env.ESTADO, {})
     return new Response(null, { status: 303, headers: { location: '/' } })
   }
   if (pathname === '/' && pedido.method === 'GET') {
