@@ -82,6 +82,10 @@ export default defineConfig(async () => {
             name: 'workers',
             include: ['shared/**/*.test.ts', 'motor/**/*.test.ts', 'src/**/*.workers.test.ts'],
             exclude: TESTES_LOCAIS,
+            // Um runtime reaproveitado entre os arquivos. Com um por arquivo (padrão), o Windows derruba o
+            // workerd depois de alguns arquivos ("Worker exited unexpectedly", integração da fatia 2,
+            // 63 arquivos); o banco continua preparado por arquivo (setupFiles) e cada teste limpa o seu.
+            isolate: false,
             restoreMocks: true,
             unstubGlobals: true,
             setupFiles: ['shared/db/testes/preparar.ts'],
