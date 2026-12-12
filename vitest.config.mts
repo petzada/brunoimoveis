@@ -1,0 +1,95 @@
+// Testes (AGENTS.md regra 8): `pnpm test` = `vitest --run`, só com fixtures sintéticas e sem
+// serviço externo real. Adaptado do Garimpo (D20).
+//
+// Projetos:
+// - `workers`: runtime dos Workers (@cloudflare/vitest-plugin), com D1 e R2 do Miniflare e as
+//   migrations de `shared/db/migrations` aplicadas antes de cada arquivo. Cobre `shared/`,
+//   `motor/` e os testes de `src/` que precisam de banco (`*.workers.test.ts`).
+// - `interface`: componentes e funções de `src/` em jsdom.
+// - `node`: scripts, simulador, ferramentas e evals (lógica pura no Node).
+// Os testes contra `.dados-locais/` ficam fora daqui: `pnpm test:local` (vitest.local.config.mts).
+import { fileURLToPath } from 'node:url'
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config'
+import { BINDING_DA_FILA, FILA_NA_CLOUDFLARE, NOMES_DAS_FILAS } from './shared/contratos/filas'
+
+const raiz = (caminho: string) => fileURLToPath(new URL(caminho, import.meta.url))
+const alias = { '@shared': raiz('./shared'), '@': raiz('./src') }
+
+/** Testes que só rodam com `.dados-locais/` (máquina do fundador). */
+export const TESTES_LOCAIS = ['**/*.local.test.ts']
+
+export default defineConfig(async () => {
+  const migrations = await readD1Migrations(raiz('./shared/db/migrations'))
+  const filas = Object.fromEntries(
+    NOMES_DAS_FILAS.map((fila) => [BINDING_DA_FILA[fila], { queueName: FILA_NA_CLOUDFLARE[fila] }]),
+  )
+
+  return {
+    test: {
+      projects: [
+        {
+          plugins: [
+            cloudflareTest({
+              main: raiz('./motor/src/index.ts'),
+              remoteBindings: false,
+              miniflare: {
+                compatibilityDate: '2026-10-01',
+                compatibilityFlags: ['nodejs_compat'],
+                d1Databases: ['DB'],
+                r2Buckets: ['ARQUIVOS'],
+                queueProducers: filas,
+                bindings: {
+                  MIGRATIONS_DE_TESTE: migrations,
+                  URL_BASE: 'http://localhost:3000',
+                  UFS_ATIVAS: 'SP',
+                  MAPA_ESTILO_URL: 'https://mapa.teste/estilo.json',
+                  AMBIENTE: 'local',
+                  BETTER_AUTH_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres',
+                  // Nenhum serviço real: o que precisar de rede usa um `fetch` simulado no teste.
+                  MILLIONSEND_BASE_URL: 'https://millionsend.teste',
+                  TELEGRAM_BASE_URL: 'https://telegram.teste',
+                },
+              },
+            }),
+          ],
+          resolve: { alias },
+          test: {
+            name: 'workers',
+            include: ['shared/**/*.test.ts', 'motor/**/*.test.ts', 'src/**/*.workers.test.ts'],
+            exclude: TESTES_LOCAIS,
+            restoreMocks: true,
+            unstubGlobals: true,
+            setupFiles: ['shared/db/testes/preparar.ts'],
+          },
+        },
+        {
+          plugins: [react()],
+          resolve: { alias },
+          test: {
+            name: 'interface',
+            environment: 'jsdom',
+            include: ['src/**/*.test.{ts,tsx}'],
+            exclude: ['src/**/*.workers.test.ts', ...TESTES_LOCAIS],
+            setupFiles: ['src/testes/preparar.ts'],
+          },
+        },
+        {
+          resolve: { alias },
+          test: {
+            name: 'node',
+            environment: 'node',
+            include: [
+              'scripts/**/*.test.mjs',
+              'simulador/**/*.test.ts',
+              'ferramentas/**/*.test.ts',
+              'evals/**/*.test.ts',
+            ],
+            exclude: TESTES_LOCAIS,
+          },
+        },
+      ],
+    },
+  }
+})
