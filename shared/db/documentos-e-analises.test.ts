@@ -286,7 +286,11 @@ describe('lotes: ciclo da Batch API (pedido #56)', () => {
     const outro = await loteMontando(d1, 'riscos')
     expect(outro.id).not.toBe(cheio.id)
 
-    const a = await criarAnalise(d1, null, { imovelId: null, documentoIds: ['d'], versaoPrompt: 'v' })
+    const a = await criarAnalise(d1, null, {
+      imovelId: null,
+      documentoIds: ['d'],
+      versaoPrompt: 'v',
+    })
     expect(await adicionarAoLote(d1, outro.id, [a])).toBe(true)
     const pendentes = (await lotesPendentes(d1)).map((lote) => lote.id)
     expect(pendentes).toEqual(expect.arrayContaining([cheio.id, outro.id]))

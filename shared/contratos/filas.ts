@@ -103,14 +103,16 @@ export function atrasoDaNovaTentativa(tentativas: number): number {
 export const SCHEMAS_DAS_FILAS = {
   coleta: z.object({ fonte: fonteIdSchema }),
   documentos: z.object({ imovelId: z.string().min(1), tipo: tipoDocumentoSchema, url: z.url() }),
-  analise: z.object({
-    imovelId: z.string().min(1).nullable(),
-    documentoIds: z.array(z.string().min(1)).min(1),
-    modo: z.enum(['lote', 'imediato']),
-    usuarioId: z.string().min(1).optional(),
-  }).refine((m) => m.imovelId !== null || m.usuarioId !== undefined, {
-    message: 'análise de upload (imovelId nulo) precisa do usuarioId',
-  }),
+  analise: z
+    .object({
+      imovelId: z.string().min(1).nullable(),
+      documentoIds: z.array(z.string().min(1)).min(1),
+      modo: z.enum(['lote', 'imediato']),
+      usuarioId: z.string().min(1).optional(),
+    })
+    .refine((m) => m.imovelId !== null || m.usuarioId !== undefined, {
+      message: 'análise de upload (imovelId nulo) precisa do usuarioId',
+    }),
   lote_analise: z.object({ loteId: z.string().min(1) }),
   enriquecer: z.object({ imovelId: z.string().min(1) }),
   geocodificar: z.object({ imovelId: z.string().min(1) }),
