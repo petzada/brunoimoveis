@@ -4,8 +4,9 @@
 // - fila `coleta`: roda a coleta da fonte (`./coleta.ts`); na Caixa, também o indexador de editais
 //   SFI (A3) e o envio das matrículas que faltam à fila `documentos`.
 // - fila `documentos` (A2): baixa o PDF, grava no R2 e em `documento`, pede a `analise` (`./documentos.ts`).
-// - fila `geocodificar` (A5): chega numa próxima fatia. Até lá ninguém produz essa mensagem; se
-//   aparecer uma, ela falha e vai para as mortas (não se perde calada).
+// - fila `geocodificar` (A5): fallback online (OpenCage) para o que o lote offline (geocodebr,
+//   `ferramentas/geocodificacao/`) não resolveu (`./geocodificacao.ts`). A rotina das 05:00 enfileira,
+//   dentro da cota diária, antes de pedir a coleta do dia.
 //
 // Popular o D1 local com os imóveis reais da Caixa (faz UMA coleta de verdade, dentro das regras):
 //   pnpm db:migrate:local
@@ -19,11 +20,25 @@ import type { MensagemDaFila } from '../../../shared/contratos/filas'
 import type { ModuloDoMotor } from '../modulo'
 import { COLETORES, executarColeta } from './coleta'
 import { consumirDocumento } from './documentos'
+import { consumirGeocodificacao, enfileirarFallbacks } from './geocodificacao'
 
 export const modulo: ModuloDoMotor = {
   nome: 'coleta',
 
-  async rotina({ ambiente }) {
+  async rotina({ ambiente, agora }) {
+    // Antes da coleta: o fallback é para o que a coleta anterior trouxe e o lote offline não
+    // resolveu. Falha aqui não pode segurar a coleta.
+    try {
+      await enfileirarFallbacks(ambiente, new Date(agora))
+    } catch (erro) {
+      console.error(
+        JSON.stringify({
+          modulo: 'coleta',
+          evento: 'geocodificar_rotina_falhou',
+          erro: String(erro),
+        }),
+      )
+    }
     for (const fonte of FONTES_COLETADAS) {
       if (!COLETORES[fonte]) continue
       if (!(await flagLigada(ambiente.DB, `coletor_${fonte}`))) continue
@@ -45,6 +60,10 @@ export const modulo: ModuloDoMotor = {
       await consumirDocumento(mensagem as MensagemDaFila<'documentos'>, { ambiente })
       return
     }
-    throw new Error(`fila ${fila}: consumidor da frente A ainda não implementado nesta fatia`)
+    if (fila === 'geocodificar') {
+      await consumirGeocodificacao(mensagem as MensagemDaFila<'geocodificar'>, { ambiente })
+      return
+    }
+    throw new Error(`fila ${fila}: a frente A não consome esta fila`)
   },
 }

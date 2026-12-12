@@ -414,15 +414,28 @@ describe('módulo coleta do motor', () => {
     expect(enviadas).toEqual([])
   })
 
-  it('filas desta frente ainda sem consumidor falham em vez de sumir com a mensagem', async () => {
+  it('a fila geocodificar vai para o consumidor (imóvel inexistente: confirma sem rede)', async () => {
+    const buscar = vi.spyOn(globalThis, 'fetch')
     await expect(
       modulo.consumir!(
         'geocodificar',
+        { imovelId: 'imv_inexistente' },
+        { ambiente: env, execucao: createExecutionContext(), agora: 0 },
+        { id: 'm1', tentativa: 1 },
+      ),
+    ).resolves.toBeUndefined()
+    expect(buscar).not.toHaveBeenCalled()
+  })
+
+  it('fila que não é da frente A falha em vez de sumir com a mensagem', async () => {
+    await expect(
+      modulo.consumir!(
+        'enriquecer',
         { imovelId: 'imv_1' },
         { ambiente: env, execucao: createExecutionContext(), agora: 0 },
         { id: 'm1', tentativa: 1 },
       ),
-    ).rejects.toThrow(/ainda não implementado/)
+    ).rejects.toThrow(/não consome/)
   })
 
   it('a fila documentos vai para o consumidor (imóvel inexistente: confirma sem rede)', async () => {
