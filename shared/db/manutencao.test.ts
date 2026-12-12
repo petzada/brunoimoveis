@@ -30,6 +30,7 @@ import {
   imovel,
   imovelDocumento,
   imovelFoto,
+  mensagemMorta,
   notificacao,
   perfilFinanceiro,
   usuario,
@@ -234,10 +235,7 @@ describe('PDFs coletados', () => {
     expect(
       await global(d1).contar(imovelDocumento, eq(imovelDocumento.documentoId, deEncerradoVelho)),
     ).toBe(0)
-    const edital = await global(d1).primeiro(
-      editalCaixa,
-      eq(editalCaixa.numero, numeroVelho),
-    )
+    const edital = await global(d1).primeiro(editalCaixa, eq(editalCaixa.numero, numeroVelho))
     expect(edital?.documentoId).toBeNull()
     expect(await doUsuario(d1, usuarioId).contar(documento)).toBe(1)
   })
@@ -323,6 +321,25 @@ describe('contas marcadas para exclusão', () => {
         modelo: 'resumo_diario',
         chaveIdempotencia: `resumo_diario:${u}:2026-12-12`,
       })
+      // DLQ da fila `notificar`: o corpo guarda o e-mail do destino.
+      const eu = (await doUsuario(d1, u).eu())!
+      await global(d1).inserir(mensagemMorta, {
+        id: novoId('mrt'),
+        fila: 'notificar',
+        corpo: {
+          destino: eu.email.toUpperCase(),
+          modelo: 'analise_pronta',
+          dados: { destinoTipo: 'usuario', destinoId: u },
+          chaveIdempotencia: `analise_pronta:${u}`,
+        },
+        tentativas: 3,
+      })
+      await global(d1).inserir(mensagemMorta, {
+        id: novoId('mrt'),
+        fila: 'notificar',
+        corpo: { destino: eu.email, modelo: 'convite', dados: { destinoTipo: 'convite' } },
+        tentativas: 3,
+      })
     }
     await criarAnalise(d1, sai, { imovelId: null, documentoIds: [], versaoPrompt: 'v1' })
 
@@ -344,6 +361,12 @@ describe('contas marcadas para exclusão', () => {
     }
     expect(await global(d1).contar(notificacao, eq(notificacao.destinoId, sai))).toBe(0)
     expect(await global(d1).contar(notificacao, eq(notificacao.destinoId, fica))).toBe(1)
+    // As duas mensagens mortas de quem saiu (pelo id e pelo e-mail, sem diferenciar caixa) saem;
+    // as de quem fica, não.
+    const mortas = await global(d1).selecionar(mensagemMorta)
+    const destinos = mortas.map((m) => (m.corpo as { destino: string }).destino.toLowerCase())
+    expect(destinos.filter((d) => d.includes('sai'))).toEqual([])
+    expect(destinos.filter((d) => d.includes('fica'))).toHaveLength(2)
     expect(await contasParaApagar(d1, AGORA)).toEqual([])
   })
 

@@ -20,7 +20,15 @@ import {
 import { DIA_MS } from '../contratos/tempo'
 import { abrirBanco } from './banco'
 import { doUsuario, entreUsuarios, global } from './dono'
-import { analise, documento, editalCaixa, imovelFoto, notificacao, usuario } from './schema'
+import {
+  analise,
+  documento,
+  editalCaixa,
+  imovelFoto,
+  mensagemMorta,
+  notificacao,
+  usuario,
+} from './schema'
 
 /** Ids por `IN (...)`: o D1 aceita no máximo 100 variáveis por instrução. */
 const POR_INSTRUCAO = 90
@@ -268,7 +276,8 @@ export async function contasParaApagar(
  * Apaga a conta de vez, se ainda estiver marcada e vencida em `agora` (entrar de novo cancela a
  * exclusão): a linha do usuário e, pela cascata, perfis, compatibilidades, ajustes, favoritos, chats,
  * cotas, preferências, itens de alerta, sessões, uploads (documentos e análises) e eventos de
- * rastreio; as notificações endereçadas a ele também saem. Convite e lista de espera (pelo e-mail)
+ * rastreio; as notificações endereçadas a ele e as mensagens mortas da fila `notificar` com o e-mail
+ * ou o id dele (DLQ, `mensagem_morta.corpo`) também saem. Convite e lista de espera (pelo e-mail)
  * ficam (pedido #82). Devolve se apagou e os arquivos dos uploads, para conferir no R2.
  */
 export async function apagarContaMarcada(
@@ -291,10 +300,19 @@ export async function apagarContaMarcada(
     eq(documento.usuarioId, usuarioId),
   )
   // A notificação não tem chave estrangeira (o destino pode ser lead, lista de espera ou convite).
-  const [, apagados] = (await escopo.lote([
+  // A mensagem morta guarda o corpo inteiro (com o e-mail do destino); antes de a linha do usuário
+  // sumir, enquanto o e-mail ainda pode ser comparado.
+  const [, , apagados] = (await escopo.lote([
     global(d1).apagar(
       notificacao,
       sql`${notificacao.destinoTipo} = 'usuario' and ${notificacao.destinoId} = ${usuarioId} and ${vencida}`,
+    ),
+    global(d1).apagar(
+      mensagemMorta,
+      sql`${mensagemMorta.fila} = 'notificar' and ${vencida} and (
+        json_extract(${mensagemMorta.corpo}, '$.dados.destinoId') = ${usuarioId}
+        or lower(json_extract(${mensagemMorta.corpo}, '$.destino')) =
+          (select lower(u.email) from usuario u where u.id = ${usuarioId}))`,
     ),
     escopo
       .apagar(
@@ -306,6 +324,6 @@ export async function apagarContaMarcada(
         ) as SQL,
       )
       .returning({ id: usuario.id }),
-  ])) as [unknown, { id: string }[]]
+  ])) as [unknown, unknown, { id: string }[]]
   return apagados.length > 0 ? { apagada: true, documentos } : { apagada: false, documentos: [] }
 }
