@@ -36,6 +36,9 @@ describe('ocultarDadosPessoais', () => {
     expect(ocultarDadosPessoais('penhora em favor de Beltrana dos Santos, nos autos')).toBe(
       'penhora em favor de [nome oculto], nos autos',
     )
+    expect(ocultarDadosPessoais('Proprietário:\nCiclano Quebrado Pereira, brasileiro')).toBe(
+      'Proprietário:\n[nome oculto], brasileiro',
+    )
     expect(ocultarDadosPessoais('devedor fiduciante Ciclano Pereira')).toBe(
       'devedor fiduciante [nome oculto]',
     )

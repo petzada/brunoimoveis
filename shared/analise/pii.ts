@@ -57,7 +57,7 @@ const ANTES_DO_NOME = [
   'venda a',
   'vendid[oa] a',
 ]
-const PALAVRA_ANTES = `(?:${ANTES_DO_NOME.join('|')})(?![\\p{L}])[ \\t]*[:,–-]?[ \\t]*(?:(?:o|a|os|as|do|da|dos|das|de|sr\\.?|sra\\.?)[ \\t]+)?`
+const PALAVRA_ANTES = `(?:${ANTES_DO_NOME.join('|')})(?![\\p{L}])[ \\t]*[:,–-]?[ \\t]*(?:\\r?\\n[ \\t]*)?(?:(?:o|a|os|as|do|da|dos|das|de|sr\\.?|sra\\.?)[ \\t]+)?`
 const NOMES = new RegExp(NOME, 'gu')
 /** A palavra de contexto termina logo antes do nome (olha até 40 caracteres para trás). */
 const TERMINA_NA_PALAVRA = new RegExp(`(?:^|[^\\p{L}])${PALAVRA_ANTES}$`, 'iu')

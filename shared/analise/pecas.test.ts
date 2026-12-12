@@ -43,6 +43,8 @@ describe('máscara de PII', () => {
         'Venda a Construtora Exemplo Ltda. Cônjuge: Maria Inventada Costa.',
         'DEVEDORES FIDUCIANTES: JOAO SINTETICO PEREIRA E MARIA SINTETICA PEREIRA.',
         'Leiloeiro Oficial: Leilões Exemplo Sintético Ltda. Rua Sintética, 100.',
+        'Proprietário:',
+        'Tício Quebrado Sintético, brasileiro.',
       ].join('\n'),
     ])
     const texto = paginas[0]!
@@ -52,6 +54,7 @@ describe('máscara de PII', () => {
       'Ciclano Fictício Souza',
       'Maria Inventada Costa',
       'JOAO SINTETICO PEREIRA',
+      'Tício Quebrado Sintético',
     ]) {
       expect(texto).not.toContain(nome)
     }
@@ -62,7 +65,7 @@ describe('máscara de PII', () => {
     expect(texto).toContain('Construtora Exemplo Ltda')
     expect(texto).toContain('Leilões Exemplo Sintético Ltda')
     expect(texto).toContain('Rua Sintética, 100')
-    expect(Object.keys(mapa).filter((k) => k.startsWith('[NOME_'))).toHaveLength(5)
+    expect(Object.keys(mapa).filter((k) => k.startsWith('[NOME_'))).toHaveLength(6)
   })
 
   it('não mascara número que não é CPF válido nem CNPJ', () => {

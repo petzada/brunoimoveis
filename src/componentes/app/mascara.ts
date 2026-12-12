@@ -53,7 +53,7 @@ const ANTES_DO_NOME = [
 // O nome é procurado sem distinguir maiúsculas só na palavra de antes: com a flag `i`, o `\p{Lu}`
 // casaria qualquer letra e esconderia frases inteiras ("ao adquirente as providências…").
 // `(?![\\p{L}])`: a palavra de antes termina ali ("r[ée]" não pode casar o "Re" de "Regiões").
-const PALAVRA_ANTES = `(?:${ANTES_DO_NOME.join('|')})(?![\\p{L}])[ \\t]*[:,–-]?[ \\t]*(?:(?:o|a|os|as|do|da|de|sr\\.?|sra\\.?)[ \\t]+)?`
+const PALAVRA_ANTES = `(?:${ANTES_DO_NOME.join('|')})(?![\\p{L}])[ \\t]*[:,–-]?[ \\t]*(?:\\r?\\n[ \\t]*)?(?:(?:o|a|os|as|do|da|de|sr\\.?|sra\\.?)[ \\t]+)?`
 const NOMES = new RegExp(NOME, 'gu')
 /** A palavra de antes termina logo antes do nome (até 40 caracteres para trás). */
 const TERMINA_NA_PALAVRA = new RegExp(`(?:^|[^\\p{L}])${PALAVRA_ANTES}$`, 'iu')
