@@ -27,13 +27,7 @@ import {
   EmailDeConvite,
   EmailDeLogin,
 } from './simples'
-import {
-  ANALISE_PRONTA,
-  CONTA_APAGADA,
-  CONVITE,
-  LISTA_ESPERA,
-  LOGIN,
-} from './textos'
+import { ANALISE_PRONTA, CONTA_APAGADA, CONVITE, LISTA_ESPERA, LOGIN } from './textos'
 import { dataEmSaoPaulo, semBarraNoFim } from './util'
 
 export { AVISO_LEGAL } from './textos'
@@ -99,10 +93,7 @@ async function desenhar(
   elemento: ReactElement,
   cabecalhos?: Record<string, string>,
 ): Promise<EmailMontado> {
-  const [html, texto] = await Promise.all([
-    render(elemento),
-    render(elemento, { plainText: true }),
-  ])
+  const [html, texto] = await Promise.all([render(elemento), render(elemento, { plainText: true })])
   return cabecalhos ? { assunto, texto, html, cabecalhos } : { assunto, texto, html }
 }
 
@@ -161,7 +152,7 @@ export async function montarEmail(
 
 /**
  * E-mail do link mágico (modelo `login` definitivo). O envio é do Better Auth (`shared/auth`, serial):
- * o pedido serial #(H, fatia 5) troca o modelo provisório de `shared/email/link-magico.ts` por este.
+ * o pedido serial #83 (1) troca o modelo provisório de `shared/email/link-magico.ts` por este.
  */
 export async function emailDeLogin(para: string, link: string): Promise<EmailParaEnviar> {
   const { assunto, texto, html } = await montarEmail('login', { link }, { urlBase: '' })

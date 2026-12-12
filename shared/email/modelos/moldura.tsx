@@ -4,7 +4,19 @@
 // do aparelho (Geist não carrega em e-mail), sem imagem, sem pixel e sem script: nenhum rastreador.
 // Nunca logotipo de leiloeiro (D37).
 import type { ReactNode } from 'react'
-import { Body, Button, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from 'react-email'
+import {
+  Body,
+  Button,
+  Container,
+  Head,
+  Heading,
+  Hr,
+  Html,
+  Link,
+  Preview,
+  Section,
+  Text,
+} from 'react-email'
 import { AVISO_LEGAL, NOME_DO_PRODUTO, RODAPE } from './textos'
 
 /** Papéis de `docs/telas/tokens.css` (só os que o e-mail usa). */

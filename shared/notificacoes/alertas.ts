@@ -250,9 +250,12 @@ export async function dadosDosItens(
   )
   const eu = doUsuario(d1, usuarioId)
   const nomes = new Map(
-    (await eu.selecionarCampos({ id: perfilFinanceiro.id, nome: perfilFinanceiro.nome }, perfilFinanceiro)).map(
-      (p) => [p.id, p.nome],
-    ),
+    (
+      await eu.selecionarCampos(
+        { id: perfilFinanceiro.id, nome: perfilFinanceiro.nome },
+        perfilFinanceiro,
+      )
+    ).map((p) => [p.id, p.nome]),
   )
   const compatibilidades = await eu.compatibilidades(inArray(compatibilidade.imovelId, ids))
 
@@ -260,7 +263,11 @@ export async function dadosDosItens(
   for (const item of itens) {
     const linha = imoveis.get(item.imovelId)
     if (!linha) continue
-    if (item.motivo === 'leilao_48h' && item.referencia && Date.parse(item.referencia) < agora.getTime()) {
+    if (
+      item.motivo === 'leilao_48h' &&
+      item.referencia &&
+      Date.parse(item.referencia) < agora.getTime()
+    ) {
       continue
     }
     const doImovel = compatibilidades.filter((c) => c.imovelId === item.imovelId)

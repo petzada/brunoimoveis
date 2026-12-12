@@ -146,7 +146,9 @@ async function carregarAnalises(d1: D1Database, ids: string[]): Promise<Map<stri
 function mercadoComMemoria(d1: D1Database): (alvo: Imovel) => Promise<DadosMercado> {
   const memoria = new Map<string, Promise<DadosMercado>>()
   return (alvo) => {
-    const chave = [alvo.uf, alvo.cidade, alvo.distrito ?? '', alvo.tipo, alvo.quartos ?? ''].join('|')
+    const chave = [alvo.uf, alvo.cidade, alvo.distrito ?? '', alvo.tipo, alvo.quartos ?? ''].join(
+      '|',
+    )
     let dados = memoria.get(chave)
     if (!dados) {
       dados = dadosMercado(d1, alvo)

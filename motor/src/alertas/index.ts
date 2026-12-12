@@ -28,10 +28,7 @@ export function criarModulo(deps: DependenciasDosAlertas): ModuloDoMotor {
   return {
     nome: 'alertas',
     async rotina(contexto) {
-      const resumo = await rodarAlertas(
-        contexto.ambiente,
-        contexto.agendadoPara ?? contexto.agora,
-      )
+      const resumo = await rodarAlertas(contexto.ambiente, contexto.agendadoPara ?? contexto.agora)
       console.log('alertas', resumo)
     },
     async consumir(fila, mensagem, contexto) {

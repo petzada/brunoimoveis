@@ -7,10 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apagarConta } from '../conta'
 import type { AmbienteComum } from '../contratos/ambiente'
 import { novoId } from '../contratos/ids'
-import {
-  chaveDaMensagemDeAlerta,
-  type NovoItemDeAlerta,
-} from '../contratos/notificacoes'
+import { chaveDaMensagemDeAlerta, type NovoItemDeAlerta } from '../contratos/notificacoes'
 import type { MensagemSaida } from '../contratos/portas'
 import type { Compatibilidade, EntradaRegras, ResultadoCompatibilidade } from '../contratos/regras'
 import { doUsuario, entreUsuarios, global } from '../db/dono'
@@ -51,8 +48,7 @@ function filaObservada() {
     URL_BASE: 'http://localhost:3000',
     FILA_NOTIFICAR: { send: vi.fn(async (m: MensagemSaida) => void enviadas.push(m)) },
   } as unknown as Pick<AmbienteComum, 'DB' | 'URL_BASE' | 'FILA_NOTIFICAR'>
-  const doUsuarioId = (usuarioId: string) =>
-    enviadas.filter((m) => m.dados.destinoId === usuarioId)
+  const doUsuarioId = (usuarioId: string) => enviadas.filter((m) => m.dados.destinoId === usuarioId)
   return { ambiente, enviadas, doUsuarioId }
 }
 
@@ -136,7 +132,8 @@ describe('regras puras', () => {
       anterior: ResultadoCompatibilidade | null,
       atual: ResultadoCompatibilidade,
       alvo = recente,
-    ) => itemDaTransicao({ anterior, atual, imovel: alvo, perfilId: 'prf_1', agora })?.motivo ?? null
+    ) =>
+      itemDaTransicao({ anterior, atual, imovel: alvo, perfilId: 'prf_1', agora })?.motivo ?? null
 
     expect(caso(null, 'cabe')).toBe('novo')
     expect(caso(null, 'apertado')).toBe('novo')
@@ -160,8 +157,16 @@ describe('alerta imediato', () => {
     const d1 = bancoDeTeste()
     const usuarioId = await pessoa('imediato')
     await criarPerfil(d1, usuarioId, { nome: 'Meu perfil' })
-    const ids = await criarImoveis(d1, Array.from({ length: 7 }, () => ({ bairro: 'VILA MARIANA' })))
-    await registrarItensDeAlerta(d1, usuarioId, itensNovos(ids), new Date(SEGUNDA_10H15 - 5 * MINUTO))
+    const ids = await criarImoveis(
+      d1,
+      Array.from({ length: 7 }, () => ({ bairro: 'VILA MARIANA' })),
+    )
+    await registrarItensDeAlerta(
+      d1,
+      usuarioId,
+      itensNovos(ids),
+      new Date(SEGUNDA_10H15 - 5 * MINUTO),
+    )
 
     const { ambiente, doUsuarioId } = filaObservada()
     await rodarAlertas(ambiente, SEGUNDA_10H15)
@@ -210,7 +215,12 @@ describe('alerta imediato', () => {
     const d1 = bancoDeTeste()
     const usuarioId = await pessoa('imediato')
     const [velho] = await criarImoveis(d1, [{}])
-    await registrarItensDeAlerta(d1, usuarioId, itensNovos([velho!]), new Date(SEGUNDA_10H15 - 3 * 24 * HORA))
+    await registrarItensDeAlerta(
+      d1,
+      usuarioId,
+      itensNovos([velho!]),
+      new Date(SEGUNDA_10H15 - 3 * 24 * HORA),
+    )
 
     const { ambiente, doUsuarioId } = filaObservada()
     await rodarAlertas(ambiente, SEGUNDA_10H15)
@@ -245,13 +255,22 @@ describe('alerta imediato', () => {
     await criarPerfil(d1, ana, { nome: 'Perfil da Ana' })
     await criarPerfil(d1, bia, { nome: 'Perfil da Bia' })
     const [id] = await criarImoveis(d1, [{}])
-    await recalcularCompatibilidade(d1, { imovelId: id! }, {
-      avaliar: avaliarCompatibilidadeFalsa,
-      chavePerfil: CHAVE_PERFIL,
-      agora: () => new Date(SEGUNDA_10H15 - 10 * MINUTO),
-    })
+    await recalcularCompatibilidade(
+      d1,
+      { imovelId: id! },
+      {
+        avaliar: avaliarCompatibilidadeFalsa,
+        chavePerfil: CHAVE_PERFIL,
+        agora: () => new Date(SEGUNDA_10H15 - 10 * MINUTO),
+      },
+    )
     for (const usuarioId of [ana, bia]) {
-      await registrarItensDeAlerta(d1, usuarioId, itensNovos([id!]), new Date(SEGUNDA_10H15 - MINUTO))
+      await registrarItensDeAlerta(
+        d1,
+        usuarioId,
+        itensNovos([id!]),
+        new Date(SEGUNDA_10H15 - MINUTO),
+      )
     }
 
     const { ambiente, doUsuarioId } = filaObservada()
@@ -374,10 +393,7 @@ describe('H1 registra novo e passou a caber', () => {
 
     // Imóvel novo num perfil que ainda não o tinha (outro perfil criado depois).
     const outro = await criarPerfil(d1, usuarioId, { nome: 'Outro' })
-    await entreUsuarios(d1, 'teste').apagar(
-      perfilFinanceiro,
-      eq(perfilFinanceiro.id, perfil.id),
-    )
+    await entreUsuarios(d1, 'teste').apagar(perfilFinanceiro, eq(perfilFinanceiro.id, perfil.id))
     expect((await recalcularCompatibilidade(d1, { imovelId: novo! }, deps)).alertas).toBe(1)
 
     const itens = await itensPendentes(d1, usuarioId)
@@ -407,8 +423,8 @@ describe('na hora do envio', () => {
     await gravarPreferencias(d1, usuarioId, { emailLigado: false })
     expect(await destinoAtualDoAlerta(d1, msg)).toBeNull()
     expect(await destinoAtualDoAlerta(d1, { ...msg, dados: {} })).toBeNull()
-    expect(
-      await destinoAtualDoAlerta(d1, { ...msg, modelo: 'analise_pronta' }),
-    ).toBe('antigo@exemplo.invalid')
+    expect(await destinoAtualDoAlerta(d1, { ...msg, modelo: 'analise_pronta' })).toBe(
+      'antigo@exemplo.invalid',
+    )
   })
 })

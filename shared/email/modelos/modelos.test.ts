@@ -12,7 +12,6 @@ import {
   modeloPronto,
   montarEmail,
   paginaDeDescadastro,
-  type EmailMontado,
 } from './index'
 import * as TEXTOS from './textos'
 
@@ -22,9 +21,10 @@ const DESCADASTRO = 'http://localhost:3000/api/descadastro?token=' + 'a'.repeat(
 /** Palavras que a voz do produto nunca usa (DESIGN.md, AGENTS.md regra 6). */
 const PROIBIDAS = /recomendamos|\bcompre\b|ótimo negócio|oportunidade/i
 
-function conferirBasico(email: Pick<EmailMontado, 'texto' | 'html'>) {
+function conferirBasico(email: { texto: string; html?: string }) {
+  expect(email.html).toBeDefined()
   expect(email.texto).toContain(AVISO_LEGAL)
-  expect(email.html).toContain(AVISO_LEGAL)
+  expect(email.html!).toContain(AVISO_LEGAL)
   expect(email.html).toMatch(/^<!DOCTYPE html/i)
   expect(email.html).toContain('lang="pt-BR"')
   // Nenhum rastreador nem conteúdo externo: sem imagem, sem script, sem folha de estilo remota.
@@ -90,7 +90,11 @@ describe('modelos de alerta e resumo', () => {
     expect(diario.texto).toContain('Mais 3 imóveis ficaram de fora deste e-mail')
     expect(diario.html).toContain('href="http://localhost:3000/inicio"')
 
-    const semanal = await montarEmail('resumo_semanal', alerta({ itens: [alerta().itens[0]!] }), CONTEXTO)
+    const semanal = await montarEmail(
+      'resumo_semanal',
+      alerta({ itens: [alerta().itens[0]!] }),
+      CONTEXTO,
+    )
     conferirBasico(semanal)
     expect(semanal.assunto).toBe('Seu resumo da semana: 1 imóvel')
     expect(semanal.texto).not.toContain('ficaram de fora')
@@ -108,14 +112,17 @@ describe('modelos de alerta e resumo', () => {
 
   it('dados fora do formato lançam (vai para a DLQ, não sai e-mail quebrado)', async () => {
     await expect(montarEmail('alerta_imediato', {}, CONTEXTO)).rejects.toThrow()
-    await expect(
-      montarEmail('resumo_diario', alerta({ itens: [] }), CONTEXTO),
-    ).rejects.toThrow()
+    await expect(montarEmail('resumo_diario', alerta({ itens: [] }), CONTEXTO)).rejects.toThrow()
     await expect(
       montarEmail('alerta_imediato', alerta({ urlDescadastro: 'não é url' }), CONTEXTO),
     ).rejects.toThrow()
-    const seis = Array.from({ length: 6 }, (_, i) => ({ ...alerta().itens[0]!, imovelId: `imv_${i}` }))
-    await expect(montarEmail('alerta_imediato', alerta({ itens: seis }), CONTEXTO)).rejects.toThrow()
+    const seis = Array.from({ length: 6 }, (_, i) => ({
+      ...alerta().itens[0]!,
+      imovelId: `imv_${i}`,
+    }))
+    await expect(
+      montarEmail('alerta_imediato', alerta({ itens: seis }), CONTEXTO),
+    ).rejects.toThrow()
   })
 })
 
@@ -189,12 +196,17 @@ describe('textos', () => {
 })
 
 describe('página de descadastro', () => {
-  const contexto = { urlBase: 'http://localhost:3000', acaoDoFormulario: '/api/descadastro?token=x' }
+  const contexto = {
+    urlBase: 'http://localhost:3000',
+    acaoDoFormulario: '/api/descadastro?token=x',
+  }
 
   it('confirmar tem os dois botões em POST, sem script', async () => {
     const html = await paginaDeDescadastro({ tipo: 'confirmar' }, contexto)
     expect(html).toContain('Parar os alertas por e-mail?')
-    expect(html.match(/<form[^>]*action="\/api\/descadastro\?token=x" method="post">/g)).toHaveLength(2)
+    expect(
+      html.match(/<form[^>]*action="\/api\/descadastro\?token=x" method="post">/g),
+    ).toHaveLength(2)
     expect(html).toContain('value="parar"')
     expect(html).toContain('value="semanal"')
     expect(html).not.toMatch(/<script|<img/i)
