@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Simulador LOCAL dos serviços externos (MillionSend, Telegram, WhatsMiau), adaptado do Garimpo
+  // (D20). Só roda na máquina: `pnpm dev:simulador` (porta 8788). Nunca é publicado (sem rota).
+  // Painel em http://localhost:8788/ com os e-mails (e os links mágicos) recebidos.
+  "name": "leiloes-simulador",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  // KV só local: o id é fictício de propósito (o simulador nunca sobe para a Cloudflare).
+  "kv_namespaces": [{ "binding": "ESTADO", "id": "simulador-local" }],
+  "vars": { "CHAVE_DO_SIMULADOR": "simulador" },
+}

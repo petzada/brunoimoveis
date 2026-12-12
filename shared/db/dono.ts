@@ -1,0 +1,360 @@
+// Camada de dados com dono obrigatório por construção (padrão do Garimpo, D20).
+//
+// Ninguém fora de `shared/db/` abre o banco direto (o lint barra `drizzle-orm/d1` e `.prepare`).
+// Há três portas, e cada uma só aceita o tipo de tabela que lhe cabe:
+//
+// - `doUsuario(d1, usuarioId)`: tabelas por usuário (👤). Toda leitura, alteração e remoção sai com
+//   `usuario_id = ?` embutido, e toda inserção grava o usuário do escopo. Nas tabelas mistas
+//   (`documento`, `analise`, `rastreio_evento`) enxerga só as linhas do usuário. A `compatibilidade`
+//   é filtrada pelos perfis do usuário. Não existe forma de ler dado de outro usuário por aqui.
+// - `global(d1)`: catálogo e operação (🌐). Nas tabelas mistas enxerga só as linhas sem dono
+//   (`usuario_id` nulo) e só grava linhas sem dono. Não aceita tabela por usuário.
+// - `entreUsuarios(d1, motivo)`: rotinas da plataforma que atravessam usuários (recalcular a
+//   compatibilidade de todos os perfis, alertas, exclusão de conta, painel interno). Nunca em rota
+//   chamada pelo usuário com dados de outro. O motivo fica no código para quem revisa.
+//
+// Os métodos devolvem a consulta do Drizzle ainda não executada: dá para encadear `.orderBy()`,
+// `.limit()`, `.returning()`, `.onConflictDoNothing()`, usar `await` ou juntar várias em `lote()`
+// (atômico no D1). O filtro de dono já está aplicado.
+import type { D1Database } from '@cloudflare/workers-types'
+import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
+import type { SelectedFields, SQLiteColumn } from 'drizzle-orm/sqlite-core'
+import { abrirBanco, type Banco } from './banco'
+import {
+  compatibilidade,
+  perfilFinanceiro,
+  TABELAS_DO_USUARIO,
+  TABELAS_GLOBAIS,
+  TABELAS_MISTAS,
+  usuario,
+} from './schema'
+
+export type TabelaDoUsuario = (typeof TABELAS_DO_USUARIO)[keyof typeof TABELAS_DO_USUARIO]
+export type TabelaMista = (typeof TABELAS_MISTAS)[keyof typeof TABELAS_MISTAS]
+export type TabelaGlobal = (typeof TABELAS_GLOBAIS)[keyof typeof TABELAS_GLOBAIS]
+/** Tabelas com coluna `usuario_id` (obrigatória ou não). */
+export type TabelaComDono = TabelaDoUsuario | TabelaMista
+type QualquerTabela = TabelaComDono | TabelaGlobal | typeof usuario | typeof compatibilidade
+
+/** Linha lida de uma tabela. */
+export type Linha<T extends QualquerTabela> = T['$inferSelect']
+/** Valores para inserir numa tabela com dono: tudo menos o usuário, que vem do escopo. */
+export type NovaLinhaDoUsuario<T extends TabelaComDono> = Omit<T['$inferInsert'], 'usuarioId'>
+/** Valores para alterar numa tabela com dono: o usuário nunca muda. */
+export type AlteracaoDoUsuario<T extends TabelaComDono> = Partial<NovaLinhaDoUsuario<T>>
+
+type Lote = [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]
+
+/** Consulta de linhas inteiras, ainda não executada. Aceita `.orderBy()`, `.limit()`, `.offset()`. */
+export interface ConsultaDeLinhas<T extends QualquerTabela>
+  extends PromiseLike<Linha<T>[]>, BatchItem<'sqlite'> {
+  orderBy(...colunas: (SQL | SQLiteColumn)[]): ConsultaDeLinhas<T>
+  limit(limite: number): ConsultaDeLinhas<T>
+  offset(pular: number): ConsultaDeLinhas<T>
+}
+
+/** Inserção ainda não executada. */
+export interface InsercaoEm<T extends QualquerTabela>
+  extends PromiseLike<unknown>, BatchItem<'sqlite'> {
+  onConflictDoNothing(): InsercaoEm<T>
+  onConflictDoUpdate(conflito: {
+    target: SQLiteColumn | SQLiteColumn[]
+    set: Partial<T['$inferInsert']>
+    setWhere?: SQL
+  }): InsercaoEm<T>
+  returning(): PromiseLike<Linha<T>[]> & BatchItem<'sqlite'>
+}
+
+const MISTAS = new Set<unknown>(Object.values(TABELAS_MISTAS))
+const DO_USUARIO = new Set<unknown>(Object.values(TABELAS_DO_USUARIO))
+const GLOBAIS = new Set<unknown>(Object.values(TABELAS_GLOBAIS))
+
+function comoLista<V>(valor: V | V[]): V[] {
+  return Array.isArray(valor) ? valor : [valor]
+}
+
+function juntar(a: SQL, b?: SQL): SQL {
+  return b ? (and(a, b) as SQL) : a
+}
+
+/** Acesso às tabelas de UM usuário. */
+export class EscopoDoUsuario {
+  constructor(
+    private readonly banco: Banco,
+    readonly usuarioId: string,
+  ) {}
+
+  private doDono(tabela: TabelaComDono, onde?: SQL): SQL {
+    if (!DO_USUARIO.has(tabela) && !MISTAS.has(tabela)) {
+      throw new Error('Tabela sem dono de usuário: use global() ou entreUsuarios().')
+    }
+    return juntar(eq(tabela.usuarioId, this.usuarioId), onde)
+  }
+
+  selecionar<T extends TabelaComDono>(tabela: T, onde?: SQL) {
+    return this.banco
+      .select()
+      .from(tabela as TabelaComDono)
+      .where(this.doDono(tabela, onde))
+      .$dynamic() as unknown as ConsultaDeLinhas<T>
+  }
+
+  selecionarCampos<C extends SelectedFields>(campos: C, tabela: TabelaComDono, onde?: SQL) {
+    return this.banco.select(campos).from(tabela).where(this.doDono(tabela, onde))
+  }
+
+  async primeiro<T extends TabelaComDono>(tabela: T, onde?: SQL): Promise<Linha<T> | null> {
+    const linhas = await this.banco
+      .select()
+      .from(tabela as TabelaComDono)
+      .where(this.doDono(tabela, onde))
+      .limit(1)
+    return (linhas[0] as Linha<T> | undefined) ?? null
+  }
+
+  async contar(tabela: TabelaComDono, onde?: SQL): Promise<number> {
+    return this.banco.$count(tabela, this.doDono(tabela, onde))
+  }
+
+  /** Insere uma ou mais linhas, sempre do usuário do escopo. */
+  inserir<T extends TabelaComDono>(
+    tabela: T,
+    valores: NovaLinhaDoUsuario<T> | NovaLinhaDoUsuario<T>[],
+  ) {
+    this.doDono(tabela)
+    const linhas = comoLista(valores).map((valor) => ({ ...valor, usuarioId: this.usuarioId }))
+    return this.banco
+      .insert(tabela as TabelaComDono)
+      .values(linhas as never) as unknown as InsercaoEm<T>
+  }
+
+  /** Altera linhas do usuário. Sem `onde`, altera todas as linhas dele naquela tabela. */
+  atualizar<T extends TabelaComDono>(tabela: T, valores: AlteracaoDoUsuario<T>, onde?: SQL) {
+    const semDono: Record<string, unknown> = { ...valores }
+    delete semDono.usuarioId
+    return this.banco
+      .update(tabela as TabelaComDono)
+      .set(semDono as never)
+      .where(this.doDono(tabela, onde))
+  }
+
+  /** Remove linhas do usuário. Sem `onde`, remove todas as linhas dele naquela tabela. */
+  apagar(tabela: TabelaComDono, onde?: SQL) {
+    return this.banco.delete(tabela).where(this.doDono(tabela, onde))
+  }
+
+  /** A linha do próprio usuário (login), ou `null`. */
+  async eu(): Promise<Linha<typeof usuario> | null> {
+    const linhas = await this.banco
+      .select()
+      .from(usuario)
+      .where(eq(usuario.id, this.usuarioId))
+      .limit(1)
+    return linhas[0] ?? null
+  }
+
+  /** Altera dados do próprio usuário. Papel e e-mail não mudam por aqui. */
+  atualizarEu(valores: Pick<Partial<Linha<typeof usuario>>, 'nome' | 'imagem' | 'apagarEm'>) {
+    const { nome, imagem, apagarEm } = valores
+    return this.banco
+      .update(usuario)
+      .set({ nome, imagem, apagarEm, atualizadoEm: new Date().toISOString() })
+      .where(eq(usuario.id, this.usuarioId))
+  }
+
+  /** Compatibilidades dos perfis do usuário. */
+  compatibilidades(onde?: SQL) {
+    const meusPerfis = this.banco
+      .select({ id: perfilFinanceiro.id })
+      .from(perfilFinanceiro)
+      .where(eq(perfilFinanceiro.usuarioId, this.usuarioId))
+    return this.banco
+      .select()
+      .from(compatibilidade)
+      .where(juntar(inArray(compatibilidade.perfilId, meusPerfis), onde))
+      .$dynamic() as unknown as ConsultaDeLinhas<typeof compatibilidade>
+  }
+
+  lote(consultas: Lote) {
+    return this.banco.batch(consultas)
+  }
+}
+
+/** Acesso ao catálogo e às tabelas de operação. */
+export class EscopoGlobal {
+  constructor(private readonly banco: Banco) {}
+
+  private filtro(tabela: TabelaGlobal | TabelaMista, onde?: SQL): SQL | undefined {
+    if (MISTAS.has(tabela)) return juntar(isNull((tabela as TabelaMista).usuarioId), onde)
+    if (!GLOBAIS.has(tabela)) throw new Error('Tabela por usuário: use doUsuario().')
+    return onde
+  }
+
+  selecionar<T extends TabelaGlobal | TabelaMista>(tabela: T, onde?: SQL) {
+    return this.banco
+      .select()
+      .from(tabela as TabelaGlobal)
+      .where(this.filtro(tabela, onde))
+      .$dynamic() as unknown as ConsultaDeLinhas<T>
+  }
+
+  selecionarCampos<C extends SelectedFields>(
+    campos: C,
+    tabela: TabelaGlobal | TabelaMista,
+    onde?: SQL,
+  ) {
+    return this.banco.select(campos).from(tabela).where(this.filtro(tabela, onde))
+  }
+
+  async primeiro<T extends TabelaGlobal | TabelaMista>(
+    tabela: T,
+    onde?: SQL,
+  ): Promise<Linha<T> | null> {
+    const linhas = await this.banco
+      .select()
+      .from(tabela as TabelaGlobal)
+      .where(this.filtro(tabela, onde))
+      .limit(1)
+    return (linhas[0] as Linha<T> | undefined) ?? null
+  }
+
+  async contar(tabela: TabelaGlobal | TabelaMista, onde?: SQL): Promise<number> {
+    return this.banco.$count(tabela, this.filtro(tabela, onde))
+  }
+
+  /** Insere linhas. Nas tabelas mistas, sempre sem dono. */
+  inserir<T extends TabelaGlobal | TabelaMista>(
+    tabela: T,
+    valores: T['$inferInsert'] | T['$inferInsert'][],
+  ) {
+    this.filtro(tabela)
+    const linhas = comoLista(valores).map((valor) =>
+      MISTAS.has(tabela) ? { ...valor, usuarioId: null } : valor,
+    )
+    return this.banco
+      .insert(tabela as TabelaGlobal)
+      .values(linhas as never) as unknown as InsercaoEm<T>
+  }
+
+  /** Altera linhas. O filtro é obrigatório: alterar a tabela inteira nunca é o que se quer. */
+  atualizar<T extends TabelaGlobal | TabelaMista>(
+    tabela: T,
+    valores: Partial<T['$inferInsert']>,
+    onde: SQL,
+  ) {
+    const semDono: Record<string, unknown> = { ...valores }
+    if (MISTAS.has(tabela)) delete semDono.usuarioId
+    return this.banco
+      .update(tabela as TabelaGlobal)
+      .set(semDono as never)
+      .where(this.filtro(tabela, onde))
+  }
+
+  /** Remove linhas. O filtro é obrigatório. */
+  apagar(tabela: TabelaGlobal | TabelaMista, onde: SQL) {
+    return this.banco.delete(tabela).where(this.filtro(tabela, onde))
+  }
+
+  lote(consultas: Lote) {
+    return this.banco.batch(consultas)
+  }
+}
+
+/** Acesso a tabelas por usuário em todos os usuários. Só rotinas da plataforma (ver o topo). */
+export class EscopoEntreUsuarios {
+  constructor(
+    private readonly banco: Banco,
+    readonly motivo: string,
+  ) {}
+
+  selecionar<T extends TabelaComDono | typeof usuario | typeof compatibilidade>(
+    tabela: T,
+    onde?: SQL,
+  ) {
+    return this.banco
+      .select()
+      .from(tabela as TabelaComDono)
+      .where(onde)
+      .$dynamic() as unknown as ConsultaDeLinhas<T>
+  }
+
+  selecionarCampos<C extends SelectedFields>(
+    campos: C,
+    tabela: TabelaComDono | typeof usuario | typeof compatibilidade,
+    onde?: SQL,
+  ) {
+    return this.banco.select(campos).from(tabela).where(onde)
+  }
+
+  async contar(
+    tabela: TabelaComDono | typeof usuario | typeof compatibilidade,
+    onde?: SQL,
+  ): Promise<number> {
+    return this.banco.$count(tabela, onde)
+  }
+
+  /** Cria a linha do usuário. Só para testes e importações: no produto, quem cria é o login. */
+  inserirUsuario(linha: typeof usuario.$inferInsert) {
+    return this.banco.insert(usuario).values(linha)
+  }
+
+  /** Grava compatibilidades calculadas pelo motor (o dono vem do perfil). */
+  gravarCompatibilidades(linhas: (typeof compatibilidade.$inferInsert)[]) {
+    return this.banco
+      .insert(compatibilidade)
+      .values(linhas)
+      .onConflictDoUpdate({
+        target: [compatibilidade.perfilId, compatibilidade.imovelId],
+        set: {
+          resultado: compatibilidadeExcluida('resultado'),
+          nota: compatibilidadeExcluida('nota'),
+          motivos: compatibilidadeExcluida('motivos'),
+          financeiro: compatibilidadeExcluida('financeiro'),
+          calculadaEm: compatibilidadeExcluida('calculada_em'),
+        } as never,
+      })
+  }
+
+  /** Altera linhas de vários usuários. O filtro é obrigatório. */
+  atualizar<T extends TabelaComDono | typeof usuario>(
+    tabela: T,
+    valores: Partial<T['$inferInsert']>,
+    onde: SQL,
+  ) {
+    const semDono: Record<string, unknown> = { ...valores }
+    delete semDono.usuarioId
+    return this.banco
+      .update(tabela as TabelaComDono)
+      .set(semDono as never)
+      .where(onde)
+  }
+
+  /** Remove linhas de vários usuários (expurgo, exclusão de conta). O filtro é obrigatório. */
+  apagar(tabela: TabelaComDono | typeof usuario | typeof compatibilidade, onde: SQL) {
+    return this.banco.delete(tabela).where(onde)
+  }
+
+  lote(consultas: Lote) {
+    return this.banco.batch(consultas)
+  }
+}
+
+/** Valor que a inserção tentou gravar (`excluded.coluna`), para o upsert. */
+function compatibilidadeExcluida(coluna: string): SQL {
+  return sql.raw(`excluded.${coluna}`)
+}
+
+export function doUsuario(d1: D1Database, usuarioId: string): EscopoDoUsuario {
+  if (!usuarioId) throw new Error('Consulta a dado de usuário sem usuário.')
+  return new EscopoDoUsuario(abrirBanco(d1), usuarioId)
+}
+
+export function global(d1: D1Database): EscopoGlobal {
+  return new EscopoGlobal(abrirBanco(d1))
+}
+
+export function entreUsuarios(d1: D1Database, motivo: string): EscopoEntreUsuarios {
+  if (!motivo.trim()) throw new Error('Informe por que a consulta atravessa usuários.')
+  return new EscopoEntreUsuarios(abrirBanco(d1), motivo)
+}

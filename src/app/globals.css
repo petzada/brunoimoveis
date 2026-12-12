@@ -1,0 +1,55 @@
+/*
+ * Estilos globais. Os tokens vêm de docs/telas/tokens.css (DESIGN.md, frente E), gerados em
+ * ./tokens.css como `@theme` do Tailwind 4: telas e componentes usam só esses papéis, nunca valores
+ * soltos. Tema claro apenas.
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import './tokens.css';
+
+/*
+ * Nomes que os componentes do shadcn (src/componentes/ui) esperam, apontando para os tokens.
+ * `--color-primary` e `--color-border` já existem nos tokens com o mesmo papel.
+ */
+@theme inline {
+  /* Geist pelo next/font (variável `--font-geist`, layout raiz). */
+  --font-sans:
+    var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-text);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-text);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-text);
+  --color-primary-foreground: var(--color-on-dark);
+  --color-secondary: var(--color-fill-1);
+  --color-secondary-foreground: var(--color-text);
+  --color-muted: var(--color-fill-1);
+  --color-muted-foreground: var(--color-text-muted);
+  --color-accent: var(--color-tint-hover);
+  --color-accent-foreground: var(--color-text);
+  --color-destructive: var(--color-danger);
+  --color-input: var(--color-border-hover);
+  --color-ring: var(--color-focus);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+  /* Números alinhados (preços, áreas, porcentagens). */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
