@@ -23,6 +23,8 @@ describe('conversores do banco para o contrato', () => {
       lng: null,
       geoPrecisao: null,
       geohash6: null,
+      geoFonte: null,
+      geoFallbackEm: null,
       tipo: 'apartamento',
       areaPrivativaM2: 48.5,
       areaTotalM2: null,

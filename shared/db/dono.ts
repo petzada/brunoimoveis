@@ -17,13 +17,30 @@
 // `.limit()`, `.returning()`, `.onConflictDoNothing()`, usar `await` ou juntar várias em `lote()`
 // (atômico no D1). O filtro de dono já está aplicado.
 import type { D1Database } from '@cloudflare/workers-types'
-import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  between,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { SelectedFields, SQLiteColumn } from 'drizzle-orm/sqlite-core'
+import type { CaixaDoMapa, PinDoMapa } from '../contratos/mercado'
+import type { ResultadoCompatibilidade } from '../contratos/regras'
 import { abrirBanco, type Banco } from './banco'
 import {
   compatibilidade,
   documento,
+  imovel,
   perfilFinanceiro,
   TABELAS_DO_USUARIO,
   TABELAS_GLOBAIS,
@@ -262,6 +279,63 @@ export class EscopoDoUsuario {
       .orderBy(...ordem)
       .limit(pagina.limite)
       .offset(pagina.deslocamento ?? 0)
+  }
+
+  /**
+   * Pins do mapa (`/api/mapa`, fatia 3): as compatibilidades dos perfis do usuário que casam com
+   * `onde` (o mesmo filtro do feed: `eq(compatibilidade.perfilId, perfil)`, o resultado da aba e a
+   * subconsulta de imóveis), cruzadas com o catálogo para pegar a coordenada. Só imóveis com
+   * coordenada; com `caixa`, só os dentro dela. Paginado no SQL por id do imóvel: passe o `id` do
+   * último pin em `depoisDe` para a próxima página (`limite` até 2.000, padrão 1.000).
+   *
+   * Limite do D1: até 100 parâmetros por instrução. Esta consulta usa 8 além dos de `onde` (o feed
+   * usa até 87 com a busca de 80 ids): `onde` deve ficar abaixo de 90.
+   */
+  pinsDoMapa(
+    onde: SQL | undefined,
+    opcoes: { caixa?: CaixaDoMapa; limite?: number; depoisDe?: string } = {},
+  ): Promise<PinDoMapa[]> {
+    const condicoes: SQL[] = [
+      this.dosMeusPerfis(onde),
+      isNotNull(imovel.lat),
+      isNotNull(imovel.lng),
+    ]
+    if (opcoes.caixa) {
+      const { oeste, sul, leste, norte } = opcoes.caixa
+      condicoes.push(between(imovel.lat, sul, norte), between(imovel.lng, oeste, leste))
+    }
+    if (opcoes.depoisDe) condicoes.push(gt(compatibilidade.imovelId, opcoes.depoisDe))
+    const limite = Math.min(Math.max(Math.trunc(opcoes.limite ?? 1000), 1), 2000)
+    return this.banco
+      .select({
+        id: compatibilidade.imovelId,
+        lat: sql<number>`${imovel.lat}`,
+        lng: sql<number>`${imovel.lng}`,
+        resultado: sql<ResultadoCompatibilidade>`${compatibilidade.resultado}`,
+        nota: compatibilidade.nota,
+        precoCentavos: imovel.precoCentavos,
+        precisaTerCentavos: sql<
+          number | null
+        >`json_extract(${compatibilidade.financeiro}, '$.dinheiroNecessarioCentavos')`,
+      })
+      .from(compatibilidade)
+      .innerJoin(imovel, eq(imovel.id, compatibilidade.imovelId))
+      .where(and(...condicoes))
+      .orderBy(asc(compatibilidade.imovelId))
+      .limit(limite)
+  }
+
+  /**
+   * Quantas compatibilidades do usuário que casam com `onde` ficam fora do mapa por falta de
+   * coordenada (estado "imóvel sem coordenada" do feed, interface.md §2).
+   */
+  async contarSemCoordenada(onde?: SQL): Promise<number> {
+    const [linha] = await this.banco
+      .select({ total: count() })
+      .from(compatibilidade)
+      .innerJoin(imovel, eq(imovel.id, compatibilidade.imovelId))
+      .where(and(this.dosMeusPerfis(onde), or(isNull(imovel.lat), isNull(imovel.lng))))
+    return linha?.total ?? 0
   }
 
   lote(consultas: Lote) {
