@@ -93,7 +93,13 @@ function linhasLimpas(texto: string): string[] {
   return texto.split(/\r?\n/).map((linha) => linha.replace(/\s+/g, ' ').trim())
 }
 
-function dataIso(dia: string, mes: string, ano: string, hora?: string, minuto?: string): string | null {
+function dataIso(
+  dia: string,
+  mes: string,
+  ano: string,
+  hora?: string,
+  minuto?: string,
+): string | null {
   const d = Number(dia)
   const m = Number(mes)
   if (d < 1 || d > 31 || m < 1 || m > 12) return null
@@ -194,7 +200,9 @@ function idsDoTexto(paginas: readonly string[]): string[] {
     /Anexo II\s*[–-]\s*RELA[ÇC][ÃA]O DE IM[ÓO]VEIS/i.test(pagina),
   )
   const anexo = inicioDoAnexo >= 0 ? paginas.slice(inicioDoAnexo).join('\n') : tudo
-  for (const casou of anexo.matchAll(new RegExp(String.raw`(?<![\d.,/-])\b(\d{8})\s+${VALOR}\b`, 'g'))) {
+  for (const casou of anexo.matchAll(
+    new RegExp(String.raw`(?<![\d.,/-])\b(\d{8})\s+${VALOR}\b`, 'g'),
+  )) {
     const id = idCaixa13(casou[1]!)
     if (id) ids.add(id)
   }

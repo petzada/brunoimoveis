@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import robotsCaixa from '../../fixtures/coleta/robots-caixa.sintetico.txt?raw'
-import { lerRobots, permitidoPeloRobots, regrasDaResposta } from './robots'
+import { criarLeitorDeRobots, lerRobots, permitidoPeloRobots, regrasDaResposta } from './robots'
 
 describe('robots.txt', () => {
   it('o da Caixa libera o CSV e bloqueia o login', () => {
@@ -31,5 +31,29 @@ describe('robots.txt', () => {
     expect(permitidoPeloRobots(semRobots, '/listaweb/x.csv')).toBe(true)
     const inacessivel = await regrasDaResposta(new Response('', { status: 503 }))
     expect(permitidoPeloRobots(inacessivel, '/listaweb/x.csv')).toBe(false)
+  })
+})
+
+describe('criarLeitorDeRobots', () => {
+  it('lê uma vez por origem e relê depois da validade; 5xx lança e não fica guardado', async () => {
+    let relogio = 0
+    const pedidos: string[] = []
+    let status = 503
+    const buscar = async (url: string) => {
+      pedidos.push(url)
+      return new Response('User-agent: *\nDisallow: /x\n', { status })
+    }
+    const ler = criarLeitorDeRobots({ validadeMs: 1000, agora: () => relogio })
+    await expect(ler(buscar, 'https://a.teste/qualquer/coisa.pdf')).rejects.toThrow(
+      'robots.txt de a.teste respondeu 503',
+    )
+    status = 200
+    const regras = await ler(buscar, 'https://a.teste/outra')
+    expect(permitidoPeloRobots(regras, '/x')).toBe(false)
+    await ler(buscar, 'https://a.teste/')
+    expect(pedidos).toEqual(['https://a.teste/robots.txt', 'https://a.teste/robots.txt'])
+    relogio = 1000
+    await ler(buscar, 'https://a.teste/')
+    expect(pedidos).toHaveLength(3)
   })
 })

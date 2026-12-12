@@ -71,3 +71,37 @@ export async function regrasDaResposta(resposta: Response): Promise<RegrasRobots
   if (resposta.status >= 400 && resposta.status < 500) return { permitir: [], bloquear: [] }
   return { permitir: [], bloquear: ['/'] }
 }
+
+/** Lê (e guarda) as regras do robots.txt de um site. */
+export type LeitorDeRobots = (
+  buscar: (url: string, init?: RequestInit) => Promise<Response>,
+  origem: string,
+) => Promise<RegrasRobots>
+
+/**
+ * Leitor de robots.txt com memória por origem: a coleta cria um por execução (o coletor e o
+ * indexador de editais leem uma vez só); a fila `documentos` guarda por `validadeMs`. 5xx é falha
+ * passageira da fonte e lança (não é "proibido" nem bloqueio); a memória não guarda a falha.
+ */
+export function criarLeitorDeRobots(
+  opcoes: { validadeMs?: number; agora?: () => number } = {},
+): LeitorDeRobots {
+  const validade = opcoes.validadeMs ?? Infinity
+  const agora = opcoes.agora ?? Date.now
+  const guardadas = new Map<string, { em: number; regras: Promise<RegrasRobots> }>()
+  return (buscar, origem) => {
+    const chave = new URL(origem).origin
+    const guardada = guardadas.get(chave)
+    if (guardada && agora() - guardada.em < validade) return guardada.regras
+    const regras = (async () => {
+      const resposta = await buscar(`${chave}/robots.txt`)
+      if (resposta.status >= 500) {
+        throw new Error(`robots.txt de ${new URL(chave).host} respondeu ${resposta.status}`)
+      }
+      return regrasDaResposta(resposta)
+    })()
+    guardadas.set(chave, { em: agora(), regras })
+    regras.catch(() => guardadas.delete(chave))
+    return regras
+  }
+}
