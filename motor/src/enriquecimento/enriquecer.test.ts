@@ -104,10 +104,12 @@ describe('fila enriquecer (DataJud)', () => {
       consultados: 2,
       porSituacao: { encontrado: 1, nao_encontrado: 1 },
     })
-    expect(sim.pedidos().map((p) => new URL(p.url).pathname).sort()).toEqual([
-      '/datajud/api_publica_tjsp/_search',
-      '/datajud/api_publica_trt2/_search',
-    ])
+    expect(
+      sim
+        .pedidos()
+        .map((p) => new URL(p.url).pathname)
+        .sort(),
+    ).toEqual(['/datajud/api_publica_tjsp/_search', '/datajud/api_publica_trt2/_search'])
     const processos = await processosDoImovel(env.DB, imovelId)
     expect(processos.map((p) => [p.numeroCnj, p.situacao, p.tribunal])).toEqual(
       [
@@ -138,7 +140,10 @@ describe('fila enriquecer (DataJud)', () => {
     const { imovelId } = await imovelComProcessos([{ numero: tjsp, descricao: 'Ação de cobrança' }])
     const { ambiente } = ambienteDeTeste()
     const sim = simuladorEmMemoria()
-    await consumirEnriquecer({ imovelId }, ambiente, { fetchDoDatajud: sim.fetch, agora: () => AGORA })
+    await consumirEnriquecer({ imovelId }, ambiente, {
+      fetchDoDatajud: sim.fetch,
+      agora: () => AGORA,
+    })
 
     await sim.roteirizar({ datajud: [{ resultado: 'fora_do_ar' }] })
     const oitoDias = new Date(AGORA.getTime() + 8 * DIA)
@@ -174,7 +179,10 @@ describe('fila enriquecer (DataJud)', () => {
     const { ambiente } = ambienteDeTeste()
     const sim = simuladorEmMemoria()
     expect(
-      await consumirEnriquecer({ imovelId }, ambiente, { fetchDoDatajud: sim.fetch, log: () => {} }),
+      await consumirEnriquecer({ imovelId }, ambiente, {
+        fetchDoDatajud: sim.fetch,
+        log: () => {},
+      }),
     ).toMatchObject({ registrados: 1, consultados: 0 })
 
     // Linha gravada como `pendente` antes da regra do pedido #75.
@@ -199,12 +207,14 @@ describe('fila enriquecer (DataJud)', () => {
     const { ambiente } = ambienteDeTeste()
     const sim = simuladorEmMemoria()
     expect(
-      await consumirEnriquecer({ imovelId: novoId('imv') }, ambiente, { fetchDoDatajud: sim.fetch }),
+      await consumirEnriquecer({ imovelId: novoId('imv') }, ambiente, {
+        fetchDoDatajud: sim.fetch,
+      }),
     ).toEqual({ registrados: 0, consultados: 0, porSituacao: {} })
     const { imovelId } = await imovelComProcessos([])
-    expect(
-      await consumirEnriquecer({ imovelId }, ambiente, { fetchDoDatajud: sim.fetch }),
-    ).toEqual({ registrados: 0, consultados: 0, porSituacao: {} })
+    expect(await consumirEnriquecer({ imovelId }, ambiente, { fetchDoDatajud: sim.fetch })).toEqual(
+      { registrados: 0, consultados: 0, porSituacao: {} },
+    )
     expect(sim.pedidos()).toHaveLength(0)
   })
 
@@ -214,9 +224,13 @@ describe('fila enriquecer (DataJud)', () => {
     ])
     const { ambiente } = ambienteDeTeste()
     await expect(
-      consumirEnriquecer({ imovelId }, { ...ambiente, DATAJUD_API_KEY: undefined }, {
-        fetchDoDatajud: simuladorEmMemoria().fetch,
-      }),
+      consumirEnriquecer(
+        { imovelId },
+        { ...ambiente, DATAJUD_API_KEY: undefined },
+        {
+          fetchDoDatajud: simuladorEmMemoria().fetch,
+        },
+      ),
     ).rejects.toThrow(/DATAJUD_API_KEY/)
   })
 })

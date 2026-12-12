@@ -101,13 +101,11 @@ export default function MapaInterativo({
   const indice = useMemo(() => {
     const s = new Supercluster<{ pin: PinDoMapa }>({ radius: 56, maxZoom: 16 })
     s.load(
-      (pins ?? []).map(
-        (pin): Ponto => ({
-          type: 'Feature',
-          properties: { pin },
-          geometry: { type: 'Point', coordinates: [pin.lng, pin.lat] },
-        }),
-      ),
+      (pins ?? []).map((pin): Ponto => ({
+        type: 'Feature',
+        properties: { pin },
+        geometry: { type: 'Point', coordinates: [pin.lng, pin.lat] },
+      })),
     )
     return s
   }, [pins])
@@ -260,8 +258,7 @@ export default function MapaInterativo({
 
       {erro && (
         <p className="mapa-erro card flutua small" role="alert">
-          Não deu para carregar o mapa agora.{' '}
-          <Link href={linkDaLista}>Ver a lista</Link>
+          Não deu para carregar o mapa agora. <Link href={linkDaLista}>Ver a lista</Link>
         </p>
       )}
 
