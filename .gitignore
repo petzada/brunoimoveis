@@ -7,14 +7,33 @@ node_modules/
 .open-next/
 .wrangler/
 dist/
+out/
 coverage/
 playwright-report/
 test-results/
+*.tsbuildinfo
+next-env.d.ts
+.eslintcache
+
+# PWA gerado no build (Serwist)
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js
+
+# Evals (banco local do evalite)
+.evalite/
+node_modules/.evalite/
 
 # Segredos
 .dev.vars
+**/.dev.vars
 .env
 .env.*
+!.dev.vars.example
+
+# Claude Code: estado local e worktrees
+.claude/worktrees/
+.claude/settings.local.json
 
 # Sistema
 .DS_Store
