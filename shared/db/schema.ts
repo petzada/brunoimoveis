@@ -467,6 +467,13 @@ export const compatibilidade = sqliteTable(
     motivos: json<{ codigo: string; texto: string; peso: number }[]>('motivos').notNull(),
     financeiro: json<ResultadoFinanceiro>('financeiro').notNull(),
     calculadaEm: criadoEm('calculada_em'),
+    /**
+     * Transição do resultado (notificacoes.md §1, para os alertas): o resultado antes da última
+     * mudança (nulo = nunca mudou desde o primeiro cálculo) e quando o resultado atual começou.
+     * Mantidos por `entreUsuarios().gravarCompatibilidades`. Migration 0004.
+     */
+    resultadoAnterior: text('resultado_anterior'),
+    resultadoMudouEm: data('resultado_mudou_em'),
   },
   (t) => [
     primaryKey({ columns: [t.perfilId, t.imovelId] }),

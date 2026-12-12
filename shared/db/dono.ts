@@ -349,11 +349,24 @@ export class EscopoEntreUsuarios {
     return this.banco.insert(usuario).values(linha)
   }
 
-  /** Grava compatibilidades calculadas pelo motor (o dono vem do perfil). */
-  gravarCompatibilidades(linhas: (typeof compatibilidade.$inferInsert)[]) {
+  /**
+   * Grava compatibilidades calculadas pelo motor (o dono vem do perfil). Quando o resultado muda,
+   * guarda o anterior em `resultado_anterior` e o instante em `resultado_mudou_em`; no primeiro
+   * cálculo, `resultado_anterior` fica nulo e `resultado_mudou_em` = `calculada_em`.
+   *
+   * `soSeMudou`: só reescreve a linha existente se o resultado ou a nota mudaram (notificacoes.md
+   * §1: evita escrita à toa). Os demais campos (motivos, financeiro) ficam como estavam.
+   */
+  gravarCompatibilidades(linhas: CompatibilidadeCalculada[], opcoes: { soSeMudou?: boolean } = {}) {
+    const agora = new Date().toISOString()
+    const valores = linhas.map((linha) => {
+      const calculadaEm = linha.calculadaEm ?? agora
+      return { ...linha, calculadaEm, resultadoAnterior: null, resultadoMudouEm: calculadaEm }
+    })
+    const mudouResultado = sql.raw('compatibilidade.resultado is not excluded.resultado')
     return this.banco
       .insert(compatibilidade)
-      .values(linhas)
+      .values(valores)
       .onConflictDoUpdate({
         target: [compatibilidade.perfilId, compatibilidade.imovelId],
         set: {
@@ -362,7 +375,12 @@ export class EscopoEntreUsuarios {
           motivos: compatibilidadeExcluida('motivos'),
           financeiro: compatibilidadeExcluida('financeiro'),
           calculadaEm: compatibilidadeExcluida('calculada_em'),
+          resultadoAnterior: sql`case when ${mudouResultado} then compatibilidade.resultado else compatibilidade.resultado_anterior end`,
+          resultadoMudouEm: sql`case when ${mudouResultado} then excluded.calculada_em else compatibilidade.resultado_mudou_em end`,
         } as never,
+        setWhere: opcoes.soSeMudou
+          ? sql`${mudouResultado} or compatibilidade.nota is not excluded.nota`
+          : undefined,
       })
   }
 
@@ -389,6 +407,12 @@ export class EscopoEntreUsuarios {
     return this.banco.batch(consultas)
   }
 }
+
+/** Compatibilidade calculada pelas regras, pronta para gravar (a transição é da camada de dados). */
+export type CompatibilidadeCalculada = Omit<
+  typeof compatibilidade.$inferInsert,
+  'resultadoAnterior' | 'resultadoMudouEm'
+>
 
 /** Valor que a inserção tentou gravar (`excluded.coluna`), para o upsert. */
 function compatibilidadeExcluida(coluna: string): SQL {
