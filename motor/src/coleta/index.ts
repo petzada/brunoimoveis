@@ -1,11 +1,42 @@
-// Frente A (coleta.md). Stub do T0: a frente A preenche.
-// - rotina (05:00): enfileira `coleta` para cada fonte com a flag `coletor_<fonte>` ligada.
-// - fila `coleta`: roda o `Coletor` da fonte; `documentos`: baixa o PDF no R2 e cria `documento`;
-//   `geocodificar`: fallback OpenCage.
+// Frente A (coleta.md). Módulo do motor:
+// - rotina (05:00 em São Paulo): enfileira `coleta` para cada fonte com coletor e com a flag
+//   `coletor_<fonte>` ligada (D44).
+// - fila `coleta`: roda a coleta da fonte (`./coleta.ts`).
+// - filas `documentos` (A2) e `geocodificar` (A5): chegam nas próximas fatias. Até lá ninguém
+//   produz essas mensagens; se aparecer uma, ela falha e vai para as mortas (não se perde calada).
+//
+// Popular o D1 local com os imóveis reais da Caixa (faz UMA coleta de verdade, dentro das regras):
+//   pnpm db:migrate:local
+//   pnpm dev:motor                     (outro terminal; porta 8787)
+//   curl.exe "http://127.0.0.1:8787/cdn-cgi/local/scheduled?time=1797062400000"
+// O `time` é um instante qualquer às 05:00 em São Paulo (08:00 UTC): dispara a rotina, que enfileira
+// `coleta` (flag `coletor_caixa` ligada). O `pnpm dev` (web) lê o mesmo D1 em `.wrangler/state`.
+import { FONTES_COLETADAS } from '../../../shared/contratos/dominio'
+import { flagLigada } from '../../../shared/flags'
 import type { ModuloDoMotor } from '../modulo'
+import { COLETORES, executarColeta } from './coleta'
 
 export const modulo: ModuloDoMotor = {
   nome: 'coleta',
-  async rotina() {},
-  async consumir() {},
+
+  async rotina({ ambiente }) {
+    for (const fonte of FONTES_COLETADAS) {
+      if (!COLETORES[fonte]) continue
+      if (!(await flagLigada(ambiente.DB, `coletor_${fonte}`))) continue
+      await ambiente.FILA_COLETA.send({ fonte })
+    }
+  },
+
+  async consumir(fila, mensagem, { ambiente }) {
+    if (fila === 'coleta') {
+      const { fonte } = mensagem as { fonte: string }
+      if (!(FONTES_COLETADAS as readonly string[]).includes(fonte)) {
+        console.warn(JSON.stringify({ modulo: 'coleta', evento: 'fonte_sem_coletor', fonte }))
+        return
+      }
+      await executarColeta(fonte as (typeof FONTES_COLETADAS)[number], { ambiente })
+      return
+    }
+    throw new Error(`fila ${fila}: consumidor da frente A ainda não implementado nesta fatia`)
+  },
 }
