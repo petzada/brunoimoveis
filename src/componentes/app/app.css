@@ -1909,3 +1909,217 @@
   background: var(--color-fill-2);
   margin: 0 auto var(--space-4);
 }
+
+/* ---------- Mapa do feed (mockup aprovado fatia1-feed-ficha › Feed, "Mapa" e "Desktop 1280") ----------
+   Celular: o feed abre no mapa (busca e abas por cima, card do pino tocado e a folha "Ver lista");
+   desktop: lista à esquerda e mapa fixo à direita. Pinos de preço (sem foto no M0, D11) e de grupo. */
+.app {
+  .feed-coluna {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
+  }
+  .feed-mapa {
+    display: none;
+  }
+  .mapa-feed {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #eeeeee;
+  }
+  .mapa-feed.foto-mapa::after {
+    display: none;
+  }
+  .pin-cont {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font: inherit;
+    font-size: 13px;
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 4px #ffffff;
+    cursor: pointer;
+  }
+  .pin-preco {
+    border: 0;
+    background: #fff;
+    color: var(--color-text);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 6px #11111126;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .pin-preco.sel {
+    background: var(--color-primary);
+    color: #fff;
+  }
+  .pin-cont:focus-visible,
+  .pin-preco:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .mapa-card {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 80px;
+    z-index: 3;
+  }
+  .mapa-card .card.imovel {
+    display: block;
+    padding: 8px;
+  }
+  .mapa-card .imovel-h .foto {
+    height: 96px;
+  }
+  .mapa-card .imovel-h .foto-legenda {
+    display: none;
+  }
+  .mapa-card .sobre-foto {
+    top: 6px;
+    left: 6px;
+  }
+  .mapa-card .imovel-corpo {
+    min-width: 0;
+  }
+  .mapa-card .imovel-titulo {
+    font-size: 15px;
+    margin: 0;
+  }
+  .mapa-card .imovel-preco {
+    margin-top: 6px;
+  }
+  .mapa-card .imovel-preco strong {
+    font-size: 16px;
+  }
+  .mapa-folha {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    background: var(--color-surface);
+    border-radius: 24px 24px 0 0;
+    padding: 10px 16px 18px;
+    box-shadow: var(--shadow-strong);
+  }
+  .mapa-folha::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-fill-2);
+    margin: 0 auto 10px;
+  }
+  .mapa-folha-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .mapa-folha b {
+    font-weight: var(--weight-medium);
+    font-size: 17px;
+  }
+  .mapa-folha a {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .mapa-erro {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 50%;
+    z-index: 3;
+    padding: 12px 16px;
+  }
+  .maplibregl-ctrl-attrib {
+    font-size: 11px;
+  }
+
+  @media (max-width: 1023.98px) {
+    .vista-mapa .feed-so-lista {
+      display: none;
+    }
+    .vista-mapa .feed-mapa {
+      display: block;
+      position: fixed;
+      inset: 0 0 73px 0;
+      z-index: 20;
+    }
+    .vista-mapa .feed-controles {
+      position: fixed;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      z-index: 21;
+    }
+    .vista-mapa .feed-controles .busca {
+      background: var(--color-surface);
+      box-shadow: var(--shadow);
+    }
+    .vista-mapa .feed-controles .aba:not(.is-sel) {
+      background: var(--color-surface);
+    }
+    .vista-mapa .maplibregl-ctrl-bottom-right,
+    .vista-mapa .maplibregl-ctrl-bottom-left {
+      bottom: 70px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .dfeed.com-mapa {
+      grid-template-columns: minmax(0, 1fr) 440px;
+      gap: 24px;
+      align-items: start;
+    }
+    .dfeed.com-mapa .lista {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .feed-mapa {
+      display: block;
+      position: sticky;
+      top: 16px;
+      height: min(760px, calc(100dvh - 120px));
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+    .mapa-card {
+      right: auto;
+      bottom: 16px;
+      width: 260px;
+    }
+    .mapa-card .imovel-h {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .mapa-card .imovel-h .foto {
+      height: 110px;
+    }
+    .mapa-card .imovel-corpo {
+      padding: 8px 4px 2px;
+    }
+    .mapa-card .imovel-titulo {
+      font-size: 14px;
+    }
+    .mapa-card .imovel-preco strong {
+      font-size: 15px;
+    }
+  }
+}
