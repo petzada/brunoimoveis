@@ -1,0 +1,36 @@
+# Variáveis locais (copie para .dev.vars ou rode `node scripts/credenciais.mjs`, que cria o arquivo e
+# gera os segredos locais). O .dev.vars NUNCA vai para o git. Sem valores reais aqui.
+AMBIENTE="local"
+URL_BASE="http://localhost:3000"
+UFS_ATIVAS="SP"
+MAPA_ESTILO_URL="https://tiles.openfreemap.org/styles/liberty"
+EMAIL_REMETENTE="Leilões (local) <leiloes@exemplo.invalid>"
+
+# Simulador local (pnpm dev:simulador, porta 8788): nada sai para a internet.
+MILLIONSEND_BASE_URL="http://localhost:8788/millionsend"
+MILLIONSEND_API_KEY="simulador"
+TELEGRAM_BASE_URL="http://localhost:8788/telegram"
+TELEGRAM_BOT_TOKEN="simulador"
+TELEGRAM_CHAT_ID="equipe"
+WHATSMIAU_BASE_URL="http://localhost:8788/whatsmiau"
+WHATSMIAU_API_KEY="simulador"
+
+# Gerados por scripts/credenciais.mjs.
+BETTER_AUTH_SECRET=""
+CHAVE_CIFRA_PERFIL=""
+CHAVE_CIFRA_PII=""
+
+# E-mails (separados por vírgula) que nascem com o papel fundador e passam pela trava de convite.
+EMAILS_FUNDADORES=""
+
+# Opcionais no local.
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+IA_REAL=""
+ANTHROPIC_API_KEY=""
+OPENROUTER_API_KEY=""
+OPENCAGE_API_KEY=""
+DATAJUD_API_KEY=""
+SENTRY_DSN=""
+WOOVI_APP_ID=""
+ABACATEPAY_API_KEY=""
