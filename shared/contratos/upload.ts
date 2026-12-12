@@ -49,7 +49,8 @@ export function linkDeEditalSeguro(texto: string): URL | null {
   if (url.protocol !== 'https:') return null
   if (url.username || url.password) return null
   if (url.port && url.port !== '443') return null
-  const host = url.hostname.toLowerCase()
+  // O ponto final do FQDN ("localhost.", "servidor.local.") não pode driblar as regras abaixo.
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '')
   if (host.startsWith('[') || IP_V4.test(host)) return null
   if (!host.includes('.') || host === 'localhost' || host.endsWith('.localhost')) return null
   if (host.endsWith('.local') || host.endsWith('.internal')) return null
