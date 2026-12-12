@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 3 — Mercado e mapa
-- **Passo:** 3 — integração (A, I2 e D mescladas; integrador disparado)
+- **Passo:** 4 — integração concluída (881 testes, e2e 15, evals 12/12, cobertura de mercado 100% na capital); PR
 - **Branch da fatia:** fatia-3-mercado-mapa
 - **Branches de subagentes:** —
 - **PR:** —
