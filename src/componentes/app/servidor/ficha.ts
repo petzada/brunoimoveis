@@ -25,8 +25,8 @@ import { rastrear } from '@shared/rastreio'
 import { etapaDoLeilao, nomeDaModalidade, tituloDoImovel } from '../formato'
 import { naoEncontrado, type SessaoDoApp } from './http'
 import { carregarLeitura, type EstadoDaAnalise, type LeituraDaFicha } from './leitura'
+import { dadosMercado } from '@shared/mercado'
 import {
-  dadosDeMercado,
   mercadoDaFicha,
   processosDaFicha,
   type MercadoDaFicha,
@@ -132,7 +132,7 @@ export async function carregarFicha(
     doUsuario(DB, sessao.usuarioId).compatibilidades(
       and(eq(compatibilidade.perfilId, perfil.id), eq(compatibilidade.imovelId, imovelId)),
     ),
-    dadosDeMercado(DB, linha),
+    dadosMercado(DB, imovelDaLinha(linha)),
     processosDoImovel(DB, imovelId),
   ])
   const leitura = await carregarLeitura(DB, imovelId, situacao)

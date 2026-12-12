@@ -2,16 +2,17 @@
 //
 // Lê as tabelas carregadas pelos scripts offline (`ferramentas/itbi`, `ferramentas/enriquecimento`):
 // - `preco_m2`: medianas de R$/m² (já em área privativa) do distrito do imóvel, por natureza
-//   (`mercado` e `arrematacao`). Imóvel sem distrito (fora de SP ou ainda sem geocodificação) usa a
-//   linha do município inteiro (`MUNICIPIO_INTEIRO`), se houver. Distrito sem linha → sem mediana (as
-//   regras usam a avaliação, com aviso). Não mistura níveis: com distrito, nunca cai para o município
-//   (mercado.md §1.6: com `n < 10`, mesmo juntando os vizinhos, fica sem dado);
+//   (`mercado` e `arrematacao`). Imóvel sem distrito (fora de SP ou ainda sem geocodificação) ou
+//   distrito sem linha → sem mediana: as regras usam a avaliação, com aviso (mercado.md §1.6, lido
+//   literalmente: a mediana é por distrito e, sem dado, "a ficha usa a avaliação"). A linha do
+//   município inteiro (`MUNICIPIO_INTEIRO`) que a carga grava não é usada como recuo (integração da
+//   fatia 3, pedido #77: dúvida registrada para o fundador);
 // - `aluguel_m2`: R$/m² de locação do FipeZAP da cidade, pelo número de dormitórios (1 a 4+) com
 //   recuo para "todos".
 // Só `apartamento` e `casa` têm dado (os usos residenciais do ITBI e do FipeZAP).
 import type { D1Database } from '@cloudflare/workers-types'
 import type { TipoImovel } from '../contratos/dominio'
-import { chaveDeLugar, MUNICIPIO_INTEIRO } from '../contratos/mercado'
+import { chaveDeLugar } from '../contratos/mercado'
 import type { DadosMercado, Imovel } from '../contratos/regras'
 import { aluguelM2Vigente, precosM2Vigentes } from '../db/mercado'
 
@@ -30,10 +31,12 @@ export async function dadosMercado(d1: D1Database, imovel: ImovelParaMercado): P
   if (!TIPOS_COM_MERCADO.includes(imovel.tipo) || !imovel.cidade) return {}
   const municipio = chaveDeLugar(imovel.cidade)
   if (!municipio) return {}
-  const distrito = imovel.distrito ? chaveDeLugar(imovel.distrito) : MUNICIPIO_INTEIRO
+  const distrito = imovel.distrito ? chaveDeLugar(imovel.distrito) : ''
 
   const [precos, aluguel] = await Promise.all([
-    precosM2Vigentes(d1, { municipio, tipo: imovel.tipo, distritos: [distrito] }),
+    distrito
+      ? precosM2Vigentes(d1, { municipio, tipo: imovel.tipo, distritos: [distrito] })
+      : Promise.resolve([]),
     aluguelM2Vigente(d1, {
       municipio,
       uf: imovel.uf,

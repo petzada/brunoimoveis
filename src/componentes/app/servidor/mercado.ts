@@ -3,74 +3,11 @@
 // desses blocos só aparecem no mockup da fatia 3, ainda não aprovado (D31): por enquanto a ficha usa
 // estes dados só no cálculo (valor de mercado pelo ITBI do distrito) e no crédito do FipeZAP.
 //
-// `dadosDeMercado` é PROVISÓRIO: a frente D exporta `dadosMercado(imovel) → DadosMercado`
-// (plano-mvp, linha D) e o job de compatibilidade vai usá-la. Até lá, montamos o mesmo contrato a
-// partir de `shared/db/mercado.ts` (pedido serial da fatia 3, I2). Quando a de D existir, troque a
-// chamada em `carregarFicha` por ela, para a ficha e o feed usarem a mesma conta.
-import type { D1Database } from '@cloudflare/workers-types'
-import { chaveDeLugar, type ProcessoCitadoConsultado } from '@shared/contratos/mercado'
-import type {
-  DadosMercado,
-  EntradaRegras,
-  ResultadoFinanceiro,
-} from '@shared/contratos/regras'
-import type { TipoImovel } from '@shared/contratos/dominio'
-import { aluguelM2Vigente, precosM2Vigentes } from '@shared/db/mercado'
+// Os `DadosMercado` vêm de `dadosMercado(d1, imovel)` da frente D (`@shared/mercado`), a mesma função
+// que o job de compatibilidade usa: o "precisa ter" e a margem da ficha e do feed batem.
+import type { ProcessoCitadoConsultado } from '@shared/contratos/mercado'
+import type { EntradaRegras, ResultadoFinanceiro } from '@shared/contratos/regras'
 import { area as areaDasRegras } from '@shared/regras/entradas'
-
-/** O mínimo do imóvel que a consulta de mercado precisa (a linha do catálogo satisfaz). */
-export interface ImovelParaMercado {
-  cidade: string
-  uf: string
-  tipo: string
-  distrito: string | null
-  quartos: number | null
-}
-
-/** Tipos com preço do m² no ITBI (mercado.md §1: apartamento e casa no M0). */
-const TIPOS_COM_PRECO: readonly TipoImovel[] = ['apartamento', 'casa']
-
-/**
- * Dados de mercado do imóvel (provisório; ver o cabeçalho). Vendas e arrematações vêm do distrito
- * (`imovel.distrito`, já em `chaveDeLugar`); o agrupamento com distritos vizinhos quando há poucas
- * vendas é feito pela carga da frente D. Sem distrito ou sem linha → sem dado: as regras usam a
- * avaliação, com aviso. Aluguel: FipeZAP do município (pelos dormitórios, senão "todos").
- */
-export async function dadosDeMercado(
-  d1: D1Database,
-  imovel: ImovelParaMercado,
-): Promise<DadosMercado> {
-  const municipio = chaveDeLugar(imovel.cidade)
-  const tipo = imovel.tipo as TipoImovel
-  const distrito = imovel.distrito ? chaveDeLugar(imovel.distrito) : null
-  const [precos, aluguel] = await Promise.all([
-    distrito && TIPOS_COM_PRECO.includes(tipo)
-      ? precosM2Vigentes(d1, { municipio, tipo, distritos: [distrito] })
-      : Promise.resolve([]),
-    aluguelM2Vigente(d1, { municipio, uf: imovel.uf, dormitorios: imovel.quartos }),
-  ])
-  const dados: DadosMercado = {}
-  const vendas = precos.find((p) => p.natureza === 'mercado')
-  const arrematacoes = precos.find((p) => p.natureza === 'arrematacao')
-  if (vendas) {
-    dados.medianaMercadoM2Centavos = vendas.medianaCentavosM2
-    dados.nMercado = vendas.n
-  }
-  if (arrematacoes) {
-    dados.medianaArrematacaoM2Centavos = arrematacoes.medianaCentavosM2
-    dados.nArrematacao = arrematacoes.n
-  }
-  const referencia = vendas ?? arrematacoes
-  if (referencia) {
-    dados.distritoMercado = referencia.distrito
-    dados.periodoFimMercado = referencia.periodoFim
-  }
-  if (aluguel) {
-    dados.aluguelM2Centavos = aluguel.centavosM2
-    dados.referenciaAluguel = aluguel.referencia
-  }
-  return dados
-}
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 

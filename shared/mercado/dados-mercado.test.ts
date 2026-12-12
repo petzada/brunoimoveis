@@ -130,7 +130,7 @@ describe('dadosMercado', () => {
     })
   })
 
-  it('sem distrito: município inteiro; distrito sem linha: sem mediana (não cai para o município)', async () => {
+  it('sem distrito ou distrito sem linha: sem mediana (nunca cai para o município; mercado.md §1.6)', async () => {
     await semear()
     const semDistrito = await dadosMercado(env.DB, {
       uf: 'SP',
@@ -138,12 +138,11 @@ describe('dadosMercado', () => {
       tipo: 'apartamento',
       quartos: 7,
     })
-    expect(semDistrito).toMatchObject({
-      medianaMercadoM2Centavos: 1_000_000,
-      distritoMercado: '',
+    // A linha do município inteiro existe (n = 5000), mas não é recuo: as regras usam a avaliação.
+    expect(semDistrito).toEqual({
       aluguelM2Centavos: 6616, // 4+ dormitórios sem série → todos
+      referenciaAluguel: '2026-10',
     })
-    expect(semDistrito.medianaArrematacaoM2Centavos).toBeUndefined()
 
     const distritoSemDado = await dadosMercado(env.DB, {
       uf: 'SP',
