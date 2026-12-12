@@ -27,7 +27,9 @@ import {
   type Imovel,
   type PerfilFinanceiro,
   type Premissas,
+  type ResultadoCompatibilidade,
 } from '../contratos/regras'
+import type { NovoItemDeAlerta } from '../contratos/notificacoes'
 import { ajustesDasLinhas, analiseDaLinha, imovelDaLinha } from '../db/conversores'
 import {
   entreUsuarios,
@@ -39,7 +41,9 @@ import {
 import { perfilDaLinha } from '../db/perfis'
 import { carregarPremissas } from '../db/premissas'
 import { ajusteUsuario, analise, compatibilidade, imovel, perfilFinanceiro } from '../db/schema'
+import { registrarItensDeAlerta } from '../db/notificacoes'
 import { dadosMercado } from '../mercado/dados-mercado'
+import { itemDaTransicao } from './alertas'
 
 export type AlvoDoRecalculo = MensagensDasFilas['compatibilidade']
 
@@ -69,6 +73,8 @@ export interface ResumoDoRecalculo {
   removidos: number
   /** Pares que falharam (perfil que não abre, regra que lançou, resultado fora do contrato). */
   falhas: number
+  /** Itens de alerta (`novo`/`passou_a_caber`) registrados; só no recálculo por imóvel. */
+  alertas: number
 }
 
 /** Parâmetros por consulta no D1 (limite de 100): folga para não encostar. */
@@ -377,15 +383,20 @@ async function recalcularImovel(ctx: Contexto, imovelId: string): Promise<Resumo
     resumo,
   )
   primeiroErro ??= calculo.primeiroErro
+
+  // Resultado de antes, para os alertas (H2): `novo` e `passou_a_caber` saem daqui, só quando o
+  // recálculo vem de mudança no imóvel. Os itens são registrados ANTES de gravar: se a gravação
+  // falhar, a nova tentativa vê o mesmo "antes" e o registro repetido não duplica.
+  const existentes = await ctx.motor.selecionarCampos(
+    { perfilId: compatibilidade.perfilId, resultado: compatibilidade.resultado },
+    compatibilidade,
+    eq(compatibilidade.imovelId, alvo.id),
+  )
+  resumo.alertas = await registrarAlertasDoImovel(ctx, alvo, perfis, existentes, calculo.linhas)
   resumo.gravados = await gravar(ctx.motor, calculo.linhas)
 
   // Perfis que deixaram de casar com o imóvel (cidade ou tipo do imóvel corrigidos na coleta).
   const alcance = new Set(linhasNoAlcance.map((linha) => linha.id))
-  const existentes = await ctx.motor.selecionarCampos(
-    { perfilId: compatibilidade.perfilId },
-    compatibilidade,
-    eq(compatibilidade.imovelId, alvo.id),
-  )
   resumo.removidos = await apagarPares(
     ctx.motor,
     { coluna: compatibilidade.imovelId, valor: alvo.id },
@@ -398,7 +409,40 @@ async function recalcularImovel(ctx: Contexto, imovelId: string): Promise<Resumo
 }
 
 function vazio(): ResumoDoRecalculo {
-  return { perfis: 0, imoveis: 0, calculados: 0, gravados: 0, removidos: 0, falhas: 0 }
+  return { perfis: 0, imoveis: 0, calculados: 0, gravados: 0, removidos: 0, falhas: 0, alertas: 0 }
+}
+
+/** Registra os itens `novo`/`passou_a_caber` dos donos dos perfis. Devolve quantos entraram. */
+async function registrarAlertasDoImovel(
+  ctx: Contexto,
+  alvo: Linha<typeof imovel>,
+  perfis: PerfilFinanceiro[],
+  existentes: { perfilId: string; resultado: string }[],
+  linhas: CompatibilidadeCalculada[],
+): Promise<number> {
+  const antes = new Map(existentes.map((linha) => [linha.perfilId, linha.resultado]))
+  const donos = new Map(perfis.map((perfil) => [perfil.id, perfil.usuarioId]))
+  const porUsuario = new Map<string, NovoItemDeAlerta[]>()
+  for (const linha of linhas) {
+    const usuarioId = donos.get(linha.perfilId)
+    if (!usuarioId) continue
+    const item = itemDaTransicao({
+      anterior: (antes.get(linha.perfilId) as ResultadoCompatibilidade | undefined) ?? null,
+      atual: linha.resultado as ResultadoCompatibilidade,
+      imovel: alvo,
+      perfilId: linha.perfilId,
+      agora: ctx.agora,
+    })
+    if (!item) continue
+    const itens = porUsuario.get(usuarioId) ?? []
+    itens.push(item)
+    porUsuario.set(usuarioId, itens)
+  }
+  let total = 0
+  for (const [usuarioId, itens] of porUsuario) {
+    total += await registrarItensDeAlerta(ctx.d1, usuarioId, itens, ctx.agora)
+  }
+  return total
 }
 
 /**

@@ -112,7 +112,7 @@ describe('enviarNotificacao', () => {
     const pedir = simular(() => Response.json({ id: 'ms-4' }))
     const opcoes = { fetch: pedir as unknown as typeof fetch }
     await expect(
-      enviarNotificacao(AMBIENTE, mensagem({ modelo: 'resumo_diario' }), opcoes),
+      enviarNotificacao(AMBIENTE, mensagem({ modelo: 'isca_a' }), opcoes),
     ).rejects.toThrow(/ainda não existe/)
     await expect(
       enviarNotificacao(AMBIENTE, mensagem({ destino: '+5511999999999' }), opcoes),

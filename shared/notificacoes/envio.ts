@@ -35,7 +35,7 @@ export function notifierDeEmail(ambiente: AmbienteDoEnvio, opcoes: OpcoesDoEnvio
   return {
     canal: 'email',
     async enviar(msg) {
-      const email = montarEmail(msg.modelo, msg.dados, { urlBase: ambiente.URL_BASE })
+      const email = await montarEmail(msg.modelo, msg.dados, { urlBase: ambiente.URL_BASE })
       const provedor = provedorDeEmailDoAmbiente(ambiente, { fetch: opcoes.fetch })
       try {
         const { idNoProvedor } = await provedor.enviar({
@@ -44,6 +44,7 @@ export function notifierDeEmail(ambiente: AmbienteDoEnvio, opcoes: OpcoesDoEnvio
           texto: email.texto,
           html: email.html,
           chaveDeIdempotencia: msg.chaveIdempotencia,
+          ...(email.cabecalhos ? { cabecalhos: email.cabecalhos } : {}),
         })
         return { id: idNoProvedor ?? msg.chaveIdempotencia, status: 'enviado' }
       } catch (erro) {
