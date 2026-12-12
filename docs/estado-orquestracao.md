@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 5 — Alertas, conta e painel
-- **Passo:** 3 — integração (G, H, I1, I2, I3 mescladas; integrador disparado)
+- **Passo:** 4 — integração concluída (1257 testes, e2e 16, evals 19/19; bundle web 2,08 MB e motor 1,52 MB gzip); PR
 - **Branch da fatia:** fatia-5-alertas-conta-painel
 - **Branches de subagentes:** —
 - **PR:** —
