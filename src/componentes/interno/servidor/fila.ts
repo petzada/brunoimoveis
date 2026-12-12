@@ -2,8 +2,12 @@
 // análises que falharam e o custo de IA do dia (o alerta compara com `custo_ia_alerta_usd_dia`).
 import type { D1Database } from '@cloudflare/workers-types'
 import { DESLOCAMENTO_DE_SAO_PAULO_MS } from '@shared/contratos/tempo'
-import { custoIaDoDia, resumoDaFila } from '@shared/db/analises'
-import { analisesQueFalharam, lotesRecentes } from './consultas'
+import {
+  analisesQueFalharam,
+  custoIaDoDia,
+  lotesRecentes,
+  resumoDaFila,
+} from '@shared/db/analises'
 
 /** O dia de hoje em São Paulo (`AAAA-MM-DD`). */
 export function hojeEmSaoPaulo(agora: Date = new Date()): string {

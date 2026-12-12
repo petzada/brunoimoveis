@@ -303,6 +303,9 @@ export type EtapaDoLote = (typeof ETAPAS_DO_LOTE)[number]
 export const STATUS_LOTE = ['montando', 'enviado', 'concluido', 'falhou'] as const
 export type StatusLote = (typeof STATUS_LOTE)[number]
 
+/** Máximo de pedidos num lote da Batch API (analise.md §3). */
+export const MAXIMO_DE_PEDIDOS_POR_LOTE = 500
+
 /** Campos todos `nao_informado`, sem citação: ponto de partida do parser e dos testes. */
 export function camposVazios(origem: CampoExtraido<unknown>['origem'] = 'regra'): CamposAnalise {
   return Object.fromEntries(

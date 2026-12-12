@@ -5,7 +5,7 @@
 // Só análises do CATÁLOGO entram na fila: o especialista nunca vê o upload (F8) de um usuário. A
 // análise de upload que não verifica um campo o deixa `nao_verificado`, sem revisão.
 import type { D1Database } from '@cloudflare/workers-types'
-import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm'
 import {
   CHAVES_CAMPO,
   VALORES_ANALISE_SCHEMA,
@@ -42,20 +42,77 @@ export async function abrirRevisoes(
   if (!(await escopo.primeiro(analise, eq(analise.id, analiseId)))) {
     throw new Error('revisão só para análise do catálogo')
   }
-  const abertas = await escopo
-    .inserir(
-      campoRevisao,
-      pedidos.map((pedido) => ({
-        id: novoId('rev'),
-        analiseId,
-        campo: pedido.campo,
-        motivo: pedido.motivo,
-        valorSugerido: pedido.valorSugerido ?? null,
-      })),
-    )
-    .onConflictDoNothing()
-    .returning()
-  return abertas.length
+  // Até 6 variáveis por linha e no máximo 100 por consulta no D1: em blocos (são até 33 campos).
+  const linhas = pedidos.map((pedido) => ({
+    id: novoId('rev'),
+    analiseId,
+    campo: pedido.campo,
+    motivo: pedido.motivo,
+    valorSugerido: pedido.valorSugerido ?? null,
+  }))
+  let abertas = 0
+  for (let i = 0; i < linhas.length; i += REVISOES_POR_INSERT) {
+    const inseridas = await escopo
+      .inserir(campoRevisao, linhas.slice(i, i + REVISOES_POR_INSERT))
+      .onConflictDoNothing()
+      .returning()
+    abertas += inseridas.length
+  }
+  return abertas
+}
+
+/** Linhas de `campo_revisao` por `insert` (limite de 100 variáveis do D1). */
+const REVISOES_POR_INSERT = 12
+
+export interface RevisaoDetalhada {
+  revisao: LinhaRevisao
+  analise: Pick<
+    Linha<typeof analise>,
+    'id' | 'imovelId' | 'documentoIds' | 'versaoPrompt' | 'modelos' | 'status'
+  >
+  campoAtual: CampoExtraido<unknown> | null
+  imovel: Linha<typeof imovel> | null
+}
+
+/**
+ * Uma revisão (aberta ou fechada) de análise do CATÁLOGO, com o campo atual e o imóvel (painel, I3).
+ * `null` se não existe ou é de upload (F8): o especialista nunca vê o upload (pedido #53).
+ */
+export async function revisaoPorId(d1: D1Database, id: string): Promise<RevisaoDetalhada | null> {
+  const escopo = global(d1)
+  const revisao = await escopo.primeiro(campoRevisao, eq(campoRevisao.id, id))
+  if (!revisao) return null
+  // `global` só enxerga análise sem dono: a de upload volta `null`.
+  const daAnalise = await escopo.primeiro(analise, eq(analise.id, revisao.analiseId))
+  if (!daAnalise) return null
+  const doImovel = daAnalise.imovelId
+    ? await escopo.primeiro(imovel, eq(imovel.id, daAnalise.imovelId))
+    : null
+  const campos = daAnalise.campos as Record<string, CampoExtraido<unknown>> | null
+  return {
+    revisao,
+    analise: {
+      id: daAnalise.id,
+      imovelId: daAnalise.imovelId,
+      documentoIds: daAnalise.documentoIds,
+      versaoPrompt: daAnalise.versaoPrompt,
+      modelos: daAnalise.modelos,
+      status: daAnalise.status,
+    },
+    campoAtual: campos?.[revisao.campo] ?? null,
+    imovel: doImovel,
+  }
+}
+
+/** Quantas revisões do catálogo já foram fechadas (contador "Revisados" do painel). */
+export async function totalDeRevisoesFechadas(d1: D1Database): Promise<number> {
+  return global(d1).contar(
+    campoRevisao,
+    and(
+      isNotNull(campoRevisao.revisadoEm),
+      sql`exists (select 1 from analise where analise.id = ${campoRevisao.analiseId} and analise.usuario_id is null)`,
+    ),
+  )
 }
 
 export interface RevisaoAberta {

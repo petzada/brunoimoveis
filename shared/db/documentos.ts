@@ -6,7 +6,7 @@
 // usuário. O `sha256` é único por dono (pedido #16), e o PDF no R2 é endereçado pelo conteúdo
 // (`chaveDoPdf`): duas linhas podem apontar para o mesmo objeto.
 import type { D1Database } from '@cloudflare/workers-types'
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { chaveDoPdf } from '../contratos/arquivos'
 import type { TipoDocumento } from '../contratos/dominio'
 import { novoId } from '../contratos/ids'
@@ -96,6 +96,24 @@ export async function documentosDoImovel(
 }
 
 /** O que a fila `analise` grava depois de extrair o texto (analise.md §2). */
+/**
+ * Documentos do dono por id, na ordem pedida (edital antes da matrícula, se vier assim). Ids de
+ * outro dono ficam de fora: quem chama confere se vieram todos.
+ */
+export async function documentosPorIds(
+  d1: D1Database,
+  usuarioId: string | null,
+  ids: string[],
+): Promise<LinhaDocumento[]> {
+  if (ids.length === 0) return []
+  const onde = inArray(documento.id, ids)
+  const linhas = usuarioId
+    ? await doUsuario(d1, usuarioId).selecionar(documento, onde)
+    : await global(d1).selecionar(documento, onde)
+  const porId = new Map(linhas.map((linha) => [linha.id, linha]))
+  return ids.map((id) => porId.get(id)).filter((linha) => linha !== undefined)
+}
+
 export interface TextoExtraido {
   paginas: number
   paginasEscaneadas: number

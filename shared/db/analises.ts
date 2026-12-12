@@ -5,8 +5,14 @@
 // `analise` é mista: `usuarioId = null` é o catálogo; preenchido é o upload (F8) daquele usuário.
 // Toda função recebe o dono e passa pela camada com dono (`./dono.ts`).
 import type { D1Database } from '@cloudflare/workers-types'
-import { and, count, desc, eq, gte, inArray, isNull, lt, sql, sum } from 'drizzle-orm'
-import { analiseSchema, type Analise, type EtapaDoLote } from '../contratos/analise'
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql, sum } from 'drizzle-orm'
+import {
+  analiseSchema,
+  MAXIMO_DE_PEDIDOS_POR_LOTE,
+  type Analise,
+  type EtapaDoLote,
+} from '../contratos/analise'
+import type { ImovelBruto } from '../contratos/dominio'
 import type { OperacaoDeIa, ProvedorDeIa } from '../contratos/ia'
 import { novoId } from '../contratos/ids'
 import { DESLOCAMENTO_DE_SAO_PAULO_MS, DIA_MS } from '../contratos/tempo'
@@ -166,25 +172,177 @@ export async function analiseDoImovel(d1: D1Database, imovelId: string): Promise
   }
 }
 
+/** Análises do catálogo por id (as de um lote). */
+export async function analisesDoCatalogo(d1: D1Database, ids: string[]): Promise<LinhaAnalise[]> {
+  if (ids.length === 0) return []
+  return global(d1).selecionar(analise, inArray(analise.id, ids))
+}
+
+/**
+ * Uma análise do catálogo do imóvel para o mesmo conjunto de documentos que ainda está rodando, ou
+ * já concluída na mesma versão de prompt (a fila `analise` repete mensagens).
+ */
+export async function analiseExistente(
+  d1: D1Database,
+  imovelId: string,
+  documentoIds: string[],
+  versaoPrompt: string,
+): Promise<{ id: string; status: string } | null> {
+  const ids = JSON.stringify([...documentoIds].sort())
+  const linhas = await global(d1).selecionar(analise, eq(analise.imovelId, imovelId))
+  const mesma = linhas.find(
+    (linha) =>
+      JSON.stringify([...linha.documentoIds].sort()) === ids &&
+      (linha.status === 'pendente' ||
+        linha.status === 'em_lote' ||
+        (linha.status === 'concluida' && linha.versaoPrompt === versaoPrompt)),
+  )
+  return mesma ? { id: mesma.id, status: mesma.status } : null
+}
+
+/** Análises do catálogo que falharam nos últimos `dias` (painel, I3: "Análises que falharam"). */
+export async function analisesQueFalharam(
+  d1: D1Database,
+  {
+    dias = 7,
+    limite = 50,
+    agora = new Date(),
+  }: { dias?: number; limite?: number; agora?: Date } = {},
+) {
+  const desde = new Date(agora.getTime() - dias * DIA_MS).toISOString()
+  return global(d1)
+    .selecionarCampos(
+      {
+        id: analise.id,
+        imovelId: analise.imovelId,
+        erro: analise.erro,
+        criadaEm: analise.criadaEm,
+        versaoPrompt: analise.versaoPrompt,
+      },
+      analise,
+      and(eq(analise.status, 'falhou'), gte(analise.criadaEm, desde)),
+    )
+    .orderBy(desc(analise.criadaEm), desc(analise.id))
+    .limit(limite)
+}
+
+/**
+ * Dados públicos do imóvel (CSV) que identificam o imóvel no edital (sem dado pessoal): o
+ * `contexto` da `EntradaAnalise`.
+ */
+export async function contextoDoImovel(
+  d1: D1Database,
+  imovelId: string | null,
+): Promise<Partial<ImovelBruto>> {
+  if (!imovelId) return {}
+  const linha = await global(d1).primeiro(imovel, eq(imovel.id, imovelId))
+  if (!linha) return {}
+  return {
+    fonte: linha.fonteId as ImovelBruto['fonte'],
+    chaveFonte: linha.chaveFonte,
+    uf: linha.uf,
+    cidade: linha.cidade,
+    bairro: linha.bairro ?? undefined,
+    endereco: linha.endereco ?? undefined,
+    modalidade: linha.modalidade as ImovelBruto['modalidade'],
+  }
+}
+
 // Lotes da Batch API ---------------------------------------------------------------------------------
 
 export type LinhaLote = Linha<typeof loteAnalise>
 
 /**
- * O lote `montando` daquela etapa, ou um novo. Duas execuções ao mesmo tempo podem abrir dois lotes
- * `montando`; não tem problema: a rotina de 30 min envia todos.
+ * Um lote `montando` daquela etapa com espaço (menos de `MAXIMO_DE_PEDIDOS_POR_LOTE` itens), ou um
+ * novo. Duas execuções ao mesmo tempo podem abrir dois lotes `montando`; não tem problema: a rotina
+ * de 30 min envia todos.
  */
 export async function loteMontando(d1: D1Database, etapa: EtapaDoLote): Promise<LinhaLote> {
   const escopo = global(d1)
   const aberto = await escopo.primeiro(
     loteAnalise,
-    and(eq(loteAnalise.status, 'montando'), eq(loteAnalise.etapa, etapa)),
+    and(
+      eq(loteAnalise.status, 'montando'),
+      eq(loteAnalise.etapa, etapa),
+      sql`json_array_length(${loteAnalise.itens}) < ${MAXIMO_DE_PEDIDOS_POR_LOTE}`,
+    ),
   )
   if (aberto) return aberto
   const [novo] = await escopo
     .inserir(loteAnalise, { id: novoId('lot'), etapa, status: 'montando' })
     .returning()
   return novo!
+}
+
+/** Lotes que a rotina de 30 min manda para a fila `lote_analise`: montando com itens, e enviados. */
+export async function lotesPendentes(d1: D1Database): Promise<LinhaLote[]> {
+  return global(d1)
+    .selecionar(
+      loteAnalise,
+      sql`(${loteAnalise.status} = 'montando' and json_array_length(${loteAnalise.itens}) > 0) or ${loteAnalise.status} = 'enviado'`,
+    )
+    .orderBy(asc(loteAnalise.criadoEm))
+}
+
+export async function lotePorId(d1: D1Database, id: string): Promise<LinhaLote | null> {
+  return global(d1).primeiro(loteAnalise, eq(loteAnalise.id, id))
+}
+
+/** Marca o lote como enviado (só se ainda estava montando). `false` se outro já enviou. */
+export async function marcarLoteEnviado(
+  d1: D1Database,
+  id: string,
+  batchId: string,
+  agora: Date,
+): Promise<boolean> {
+  const alteradas = await global(d1)
+    .atualizar(
+      loteAnalise,
+      { status: 'enviado', batchIdAnthropic: batchId, enviadoEm: agora.toISOString() },
+      and(eq(loteAnalise.id, id), eq(loteAnalise.status, 'montando'))!,
+    )
+    .returning({ id: loteAnalise.id })
+  return alteradas.length > 0
+}
+
+/** Fecha o lote (`concluido` ou `falhou`) com o custo total e o erro (sem dado pessoal). */
+export async function concluirLote(
+  d1: D1Database,
+  id: string,
+  resultado: { status: 'concluido' | 'falhou'; custoUsd: number; erro?: string | null },
+  agora: Date,
+): Promise<void> {
+  await global(d1).atualizar(
+    loteAnalise,
+    {
+      status: resultado.status,
+      custoUsd: resultado.custoUsd,
+      erro: resultado.erro?.slice(0, LIMITE_DO_ERRO) ?? null,
+      concluidoEm: agora.toISOString(),
+    },
+    eq(loteAnalise.id, id),
+  )
+}
+
+/** Os lotes mais novos (painel, I3), com `itens` (a tela mostra só a contagem). */
+export async function lotesRecentes(d1: D1Database, limite = 20) {
+  return global(d1)
+    .selecionarCampos(
+      {
+        id: loteAnalise.id,
+        etapa: loteAnalise.etapa,
+        status: loteAnalise.status,
+        criadoEm: loteAnalise.criadoEm,
+        enviadoEm: loteAnalise.enviadoEm,
+        concluidoEm: loteAnalise.concluidoEm,
+        custoUsd: loteAnalise.custoUsd,
+        erro: loteAnalise.erro,
+        itens: loteAnalise.itens,
+      },
+      loteAnalise,
+    )
+    .orderBy(desc(loteAnalise.criadoEm), desc(loteAnalise.id))
+    .limit(limite)
 }
 
 /**
@@ -275,17 +433,34 @@ export interface CustoDeChamada {
   em?: string
 }
 
-/** Registra o custo de uma ou mais chamadas (analise.md §8). */
+/**
+ * Linhas de `custo_ia` por `insert`: o D1 aceita até 100 variáveis por consulta e cada linha usa
+ * até 12 (pedido #60).
+ */
+export const LINHAS_DE_CUSTO_POR_INSERT = 8
+
+/**
+ * Registra o custo de uma ou mais chamadas (analise.md §8). Muitas linhas vão em blocos de
+ * `LINHAS_DE_CUSTO_POR_INSERT`, num lote atômico do D1.
+ */
 export async function registrarCustoIa(
   d1: D1Database,
   chamadas: CustoDeChamada | CustoDeChamada[],
 ): Promise<void> {
   const lista = Array.isArray(chamadas) ? chamadas : [chamadas]
   if (lista.length === 0) return
-  await global(d1).inserir(
-    custoIa,
-    lista.map((chamada) => ({ id: novoId('cia'), ...chamada, lote: chamada.lote ?? false })),
-  )
+  const escopo = global(d1)
+  const linhas = lista.map((chamada) => ({
+    id: novoId('cia'),
+    ...chamada,
+    lote: chamada.lote ?? false,
+  }))
+  const blocos = []
+  for (let i = 0; i < linhas.length; i += LINHAS_DE_CUSTO_POR_INSERT) {
+    blocos.push(escopo.inserir(custoIa, linhas.slice(i, i + LINHAS_DE_CUSTO_POR_INSERT)))
+  }
+  if (blocos.length === 1) await blocos[0]
+  else await escopo.lote(blocos as unknown as Parameters<typeof escopo.lote>[0])
 }
 
 /** Início e fim (UTC, ISO) de um dia `AAAA-MM-DD` de São Paulo. */

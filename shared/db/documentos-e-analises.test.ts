@@ -3,32 +3,53 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
-import { camposVazios, type Analise } from '../contratos/analise'
+import {
+  CHAVES_CAMPO,
+  camposVazios,
+  MAXIMO_DE_PEDIDOS_POR_LOTE,
+  type Analise,
+} from '../contratos/analise'
 import { novoId } from '../contratos/ids'
 import {
   adicionarAoLote,
   analiseDoImovel,
+  analiseExistente,
   analisePorId,
+  analisesDoCatalogo,
+  analisesQueFalharam,
+  concluirLote,
+  contextoDoImovel,
   criarAnalise,
   custoIaDoDia,
   custoIaDoImovel,
   gravarResultadoDaAnalise,
   limitesDoDiaEmSaoPaulo,
   loteMontando,
+  lotePorId,
+  lotesPendentes,
+  lotesRecentes,
   marcarAnaliseFalhou,
+  marcarLoteEnviado,
   registrarCustoIa,
   resumoDaFila,
 } from './analises'
 import {
   documentosDoImovel,
+  documentosPorIds,
   gravarDocumento,
   gravarTextoDoDocumento,
   ligarDocumentoAoImovel,
   marcarAnalisePedida,
 } from './documentos'
 import { doUsuario, global } from './dono'
-import { abrirRevisoes, corrigirCampo, revisoesAbertas } from './revisoes'
-import { analise, documento, imovel, loteAnalise } from './schema'
+import {
+  abrirRevisoes,
+  corrigirCampo,
+  revisaoPorId,
+  revisoesAbertas,
+  totalDeRevisoesFechadas,
+} from './revisoes'
+import { analise, campoRevisao, custoIa, documento, imovel, loteAnalise } from './schema'
 import { bancoDeTeste, criarUsuarioDeTeste, testarIsolamento } from './testes/isolamento'
 
 const sha = (letra: string) => letra.repeat(64)
@@ -253,6 +274,132 @@ describe('lotes', () => {
     expect(resumo.lotes).toEqual(
       expect.arrayContaining([{ status: 'enviado', etapa: 'extracao', total: 1 }]),
     )
+  })
+})
+
+describe('lotes: ciclo da Batch API (pedido #56)', () => {
+  it('loteMontando respeita 500 itens; enviar, pendentes, concluir e lotes recentes', async () => {
+    const d1 = bancoDeTeste()
+    const cheio = await loteMontando(d1, 'riscos')
+    const ids = Array.from({ length: MAXIMO_DE_PEDIDOS_POR_LOTE }, (_, i) => `ana_cheio_${i}`)
+    await global(d1).atualizar(loteAnalise, { itens: ids }, eq(loteAnalise.id, cheio.id))
+    const outro = await loteMontando(d1, 'riscos')
+    expect(outro.id).not.toBe(cheio.id)
+
+    const a = await criarAnalise(d1, null, { imovelId: null, documentoIds: ['d'], versaoPrompt: 'v' })
+    expect(await adicionarAoLote(d1, outro.id, [a])).toBe(true)
+    const pendentes = (await lotesPendentes(d1)).map((lote) => lote.id)
+    expect(pendentes).toEqual(expect.arrayContaining([cheio.id, outro.id]))
+
+    const agora = new Date('2026-12-12T12:00:00.000Z')
+    expect(await marcarLoteEnviado(d1, outro.id, 'msgbatch_x', agora)).toBe(true)
+    expect(await marcarLoteEnviado(d1, outro.id, 'msgbatch_y', agora)).toBe(false)
+    expect(await lotePorId(d1, outro.id)).toMatchObject({
+      status: 'enviado',
+      batchIdAnthropic: 'msgbatch_x',
+    })
+    await concluirLote(d1, outro.id, { status: 'concluido', custoUsd: 0.5 }, agora)
+    expect((await lotesPendentes(d1)).map((lote) => lote.id)).not.toContain(outro.id)
+    const recente = (await lotesRecentes(d1, 200)).find((lote) => lote.id === outro.id)
+    expect(recente).toMatchObject({ status: 'concluido', custoUsd: 0.5, itens: [a] })
+    expect((await analisesDoCatalogo(d1, [a, 'ana_nenhuma'])).map((l) => l.id)).toEqual([a])
+  })
+
+  it('analiseExistente, analisesQueFalharam e contextoDoImovel (só catálogo)', async () => {
+    const d1 = bancoDeTeste()
+    const imovelId = await novoImovel(d1)
+    const id = await criarAnalise(d1, null, {
+      imovelId,
+      documentoIds: ['doc_b', 'doc_a'],
+      versaoPrompt: 'v1',
+    })
+    expect(await analiseExistente(d1, imovelId, ['doc_a', 'doc_b'], 'v1')).toEqual({
+      id,
+      status: 'pendente',
+    })
+    expect(await analiseExistente(d1, imovelId, ['doc_a'], 'v1')).toBeNull()
+    await marcarAnaliseFalhou(d1, null, id, 'sintético')
+    expect(await analiseExistente(d1, imovelId, ['doc_a', 'doc_b'], 'v1')).toBeNull()
+    const falhas = await analisesQueFalharam(d1, { dias: 1 })
+    expect(falhas.find((f) => f.id === id)).toMatchObject({ imovelId, erro: 'sintético' })
+    expect(await contextoDoImovel(d1, imovelId)).toMatchObject({
+      fonte: 'caixa',
+      uf: 'SP',
+      modalidade: 'leilao_sfi',
+    })
+    expect(await contextoDoImovel(d1, null)).toEqual({})
+  })
+
+  it('documentosPorIds: na ordem pedida e só do dono', async () => {
+    const d1 = bancoDeTeste()
+    const usuario = await criarUsuarioDeTeste(d1)
+    const { documento: a } = await gravarDocumento(d1, null, {
+      tipo: 'edital',
+      origem: 'coleta',
+      sha256: sha('7'),
+    })
+    const { documento: b } = await gravarDocumento(d1, null, {
+      tipo: 'matricula',
+      origem: 'coleta',
+      sha256: sha('8'),
+    })
+    const { documento: deUsuario } = await gravarDocumento(d1, usuario, {
+      tipo: 'edital',
+      origem: 'upload',
+      sha256: sha('9'),
+    })
+    expect((await documentosPorIds(d1, null, [b.id, a.id, deUsuario.id])).map((d) => d.id)).toEqual(
+      [b.id, a.id],
+    )
+    expect((await documentosPorIds(d1, usuario, [a.id, deUsuario.id])).map((d) => d.id)).toEqual([
+      deUsuario.id,
+    ])
+  })
+})
+
+describe('limite de 100 variáveis do D1 (pedido #60)', () => {
+  it('registrarCustoIa grava 20 linhas de uma vez', async () => {
+    const d1 = bancoDeTeste()
+    const imovelId = await novoImovel(d1)
+    await registrarCustoIa(
+      d1,
+      Array.from({ length: 20 }, () => ({
+        provedor: 'openrouter' as const,
+        modelo: 'typesafe/jev-1.14',
+        operacao: 'jev' as const,
+        imovelId,
+        tokensEntrada: 10,
+        tokensSaida: 1,
+        tokensEmCache: 0,
+        custoUsd: 0.001,
+        // Dia sem outro custo nos testes deste arquivo (a soma do dia é testada abaixo).
+        em: '2020-01-01T12:00:00.000Z',
+      })),
+    )
+    expect(await global(d1).contar(custoIa, eq(custoIa.imovelId, imovelId))).toBe(20)
+  })
+
+  it('abrirRevisoes abre todos os campos de uma vez', async () => {
+    const d1 = bancoDeTeste()
+    const imovelId = await novoImovel(d1)
+    const id = await criarAnalise(d1, null, { imovelId, documentoIds: ['d'], versaoPrompt: 'v' })
+    await gravarResultadoDaAnalise(d1, null, analiseConcluida(id, imovelId, ['d']))
+    const pedidos = CHAVES_CAMPO.map((campo) => ({
+      campo,
+      motivo: 'outro' as const,
+      valorSugerido: null,
+    }))
+    const fechadasAntes = await totalDeRevisoesFechadas(d1)
+    expect(await abrirRevisoes(d1, id, pedidos)).toBe(CHAVES_CAMPO.length)
+    const [uma] = await global(d1).selecionar(campoRevisao, eq(campoRevisao.analiseId, id))
+    expect(await revisaoPorId(d1, uma!.id)).toMatchObject({
+      revisao: { id: uma!.id },
+      analise: { id, imovelId },
+      imovel: { id: imovelId },
+    })
+    expect(await totalDeRevisoesFechadas(d1)).toBe(fechadasAntes)
+    // Não deixa revisões abertas para os testes seguintes do arquivo.
+    await global(d1).apagar(campoRevisao, eq(campoRevisao.analiseId, id))
   })
 })
 

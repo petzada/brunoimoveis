@@ -8,9 +8,14 @@ import { CHAVES_CAMPO } from '@shared/contratos/analise'
 import type { CampoExtraido, Citacao } from '@shared/contratos/dominio'
 import { documentosDoImovel } from '@shared/db/documentos'
 import { global, type Linha } from '@shared/db/dono'
-import { corrigirCampo, revisoesAbertas, type RevisaoAberta } from '@shared/db/revisoes'
+import {
+  corrigirCampo,
+  revisaoPorId,
+  revisoesAbertas,
+  totalDeRevisoesFechadas,
+  type RevisaoAberta,
+} from '@shared/db/revisoes'
 import { imovel } from '@shared/db/schema'
-import { revisaoPorId, totalDeRevisoesFechadas } from './consultas'
 import { ErroDoPainel, type SessaoDoPainel } from './http'
 
 export const LIMITE_PADRAO = 50

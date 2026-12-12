@@ -36,28 +36,26 @@ import type { MensagensDasFilas } from '../../../shared/contratos/filas'
 import { DESLOCAMENTO_DE_SAO_PAULO_MS } from '../../../shared/contratos/tempo'
 import {
   adicionarAoLote,
-  criarAnalise,
-  custoIaDoDia,
-  gravarResultadoDaAnalise,
-  marcarAnaliseFalhou,
-  registrarCustoIa,
-  type CustoDeChamada,
-  type LinhaAnalise,
-} from '../../../shared/db/analises'
-import { carregarPremissas } from '../../../shared/db/premissas'
-import { abrirRevisoes } from '../../../shared/db/revisoes'
-import { flagLigada } from '../../../shared/flags'
-import {
   analiseExistente,
   analisesDoCatalogo,
   concluirLote,
   contextoDoImovel,
-  documentosDoCatalogo,
-  loteComEspaco,
+  criarAnalise,
+  custoIaDoDia,
+  gravarResultadoDaAnalise,
+  loteMontando,
   lotePorId,
   lotesPendentes,
+  marcarAnaliseFalhou,
   marcarLoteEnviado,
-} from './persistencia'
+  registrarCustoIa,
+  type CustoDeChamada,
+  type LinhaAnalise,
+} from '../../../shared/db/analises'
+import { documentosPorIds } from '../../../shared/db/documentos'
+import { carregarPremissas } from '../../../shared/db/premissas'
+import { abrirRevisoes } from '../../../shared/db/revisoes'
+import { flagLigada } from '../../../shared/flags'
 import { documentosParaAnalise, fallbackDoWorkersAi, transcricaoLigada } from './textos'
 
 export type Log = (evento: string, dados?: Record<string, unknown>) => void
@@ -101,8 +99,6 @@ async function preparar(
 
 // Custo --------------------------------------------------------------------------------------------
 
-const LINHAS_DE_CUSTO_POR_INSERT = 8
-
 const diaEmSaoPaulo = (agora: Date) =>
   new Date(agora.getTime() - DESLOCAMENTO_DE_SAO_PAULO_MS).toISOString().slice(0, 10)
 
@@ -115,11 +111,11 @@ export async function registrarCustos(
   if (chamadas.length === 0) return
   const dia = diaEmSaoPaulo(agora)
   const antes = await custoIaDoDia(ambiente.DB, dia)
-  const linhas = chamadas.map((chamada) => ({ ...chamada, em: chamada.em ?? agora.toISOString() }))
-  // O D1 aceita até 100 variáveis por consulta (12 colunas por linha): grava em blocos de 8 (#60).
-  for (let i = 0; i < linhas.length; i += LINHAS_DE_CUSTO_POR_INSERT) {
-    await registrarCustoIa(ambiente.DB, linhas.slice(i, i + LINHAS_DE_CUSTO_POR_INSERT))
-  }
+  // `registrarCustoIa` grava em blocos (limite de 100 variáveis do D1, pedido #60).
+  await registrarCustoIa(
+    ambiente.DB,
+    chamadas.map((chamada) => ({ ...chamada, em: chamada.em ?? agora.toISOString() })),
+  )
   const depois = antes + chamadas.reduce((soma, c) => soma + c.custoUsd, 0)
   const limite = (await carregarPremissas(ambiente.DB)).numeros.custo_ia_alerta_usd_dia
   if (limite > 0 && antes <= limite && depois > limite) {
@@ -150,7 +146,7 @@ export async function consumirAnalise(
     return existente.id
   }
 
-  const linhas = await documentosDoCatalogo(ambiente.DB, documentoIds)
+  const linhas = await documentosPorIds(ambiente.DB, null, documentoIds)
   if (linhas.length !== documentoIds.length) {
     throw new Error('documento da análise não encontrado no catálogo')
   }
@@ -208,7 +204,7 @@ export async function consumirAnalise(
 
 async function adicionarNoLote(ambiente: AmbienteDoMotor, etapa: EtapaDoLote, id: string) {
   for (let tentativa = 0; tentativa < 3; tentativa++) {
-    const lote = await loteComEspaco(ambiente.DB, etapa)
+    const lote = await loteMontando(ambiente.DB, etapa)
     if (await adicionarAoLote(ambiente.DB, lote.id, [id])) return
   }
   throw new Error('não consegui pôr a análise num lote montando')
@@ -250,7 +246,7 @@ async function insumos(
   const documentos = await documentosParaAnalise(
     ambiente,
     null,
-    await documentosDoCatalogo(ambiente.DB, linha.documentoIds),
+    await documentosPorIds(ambiente.DB, null, linha.documentoIds),
     {},
   )
   return { documentos, contexto: await contextoDoImovel(ambiente.DB, linha.imovelId) }

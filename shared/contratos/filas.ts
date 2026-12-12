@@ -12,8 +12,16 @@ export interface MensagensDasFilas {
   coleta: { fonte: FonteId }
   /** coletor (A) → baixa o PDF no R2, cria `documento` + `imovel_documento`. */
   documentos: { imovelId: string; tipo: TipoDocumento; url: string }
-  /** documentos / upload F8 → frente B: extrai o texto e analisa. */
-  analise: { imovelId: string | null; documentoIds: string[]; modo: 'lote' | 'imediato' }
+  /**
+   * documentos / upload F8 → frente B: extrai o texto e analisa. `usuarioId`: dono dos documentos no
+   * upload (F8, `imovelId` nulo), para ler pela camada com dono (pedido #58; uso real na fatia 4).
+   */
+  analise: {
+    imovelId: string | null
+    documentoIds: string[]
+    modo: 'lote' | 'imediato'
+    usuarioId?: string
+  }
   /** cron a cada 30 min → envia e coleta lotes da Batch API. */
   lote_analise: { loteId: string }
   /** análise concluída → frente D: DataJud e dados de mercado. */
@@ -99,6 +107,9 @@ export const SCHEMAS_DAS_FILAS = {
     imovelId: z.string().min(1).nullable(),
     documentoIds: z.array(z.string().min(1)).min(1),
     modo: z.enum(['lote', 'imediato']),
+    usuarioId: z.string().min(1).optional(),
+  }).refine((m) => m.imovelId !== null || m.usuarioId !== undefined, {
+    message: 'análise de upload (imovelId nulo) precisa do usuarioId',
   }),
   lote_analise: z.object({ loteId: z.string().min(1) }),
   enriquecer: z.object({ imovelId: z.string().min(1) }),
