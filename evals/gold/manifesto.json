@@ -1,0 +1,54 @@
+{
+  "versao": 1,
+  "descricao": "Gold set da análise (analise.md §9). Casos 'sintetico' vêm de fixtures/analise e rodam no CI contra o simulador. Casos 'local' apontam para PDFs em .dados-locais/gold/ (DADOS_LOCAIS), nunca versionados (D38); entram na conta só com anotado=true e IA_REAL=1. Meta: 50 Caixa (≥10 matrículas escaneadas), 20 Mega/Frazão, 10 judiciais. O Bruno anota os campos de risco.",
+  "casos": [
+    {
+      "id": "sintetico-caixa-sfi-01",
+      "origem": "sintetico",
+      "fonte": "caixa",
+      "descricao": "Edital SFI (lista com 4 imóveis) + matrícula com 2 CPFs e página escaneada",
+      "anotado": true,
+      "escaneada": true,
+      "documentos": [
+        { "tipo": "edital", "fixture": "EDITAL_SFI" },
+        { "tipo": "matricula", "fixture": "MATRICULA", "paginaEscaneada": true }
+      ],
+      "variacao": null
+    },
+    {
+      "id": "sintetico-caixa-sfi-02-haiku-erra-categorico",
+      "origem": "sintetico",
+      "fonte": "caixa",
+      "descricao": "Mesmo par; a extração (simulada) erra 'ocupacao' e 'aceita_fgts' para medir a detecção do Jev",
+      "anotado": true,
+      "escaneada": false,
+      "documentos": [
+        { "tipo": "edital", "fixture": "EDITAL_SFI" },
+        { "tipo": "matricula", "fixture": "MATRICULA" }
+      ],
+      "variacao": {
+        "erros": {
+          "ocupacao": "desocupado",
+          "aceita_fgts": "sim"
+        }
+      }
+    },
+    {
+      "id": "sintetico-caixa-sfi-03-valor-trocado",
+      "origem": "sintetico",
+      "fonte": "caixa",
+      "descricao": "Mesmo par; a extração (simulada) troca um dígito do valor de avaliação: a conferência no trecho tem de pegar",
+      "anotado": true,
+      "escaneada": false,
+      "documentos": [
+        { "tipo": "edital", "fixture": "EDITAL_SFI" },
+        { "tipo": "matricula", "fixture": "MATRICULA" }
+      ],
+      "variacao": {
+        "erros": {
+          "valor_avaliacao": "R$ 360.000,00"
+        }
+      }
+    }
+  ]
+}
