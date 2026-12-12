@@ -11,7 +11,7 @@ import {
 } from './index'
 
 describe('apagarConta', () => {
-  it('marca a exclusão para 24 h depois, derruba as sessões e não adia em pedido repetido', async () => {
+  it('marca a exclusão para 23 h 45 depois (some em até 24 h), derruba as sessões e não adia em pedido repetido', async () => {
     const d1 = bancoDeTeste()
     const a = await criarUsuarioDeTeste(d1, 'a')
     const b = await criarUsuarioDeTeste(d1, 'b')
@@ -27,13 +27,13 @@ describe('apagarConta', () => {
     }
 
     const marcada = await apagarConta(d1, a, new Date('2026-12-14T10:00:00Z'))
-    expect(marcada.apagarEm).toBe('2026-12-15T10:00:00.000Z')
+    expect(marcada.apagarEm).toBe('2026-12-15T09:45:00.000Z')
     expect(await doUsuario(d1, a).contar(sessao)).toBe(0)
     expect(await doUsuario(d1, b).contar(sessao)).toBe(1)
     expect((await doUsuario(d1, b).eu())?.apagarEm).toBeNull()
 
     const de_novo = await apagarConta(d1, a, new Date('2026-12-14T20:00:00Z'))
-    expect(de_novo.apagarEm).toBe('2026-12-15T10:00:00.000Z')
+    expect(de_novo.apagarEm).toBe('2026-12-15T09:45:00.000Z')
 
     await cancelarExclusao(d1, a)
     expect((await doUsuario(d1, a).eu())?.apagarEm).toBeNull()
