@@ -93,6 +93,7 @@ test.beforeAll(() => {
   sql(
     [
       `delete from perfil_financeiro where usuario_id in (select id from usuario where email = ${aspas(FUNDADOR_E2E)});`,
+      `delete from favorito where usuario_id in (select id from usuario where email = ${aspas(FUNDADOR_E2E)});`,
       `delete from imovel_fts where imovel_id like 'imv_e2e_%';`,
       `delete from imovel where id like 'imv_e2e_%';`,
       ...IMOVEIS.map(
@@ -236,4 +237,35 @@ test('mapa do feed: pinos da aba, card do pino e a vista do celular', async ({ p
   await expect(mapa).toBeHidden()
   await page.getByRole('link', { name: 'Mapa', exact: true }).click()
   await expect(pinos).toHaveCount(2)
+})
+
+// Favoritar (fatia 4; o coração está no mockup aprovado fatia1-feed-ficha: sobre a foto do card e
+// no topo da ficha). Usa o perfil e as compatibilidades gravadas no primeiro teste.
+test('coração do card e da ficha guarda e tira dos favoritos', async ({ page }) => {
+  test.setTimeout(120_000)
+  const totalDeFavoritos = async () =>
+    ((await (await page.request.get('/api/favoritos')).json()) as { total: number }).total
+  await entrar(page)
+  await expect(page).toHaveURL(/\/inicio/)
+  await expect(page.getByTestId('card-imovel')).toHaveCount(2)
+
+  // No card: o clique no coração não abre a ficha.
+  const coracao = page.getByTestId('favoritar').first()
+  await expect(coracao).toHaveAttribute('aria-pressed', 'false')
+  await expect(async () => {
+    await coracao.click()
+    await expect(coracao).toHaveAttribute('aria-pressed', 'true', { timeout: 2_000 })
+  }).toPass({ timeout: 60_000 })
+  await expect(page).toHaveURL(/\/inicio/)
+  await expect.poll(totalDeFavoritos).toBe(1)
+
+  // Depois de recarregar, o coração continua marcado; na ficha também.
+  await page.reload()
+  await expect(page.getByTestId('favoritar').first()).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('card-imovel').first().click()
+  const daFicha = page.getByRole('button', { name: 'Tirar dos favoritos' })
+  await expect(daFicha).toBeVisible()
+  await daFicha.click()
+  await expect(page.getByRole('button', { name: 'Guardar nos favoritos' })).toBeVisible()
+  await expect.poll(totalDeFavoritos).toBe(0)
 })

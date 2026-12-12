@@ -510,6 +510,17 @@
     filter: grayscale(1);
     opacity: 0.6;
   }
+  /* Card com o coração: o botão é irmão do link (botão dentro de link não é HTML válido) e fica
+     sobre a foto, à direita, na mesma linha do selo (padding do card + recuo do .sobre-foto). */
+  .card-com-acao {
+    position: relative;
+    display: grid;
+  }
+  .card-com-acao > .favoritar-no-card {
+    position: absolute;
+    top: calc(var(--space-3) * 2);
+    right: calc(var(--space-3) * 2);
+  }
   .imovel.is-encerrado .imovel-preco,
   .imovel.is-encerrado .imovel-titulo {
     color: var(--color-text-muted);
