@@ -12,6 +12,14 @@ import { RESULTADOS_COMPATIBILIDADE } from './regras'
 /** Chave de glossário: minúsculas, sem acento, palavras separadas por `_` (ex.: `consolidacao`). */
 export const CHAVE_GLOSSARIO = /^[a-z0-9]+(_[a-z0-9]+)*$/
 
+/**
+ * Tetos dos textos editados no painel (pedido #89 e): sem eles um corpo enorme passava pelo schema e
+ * o D1 devolvia erro 500. Folgados: o maior texto dos seeds da G tem ~3 mil caracteres.
+ */
+export const TAMANHO_MAXIMO_DO_TERMO = 120
+export const TAMANHO_MAXIMO_DO_TEXTO_MD = 20_000
+export const TAMANHO_MAXIMO_DA_CITACAO = 2_000
+
 /** Uma linha da tabela `glossario`. */
 export interface TermoGlossario {
   chave: string
@@ -25,10 +33,10 @@ export interface TermoGlossario {
 }
 
 export const termoGlossarioSchema = z.object({
-  chave: z.string().regex(CHAVE_GLOSSARIO),
-  termo: z.string().trim().min(1),
+  chave: z.string().max(80).regex(CHAVE_GLOSSARIO),
+  termo: z.string().trim().min(1).max(TAMANHO_MAXIMO_DO_TERMO),
   curto: z.string().trim().min(1).max(280),
-  longoMd: z.string().trim().min(1),
+  longoMd: z.string().trim().min(1).max(TAMANHO_MAXIMO_DO_TEXTO_MD),
   publicado: z.boolean(),
 }) satisfies z.ZodType<TermoGlossario>
 
@@ -53,9 +61,9 @@ export interface RegraModalidade {
 
 export const regraModalidadeSchema = z.object({
   modalidade: modalidadeSchema,
-  textoMd: z.string().trim().min(1),
-  citacaoFonte: z.string().trim().min(1),
-  revisadoPor: z.string().min(1).nullable(),
+  textoMd: z.string().trim().min(1).max(TAMANHO_MAXIMO_DO_TEXTO_MD),
+  citacaoFonte: z.string().trim().min(1).max(TAMANHO_MAXIMO_DA_CITACAO),
+  revisadoPor: z.string().min(1).max(TAMANHO_MAXIMO_DO_TERMO).nullable(),
   revisadoEm: z.iso.datetime({ offset: true }).or(z.iso.date()).nullable(),
 }) satisfies z.ZodType<RegraModalidade>
 
