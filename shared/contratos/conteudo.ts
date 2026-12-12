@@ -108,7 +108,9 @@ const botaoSchema = z.object({ rotulo: textoCurto(40), url: textoCurto(200) }).s
 
 export const textoDeEmailSchema = z
   .object({
-    modelo: z.enum(MODELOS_DE_EMAIL_COM_TEXTO as [ModeloDeEmailComTexto, ...ModeloDeEmailComTexto[]]),
+    modelo: z.enum(
+      MODELOS_DE_EMAIL_COM_TEXTO as [ModeloDeEmailComTexto, ...ModeloDeEmailComTexto[]],
+    ),
     /** Quando a mensagem sai (documentação para a H). */
     quando: textoCurto(400),
     /** Assunto: curto para caber no celular. */

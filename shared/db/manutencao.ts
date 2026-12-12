@@ -14,6 +14,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { and, eq, inArray, isNotNull, lte, sql, type SQL } from 'drizzle-orm'
 import {
   DIAS_DE_RETENCAO_DA_FOTO,
+  DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA,
   DIAS_DE_RETENCAO_DO_PDF_COLETADO,
   MAXIMO_DE_ITENS_POR_MANUTENCAO,
 } from '../contratos/retencao'
@@ -326,4 +327,38 @@ export async function apagarContaMarcada(
       .returning({ id: usuario.id }),
   ])) as [unknown, unknown, { id: string }[]]
   return apagados.length > 0 ? { apagada: true, documentos } : { apagada: false, documentos: [] }
+}
+
+// Links mágicos e sessões vencidos (pedido #89 c) ------------------------------------------------
+
+/**
+ * Apaga os links mágicos (`verificacao`, com o e-mail no identificador) já vencidos. Um link vencido
+ * não serve para nada; o Better Auth só apaga o que é usado. Devolve quantos saíram.
+ */
+export async function apagarVerificacoesVencidas(
+  d1: D1Database,
+  agora: Date = new Date(),
+): Promise<number> {
+  // Tabela do login, sem dono: atravessa usuários por definição (rotina da plataforma).
+  const resultado = await d1
+    .prepare('delete from verificacao where expira_em <= ?')
+    .bind(agora.toISOString())
+    .run()
+  return resultado.meta.changes ?? 0
+}
+
+/**
+ * Apaga as sessões vencidas há mais de `DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA` dias (a linha tem IP e
+ * navegador). Sessão viva ou recém-vencida fica. Devolve quantas saíram.
+ */
+export async function apagarSessoesVencidas(
+  d1: D1Database,
+  agora: Date = new Date(),
+): Promise<number> {
+  const corte = new Date(agora.getTime() - DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA * DIA_MS)
+  const resultado = await d1
+    .prepare('delete from sessao where expira_em <= ?')
+    .bind(corte.toISOString())
+    .run()
+  return resultado.meta.changes ?? 0
 }

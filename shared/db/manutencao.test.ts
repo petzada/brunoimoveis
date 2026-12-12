@@ -12,7 +12,9 @@ import { doUsuario, entreUsuarios, global } from './dono'
 import {
   apagarContaMarcada,
   apagarDocumentosDoCatalogo,
+  apagarSessoesVencidas,
   apagarUploads,
+  apagarVerificacoesVencidas,
   contasParaApagar,
   documentosDoCatalogoVencidos,
   fotosVencidas,
@@ -394,5 +396,46 @@ describe('contas marcadas para exclusão', () => {
     const rotina = entreUsuarios(d1, 'teste')
     expect(await rotina.contar(usuario, eq(usuario.id, cancelou))).toBe(1)
     expect(await rotina.contar(usuario, eq(usuario.id, noPrazo))).toBe(1)
+  })
+})
+
+describe('links mágicos e sessões vencidos (pedido #89 c)', () => {
+  const AGORA = new Date('2027-06-01T06:00:00.000Z')
+  const iso = (dias: number) => new Date(AGORA.getTime() + dias * 86_400_000).toISOString()
+
+  it('link vencido sai; link vivo fica', async () => {
+    const d1 = bancoDeTeste()
+    const inserir = (id: string, expira: string) =>
+      d1
+        .prepare(
+          'insert into verificacao (id, identificador, valor, expira_em, criado_em, atualizado_em) values (?, ?, ?, ?, ?, ?)',
+        )
+        .bind(id, `${id}@teste.invalid`, 'token', expira, iso(-1), iso(-1))
+    await d1.batch([inserir('ver_vencido', iso(-0.01)), inserir('ver_vivo', iso(0.01))])
+    expect(await apagarVerificacoesVencidas(d1, AGORA)).toBe(1)
+    const sobra = await d1.prepare('select id from verificacao').all<{ id: string }>()
+    expect(sobra.results.map((linha) => linha.id)).toEqual(['ver_vivo'])
+  })
+
+  it('sessão vencida há mais de 6 meses sai; recém-vencida e viva ficam', async () => {
+    const d1 = bancoDeTeste()
+    const dono = await criarUsuarioDeTeste(d1, 'sessoes')
+    const inserir = (id: string, expira: string) =>
+      d1
+        .prepare(
+          'insert into sessao (id, usuario_id, token, expira_em, ip, criado_em, atualizado_em) values (?, ?, ?, ?, ?, ?, ?)',
+        )
+        .bind(id, dono, `tok_${id}`, expira, '203.0.113.9', iso(-400), iso(-400))
+    await d1.batch([
+      inserir('ses_antiga', iso(-200)),
+      inserir('ses_recente', iso(-10)),
+      inserir('ses_viva', iso(5)),
+    ])
+    expect(await apagarSessoesVencidas(d1, AGORA)).toBe(1)
+    const sobra = await d1
+      .prepare('select id from sessao where usuario_id = ? order by id')
+      .bind(dono)
+      .all<{ id: string }>()
+    expect(sobra.results.map((linha) => linha.id)).toEqual(['ses_recente', 'ses_viva'])
   })
 })

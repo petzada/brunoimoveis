@@ -646,7 +646,7 @@ Toda consulta com lista fica abaixo de 100 variáveis (blocos de 16 linhas ou 90
 | 06:30 | Enriquecimento (frente D): enfileira `enriquecer` dos imóveis ativos com processo pendente, tribunal fora do ar ou consulta ao DataJud com mais de 7 dias |
 | a cada 30 min | Lotes da Batch API |
 | a cada 15 min | Alertas (`motor/src/alertas`, frente H): alerta imediato agrupado na janela de 15 min (Investidor); no minuto 08:00 também o resumo diário (Iniciante) e, às segundas, o semanal (Grátis). O módulo lê o minuto agendado em `ContextoDoMotor.agendadoPara` (fatia 5) |
-| 03:00 | Manutenção (`motor/src/manutencao`, frente H): fotos, uploads e PDFs vencidos apagados; contas marcadas para exclusão apagadas. O **encerramento** de imóveis sumidos acontece na coleta (frente A), não aqui |
+| a cada 15 min; 03:00 | Manutenção (`motor/src/manutencao`, frente H): a cada 15 min, contas marcadas com `apagar_em` vencido apagadas (exclusão em até 24 h, pedido #89); às 03:00 também fotos, uploads e PDFs vencidos, links mágicos vencidos, sessões vencidas há mais de 6 meses e objetos órfãos do R2 (pedido #90). O **encerramento** de imóveis sumidos acontece na coleta (frente A), não aqui |
 
 Toda mensagem tem `tentativas` com backoff exponencial e uma fila de mensagens mortas (DLQ) **por fila**,
 `leiloes-<fila>-mortas` (ex.: `leiloes-coleta-mortas`), para saber a origem sem ler o corpo (`filaDeMortas()` em

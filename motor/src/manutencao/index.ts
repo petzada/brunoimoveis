@@ -1,6 +1,7 @@
 // Frente H (H5; operacao.md §4). Rotina a cada 15 min: apaga as contas marcadas por `apagarConta()`
 // com o prazo vencido (a exclusão sai em até 24 h do pedido). Às 03:00 (São Paulo) também a retenção
-// de uploads, PDFs do catálogo e fotos e a conferência do rastreio. A lógica está em `./manutencao.ts`.
+// de uploads, PDFs do catálogo e fotos, a conferência do rastreio, links mágicos e sessões vencidos e a
+// varredura de órfãos do R2 (pedido #89 b e c). A lógica está em `./manutencao.ts`.
 import { DESLOCAMENTO_DE_SAO_PAULO_MS, MINUTO_MS } from '../../../shared/contratos/tempo'
 import type { ModuloDoMotor } from '../modulo'
 import { rodarManutencao, type OpcoesDaManutencao } from './manutencao'

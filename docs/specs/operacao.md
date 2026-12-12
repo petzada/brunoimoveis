@@ -44,7 +44,10 @@ Variáveis não secretas (em `wrangler.jsonc`): `MAPA_ESTILO_URL` (padrão: esti
   - uploads (F8): 90 dias ou até o usuário apagar;
   - PDFs coletados: enquanto o imóvel estiver ativo + 1 ano;
   - fotos: 90 dias depois do fim do leilão;
-  - logs: 30 dias.
+  - logs: 30 dias;
+  - links mágicos (`verificacao`): apagados quando vencem; sessões (com IP): 6 meses depois de vencer (mínimo
+    do Marco Civil, art. 15; prazo a confirmar com o advogado, #86 b);
+  - objetos do R2 sem nenhum `documento` (sobra de falha no `delete`): apagados com mais de 7 dias (#89 b).
 - E-mail sem rastreador: os modelos não têm imagem, pixel nem script, e o rastreio de abertura e de clique da
   MillionSend (`open_tracking`/`click_tracking`, do domínio; o `POST /emails` não tem campo por e-mail) fica
   desligado (a equipe desliga no painel da MillionSend). A manutenção diária só confere, sem mudar a configuração

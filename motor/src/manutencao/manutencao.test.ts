@@ -22,7 +22,7 @@ import { simuladorEmMemoria } from '../../../simulador/src/memoria'
 import type { EmailRecebido } from '../../../simulador/src/simulador'
 import { MODULOS } from '../registro'
 import { criarModulo, modulo } from './index'
-import { rodarManutencao } from './manutencao'
+import { rodarManutencao, sha256DaChave } from './manutencao'
 
 const AGORA = new Date('2027-06-01T06:00:00.000Z')
 const DIA = 86_400_000
@@ -427,5 +427,41 @@ describe('cadência', () => {
       agendadoPara: tresHoras,
     })
     expect(await vivo.contar(documento, eq(documento.id, documentoId))).toBe(0)
+  })
+})
+
+describe('órfãos no R2 (pedido #89 b)', () => {
+  it('só as chaves de conteúdo viram sha256', () => {
+    const sha = 'a'.repeat(64)
+    expect(sha256DaChave(chaveDoPdf(sha))).toBe(sha)
+    expect(sha256DaChave(chaveDoTexto(sha))).toBe(sha)
+    expect(sha256DaChave(`fotos/imv_1/1.webp`)).toBeNull()
+    expect(sha256DaChave(`pdfs/${sha}.pdf.bak`)).toBeNull()
+  })
+
+  it('apaga pdfs/ e textos/ sem documento e com idade mínima; o que tem dono ou é novo fica', async () => {
+    const d1 = bancoDeTeste()
+    const ana = await criarUsuarioDeTeste(d1, 'orfaos')
+    const orfao = shaUnico()
+    const comDono = shaUnico()
+    await guardarNoR2(orfao)
+    await upload(ana, comDono, new Date(AGORA.getTime() - 5 * DIA))
+    await env.ARQUIVOS.put('fotos/imv_orfao/1.webp', 'foto')
+    const { ambiente, sim } = montagem()
+
+    // Rodando "agora" (relógio real), os objetos acabaram de subir: menos de 7 dias, nada sai.
+    const hoje = await rodarManutencao(ambiente, new Date(), { fetch: sim.fetch })
+    expect(hoje.falhas).toEqual([])
+    expect(await existe(chaveDoPdf(orfao))).toBe(true)
+
+    // Em AGORA (meses depois do upload no R2): o órfão sai, o do upload vivo e a foto ficam.
+    const resumo = await rodarManutencao(ambiente, AGORA, { fetch: sim.fetch })
+    expect(resumo.falhas).toEqual([])
+    expect(resumo.orfaosApagados).toBeGreaterThanOrEqual(2)
+    expect(await existe(chaveDoPdf(orfao))).toBe(false)
+    expect(await existe(chaveDoTexto(orfao))).toBe(false)
+    expect(await existe(chaveDoPdf(comDono))).toBe(true)
+    expect(await existe(chaveDoTexto(comDono))).toBe(true)
+    expect(await existe('fotos/imv_orfao/1.webp')).toBe(true)
   })
 })
