@@ -1,0 +1,72 @@
+// Tabelas do motor: quais módulos existem, quando cada rotina roda e qual módulo consome cada fila
+// (contratos.md §5). Arquivo serial: as frentes preenchem os módulos nas próprias pastas.
+import type { NomeDaFila } from '../../shared/contratos/filas'
+import { DESLOCAMENTO_DE_SAO_PAULO_MS } from '../../shared/contratos/tempo'
+import { modulo as alertas } from './alertas'
+import { modulo as analise } from './analise'
+import { modulo as coleta } from './coleta'
+import { modulo as enriquecimento } from './enriquecimento'
+import { modulo as manutencao } from './manutencao'
+import { modulo as mercado } from './mercado'
+import type { ModuloDoMotor, NomeDoModulo } from './modulo'
+
+export const MODULOS: Record<NomeDoModulo, ModuloDoMotor> = {
+  coleta, // A: coletores, documentos, geocodificação
+  analise, // B: extração de texto, IA, lotes da Batch API
+  mercado, // D: sem job no M0 (bases offline em ferramentas/)
+  enriquecimento, // D: DataJud e dados de mercado por imóvel
+  alertas, // H: compatibilidade, notificações, resumos
+  manutencao, // H: retenção e exclusão de contas
+}
+
+/** Módulo que consome cada fila (contratos.md §5). */
+export const CONSUMIDORES: Record<NomeDaFila, NomeDoModulo> = {
+  coleta: 'coleta',
+  documentos: 'coleta',
+  geocodificar: 'coleta',
+  analise: 'analise',
+  lote_analise: 'analise',
+  enriquecer: 'enriquecimento',
+  compatibilidade: 'alertas',
+  notificar: 'alertas',
+}
+
+export interface Rotina {
+  modulo: NomeDoModulo
+  /** Roda quando o minuto do dia em São Paulo menos `deslocamento` é múltiplo de `aCadaMinutos`. */
+  aCadaMinutos: number
+  deslocamento: number
+  /** Para quem lê: o horário em São Paulo. */
+  descricao: string
+}
+
+const HORA = 60
+const DIA = 24 * HORA
+
+/** Rotinas do cron único (`* * * * *`), na ordem de execução dentro do minuto. */
+export const ROTINAS: readonly Rotina[] = [
+  { modulo: 'coleta', aCadaMinutos: DIA, deslocamento: 5 * HORA, descricao: '05:00: coleta de todas as fontes ativas' },
+  { modulo: 'analise', aCadaMinutos: 30, deslocamento: 0, descricao: 'a cada 30 min: lotes da Batch API' },
+  { modulo: 'alertas', aCadaMinutos: DIA, deslocamento: 8 * HORA, descricao: '08:00: resumo diário e semanal (segundas)' },
+  { modulo: 'manutencao', aCadaMinutos: DIA, deslocamento: 3 * HORA, descricao: '03:00: retenção e exclusão de contas' },
+]
+
+/** Minuto do dia em São Paulo (UTC−3, sem horário de verão). */
+export function minutoDoDiaEmSaoPaulo(instante: number): number {
+  const minuto = Math.floor((instante + DESLOCAMENTO_DE_SAO_PAULO_MS) / 60_000) % DIA
+  return (minuto + DIA) % DIA
+}
+
+/** As rotinas que rodam no minuto agendado `agendadoPara` (ms). */
+export function rotinasDoMinuto(
+  agendadoPara: number,
+  rotinas: readonly Rotina[] = ROTINAS,
+): Rotina[] {
+  const minuto = minutoDoDiaEmSaoPaulo(agendadoPara)
+  return rotinas.filter(
+    (rotina) =>
+      (((minuto - rotina.deslocamento) % rotina.aCadaMinutos) + rotina.aCadaMinutos) %
+        rotina.aCadaMinutos ===
+      0,
+  )
+}

@@ -1,6 +1,6 @@
 // Filas do motor (contratos.md §5). Cada fila tem uma mensagem tipada, um binding de produtor e
-// um consumidor registrado em `motor/src/registro.ts`. Toda fila manda para a fila de mensagens
-// mortas (`leiloes-mortas`) depois das tentativas, com backoff exponencial.
+// um consumidor registrado em `motor/src/registro.ts`. Depois das tentativas (com backoff
+// exponencial) a mensagem vai para a fila de mortas dela (`filaDeMortas`).
 // Fonte única: mudar aqui é tarefa serial (inclusive os nomes, que estão nos dois wrangler.jsonc).
 import { z } from 'zod'
 import { fonteIdSchema, tipoDocumentoSchema, type FonteId, type TipoDocumento } from './dominio'
@@ -52,8 +52,24 @@ export const FILA_NA_CLOUDFLARE: Record<NomeDaFila, string> = {
   notificar: 'leiloes-notificar',
 }
 
-/** Fila de mensagens mortas (DLQ) de todas as filas. O motor consome, grava e alerta a equipe. */
-export const FILA_DE_MENSAGENS_MORTAS = 'leiloes-mortas'
+/**
+ * Fila de mensagens mortas (DLQ) de cada fila: `leiloes-<fila>-mortas`. Uma por fila para o motor
+ * saber de onde a mensagem veio. O motor consome todas, grava em `mensagem_morta` e alerta a equipe.
+ */
+export function filaDeMortas(fila: NomeDaFila): string {
+  return `${FILA_NA_CLOUDFLARE[fila]}-mortas`
+}
+
+/** Qual fila (e se é a DLQ dela) pelo nome na Cloudflare; `null` se não for nossa. */
+export function filaPeloNomeNaCloudflare(
+  nome: string,
+): { fila: NomeDaFila; morta: boolean } | null {
+  for (const fila of NOMES_DAS_FILAS) {
+    if (FILA_NA_CLOUDFLARE[fila] === nome) return { fila, morta: false }
+    if (filaDeMortas(fila) === nome) return { fila, morta: true }
+  }
+  return null
+}
 
 /** Binding do produtor de cada fila (nos dois Workers). */
 export const BINDING_DA_FILA = {

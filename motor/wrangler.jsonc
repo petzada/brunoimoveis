@@ -1,0 +1,68 @@
+// Worker `leiloes-motor`: cron único (dispatcher por minuto) e consumidor de todas as filas
+// (contratos.md §5). IDs de produção são placeholders até a fatia 6.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "leiloes-motor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Um cron só: o dispatcher decide, pelo minuto do dia em São Paulo, quais rotinas rodam
+  // (motor/src/registro.ts). Padrão do Garimpo.
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "leiloes",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../shared/db/migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "leiloes" }],
+  // Workers AI: fallback `toMarkdown` da extração de texto (analise.md §2).
+  "ai": { "binding": "AI" },
+  "queues": {
+    "producers": [
+      { "binding": "FILA_COLETA", "queue": "leiloes-coleta" },
+      { "binding": "FILA_DOCUMENTOS", "queue": "leiloes-documentos" },
+      { "binding": "FILA_ANALISE", "queue": "leiloes-analise" },
+      { "binding": "FILA_LOTE_ANALISE", "queue": "leiloes-lote-analise" },
+      { "binding": "FILA_ENRIQUECER", "queue": "leiloes-enriquecer" },
+      { "binding": "FILA_GEOCODIFICAR", "queue": "leiloes-geocodificar" },
+      { "binding": "FILA_COMPATIBILIDADE", "queue": "leiloes-compatibilidade" },
+      { "binding": "FILA_NOTIFICAR", "queue": "leiloes-notificar" },
+    ],
+    // Toda fila: 5 tentativas (TENTATIVAS_DA_FILA) com backoff feito pelo consumidor
+    // (`atrasoDaNovaTentativa`), depois a fila de mortas dela (`filaDeMortas`), que o próprio motor
+    // consome: grava em `mensagem_morta` e alerta a equipe. Coleta e análise: uma mensagem por vez.
+    "consumers": [
+      { "queue": "leiloes-coleta", "max_batch_size": 1, "max_retries": 5, "dead_letter_queue": "leiloes-coleta-mortas" },
+      { "queue": "leiloes-documentos", "max_batch_size": 5, "max_retries": 5, "dead_letter_queue": "leiloes-documentos-mortas" },
+      { "queue": "leiloes-analise", "max_batch_size": 1, "max_retries": 5, "dead_letter_queue": "leiloes-analise-mortas" },
+      { "queue": "leiloes-lote-analise", "max_batch_size": 1, "max_retries": 5, "dead_letter_queue": "leiloes-lote-analise-mortas" },
+      { "queue": "leiloes-enriquecer", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-enriquecer-mortas" },
+      { "queue": "leiloes-geocodificar", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-geocodificar-mortas" },
+      { "queue": "leiloes-compatibilidade", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-compatibilidade-mortas" },
+      { "queue": "leiloes-notificar", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "leiloes-notificar-mortas" },
+      { "queue": "leiloes-coleta-mortas", "max_batch_size": 10, "max_retries": 3 },
+      { "queue": "leiloes-documentos-mortas", "max_batch_size": 10, "max_retries": 3 },
+      { "queue": "leiloes-analise-mortas", "max_batch_size": 10, "max_retries": 3 },
+      { "queue": "leiloes-lote-analise-mortas", "max_batch_size": 10, "max_retries": 3 },
+      { "queue": "leiloes-enriquecer-mortas", "max_batch_size": 10, "max_retries": 3 },
+      { "queue": "leiloes-geocodificar-mortas", "max_batch_size": 10, "max_retries": 3 },
+      { "queue": "leiloes-compatibilidade-mortas", "max_batch_size": 10, "max_retries": 3 },
+      { "queue": "leiloes-notificar-mortas", "max_batch_size": 10, "max_retries": 3 },
+    ],
+  },
+  "vars": {
+    "URL_BASE": "https://leiloes.marct.co",
+    "UFS_ATIVAS": "SP",
+    "MAPA_ESTILO_URL": "https://tiles.openfreemap.org/styles/liberty",
+    "EMAIL_REMETENTE": "Leilões <leiloes@marct.co>",
+  },
+  // Segredos (operacao.md §2): MILLIONSEND_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY,
+  // OPENCAGE_API_KEY, DATAJUD_API_KEY, CHAVE_CIFRA_PERFIL, CHAVE_CIFRA_PII, SENTRY_DSN,
+  // TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+}

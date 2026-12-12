@@ -8,6 +8,7 @@ import {
   atrasoDaNovaTentativa,
   camposAnaliseSchema,
   camposVazios,
+  filaPeloNomeNaCloudflare,
   novoId,
   papelAlcanca,
 } from './index'
@@ -40,5 +41,8 @@ describe('contratos', () => {
     expect(atrasoDaNovaTentativa(20)).toBe(900)
     expect(SCHEMAS_DAS_FILAS.compatibilidade.safeParse({ perfilId: 'prf_1' }).success).toBe(true)
     expect(SCHEMAS_DAS_FILAS.coleta.safeParse({ fonte: 'nenhuma' }).success).toBe(false)
+    expect(filaPeloNomeNaCloudflare('leiloes-lote-analise')).toEqual({ fila: 'lote_analise', morta: false })
+    expect(filaPeloNomeNaCloudflare('leiloes-coleta-mortas')).toEqual({ fila: 'coleta', morta: true })
+    expect(filaPeloNomeNaCloudflare('outra')).toBeNull()
   })
 })
