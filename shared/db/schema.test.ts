@@ -1,4 +1,5 @@
 import { getTableColumns, getTableName } from 'drizzle-orm'
+import { getTableConfig } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
 import {
   compatibilidade,
@@ -35,6 +36,23 @@ describe('esquema e migrations', () => {
         .map((coluna) => coluna.name)
         .sort()
       expect(noBanco, nome).toEqual(noEsquema)
+    }
+  })
+
+  it('todo índice do esquema existe no banco (com o mesmo `unique`) e vice-versa', async () => {
+    const d1 = bancoDeTeste()
+    for (const tabela of classificadas) {
+      const { name, indexes } = getTableConfig(tabela as never)
+      const { results } = await d1
+        .prepare(
+          `select name, "unique" as unico from pragma_index_list('${name}') where origin = 'c'`,
+        )
+        .all<{ name: string; unico: number }>()
+      const noBanco = results.map((i) => `${i.name}:${i.unico ? 'unico' : 'comum'}`).sort()
+      const noEsquema = indexes
+        .map((i) => `${i.config.name}:${i.config.unique ? 'unico' : 'comum'}`)
+        .sort()
+      expect(noBanco, name).toEqual(noEsquema)
     }
   })
 

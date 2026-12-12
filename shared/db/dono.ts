@@ -23,6 +23,7 @@ import type { SelectedFields, SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { abrirBanco, type Banco } from './banco'
 import {
   compatibilidade,
+  documento,
   perfilFinanceiro,
   TABELAS_DO_USUARIO,
   TABELAS_GLOBAIS,
@@ -60,10 +61,30 @@ export interface InsercaoEm<T extends QualquerTabela>
   onConflictDoNothing(): InsercaoEm<T>
   onConflictDoUpdate(conflito: {
     target: SQLiteColumn | SQLiteColumn[]
+    /** `where` do índice único parcial que o upsert cita (ex.: `ALVO_DOCUMENTO_DO_USUARIO`). */
+    targetWhere?: SQL
     set: Partial<T['$inferInsert']>
     setWhere?: SQL
   }): InsercaoEm<T>
   returning(): PromiseLike<Linha<T>[]> & BatchItem<'sqlite'>
+}
+
+/**
+ * Alvos do upsert de `documento` (único por dono, pedido #16). O SQLite só aceita `on conflict` num
+ * índice parcial se o alvo repetir o `where` dele; use estes em vez de montar à mão:
+ *
+ *   doUsuario(d1, id).inserir(documento, linha)
+ *     .onConflictDoUpdate({ ...ALVO_DOCUMENTO_DO_USUARIO, set: { … } })
+ *   global(d1).inserir(documento, linha)
+ *     .onConflictDoNothing()   // ou .onConflictDoUpdate({ ...ALVO_DOCUMENTO_DO_CATALOGO, set })
+ */
+export const ALVO_DOCUMENTO_DO_USUARIO = {
+  target: [documento.usuarioId, documento.sha256],
+  targetWhere: sql`usuario_id is not null`,
+}
+export const ALVO_DOCUMENTO_DO_CATALOGO = {
+  target: documento.sha256,
+  targetWhere: sql`usuario_id is null`,
 }
 
 const MISTAS = new Set<unknown>(Object.values(TABELAS_MISTAS))
@@ -80,6 +101,7 @@ function juntar(a: SQL, b?: SQL): SQL {
 
 interface ConflitoDoUpdate {
   target: SQLiteColumn | SQLiteColumn[]
+  targetWhere?: SQL
   set: Record<string, unknown>
   setWhere?: SQL
 }
@@ -87,7 +109,8 @@ interface ConflitoDoUpdate {
 /**
  * Prende o `onConflictDoUpdate` da inserção ao dono: o `DO UPDATE` só altera a linha que já existe
  * se ela passar em `filtro` (no SQLite, o `WHERE` do upsert enxerga a linha existente), e nunca troca
- * o `usuario_id`. Sem isso, um índice único que atravessa donos (ex.: `documento.sha256`) deixaria
+ * o `usuario_id`. Hoje nenhum índice único das tabelas com dono atravessa donos (o `documento.sha256`
+ * é único por dono desde o pedido #16), mas a trava fica: um índice novo que atravesse não pode deixar
  * um usuário sobrescrever a linha de outro, ou do catálogo, por upsert.
  */
 function upsertComDono<Q>(consulta: Q, filtro: SQL): Q {

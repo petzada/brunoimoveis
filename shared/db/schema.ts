@@ -215,7 +215,14 @@ export const editalCaixa = sqliteTable('edital_caixa', {
   indexadoEm: data('indexado_em'),
 })
 
-/** Mista: `usuario_id` nulo = documento coletado (catálogo); preenchido = upload (F8). */
+/**
+ * Mista: `usuario_id` nulo = documento coletado (catálogo); preenchido = upload (F8).
+ *
+ * `sha256` é único POR DONO (pedido serial #16): dois usuários podem subir o mesmo PDF, e um upload
+ * pode repetir um edital do catálogo. No SQLite, `null` não colide em índice único, então são dois
+ * índices parciais: (usuario_id, sha256) nas linhas com dono e (sha256) nas do catálogo. O upsert
+ * precisa citar o índice com o mesmo `where` (`ALVO_DOCUMENTO_*` em `./dono.ts`).
+ */
 export const documento = sqliteTable(
   'documento',
   {
@@ -235,7 +242,14 @@ export const documento = sqliteTable(
     criadoEm: criadoEm(),
     apagarEm: data('apagar_em'),
   },
-  (t) => [uniqueIndex('documento_sha256_uq').on(t.sha256)],
+  (t) => [
+    uniqueIndex('documento_usuario_sha256_uq')
+      .on(t.usuarioId, t.sha256)
+      .where(sql`usuario_id is not null`),
+    uniqueIndex('documento_catalogo_sha256_uq')
+      .on(t.sha256)
+      .where(sql`usuario_id is null`),
+  ],
 )
 
 export const imovelDocumento = sqliteTable(
