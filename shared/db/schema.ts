@@ -668,7 +668,7 @@ export const rastreioEvento = sqliteTable(
 )
 
 /**
- * Mensagens que esgotaram as tentativas numa fila (DLQ `leiloes-mortas`). O motor grava e alerta a
+ * Mensagens que esgotaram as tentativas numa fila (DLQ `leiloes-<fila>-mortas`). O motor grava e alerta a
  * equipe; o painel mostra e marca como resolvida. Fora do contrato §4: pedido serial #3.
  */
 export const mensagemMorta = sqliteTable(
