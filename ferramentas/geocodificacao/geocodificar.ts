@@ -20,7 +20,7 @@
 // padrão .dados-locais). Nada disso vai para o git (D38).
 //
 // Depois de gravar: a compatibilidade dos imóveis geocodificados precisa ser recalculada (o distrito
-// muda o valor de mercado). O lote offline não alcança a fila; ver o pedido serial da fatia 3 (A).
+// muda o valor de mercado). O lote offline não alcança a fila: pedido serial #71 (a).
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
