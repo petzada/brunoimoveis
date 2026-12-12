@@ -12,8 +12,8 @@ const EXEMPLO = '.dev.vars.example'
 export const ITENS = [
   ['GOOGLE_CLIENT_ID', 'login com Google (opcional no local: o link mágico basta)'],
   ['GOOGLE_CLIENT_SECRET', 'login com Google (opcional no local)'],
-  ['ANTHROPIC_API_KEY', 'só com IA_REAL=1 (evals) e na fatia 6'],
-  ['OPENROUTER_API_KEY', 'Jev (D39), só com IA_REAL=1 e na fatia 6'],
+  ['ANTHROPIC_API_KEY', 'só com IA_REAL=1 (evals) e na fatia 6 (local: simulador)'],
+  ['OPENROUTER_API_KEY', 'Jev (D39), só com IA_REAL=1 e na fatia 6 (local: simulador)'],
   ['OPENCAGE_API_KEY', 'geocodificação de fallback, fatia 6'],
   ['DATAJUD_API_KEY', 'enriquecimento, fatia 6'],
   ['SENTRY_DSN', 'fatia 6'],

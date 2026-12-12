@@ -65,6 +65,14 @@ export default defineConfig(async () => {
                   // Nenhum serviço real: o que precisar de rede usa um `fetch` simulado no teste.
                   MILLIONSEND_BASE_URL: 'https://millionsend.teste',
                   TELEGRAM_BASE_URL: 'https://telegram.teste',
+                  // IA (fatia 2): o teste dá ao cliente o `fetch` de `simuladorEmMemoria()`
+                  // (simulador/src/memoria.ts); nada sai para a rede.
+                  ANTHROPIC_BASE_URL: 'https://simulador.teste/anthropic',
+                  ANTHROPIC_API_KEY: 'simulador',
+                  OPENROUTER_BASE_URL: 'https://simulador.teste/openrouter/api/v1',
+                  OPENROUTER_API_KEY: 'simulador',
+                  // Chave sintética (32 bytes em base64), só para os testes (mapa de PII cifrado, B1).
+                  CHAVE_CIFRA_PII: 'cGlpLXRlc3RlLXBpaS10ZXN0ZS1waWktdGVzdGUtMzI=',
                 },
               },
             }),
