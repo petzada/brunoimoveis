@@ -1,0 +1,520 @@
+[
+  {
+    "chave": "leilao",
+    "termo": "Leilão",
+    "curto": "Venda pública em que o imóvel vai para quem oferece o maior valor, respeitado um preço mínimo definido no edital.",
+    "longoMd": "Venda pública de um bem em que as pessoas fazem ofertas (**lances**) e vence quem oferece mais, desde que o valor\nchegue ao **lance mínimo**. As regras de cada leilão estão no **edital**.\n\nNos leilões de imóveis existem dois grandes grupos:\n\n- **Extrajudicial:** feito pelo próprio credor (em geral um banco), sem processo na Justiça. É o caso dos imóveis\n  retomados por falta de pagamento do financiamento (Lei 9.514/97).\n- **Judicial:** determinado por um juiz dentro de um processo, para pagar uma dívida do dono do imóvel (Código de\n  Processo Civil).\n\nAs regras, os riscos e os custos mudam bastante de um grupo para o outro.",
+    "publicado": true
+  },
+  {
+    "chave": "leilao_extrajudicial",
+    "termo": "Leilão extrajudicial",
+    "curto": "Leilão feito pelo credor, sem processo na Justiça, em geral para vender imóvel retomado de financiamento não pago.",
+    "longoMd": "Leilão feito diretamente pelo credor (em geral um banco), sem processo judicial. O caso mais comum é o do imóvel\nfinanciado com **alienação fiduciária**: quando o devedor deixa de pagar e não regulariza a dívida, a propriedade\npassa ao banco (**consolidação**) e a Lei 9.514/97 obriga o banco a oferecer o imóvel em leilão público.\n\nO leilão é conduzido por um **leiloeiro oficial** e segue o **edital** publicado pelo credor.",
+    "publicado": true
+  },
+  {
+    "chave": "leilao_judicial",
+    "termo": "Leilão judicial",
+    "curto": "Leilão determinado por um juiz dentro de um processo, para pagar uma dívida do dono do imóvel.",
+    "longoMd": "Leilão determinado por um juiz em um processo (por exemplo, uma execução de dívida). Segue o Código de Processo\nCivil (arts. 879 a 903) e o edital publicado pelo juízo.\n\nDiferenças importantes em relação ao extrajudicial:\n\n- Existe o conceito de **preço vil**: o lance não pode ficar abaixo do mínimo fixado pelo juiz ou, se ele não fixar,\n  abaixo de 50% da avaliação (CPC, art. 891).\n- O pagamento pode ser parcelado quando o edital e a lei permitem (CPC, art. 895).\n- As dívidas de IPTU anteriores à venda, em regra, são pagas com o próprio valor do lance, e não pelo comprador\n  (Código Tributário Nacional, art. 130, parágrafo único).\n- A transferência é feita com a **carta de arrematação**.\n\nNeste produto, leilões judiciais só são analisados quando a pessoa envia o edital.",
+    "publicado": true
+  },
+  {
+    "chave": "primeiro_leilao",
+    "termo": "1º leilão",
+    "curto": "Primeira tentativa de venda. No leilão de imóvel retomado (Lei 9.514/97), o lance mínimo é o valor do imóvel.",
+    "longoMd": "Primeira sessão do leilão. No leilão extrajudicial da Lei 9.514/97, o **lance mínimo** do 1º leilão é o valor do\nimóvel indicado no contrato de financiamento (art. 24, VI), que não pode ser menor que a base de cálculo do ITBI\n(art. 24, parágrafo único).\n\nSe ninguém oferecer pelo menos esse valor, acontece o **2º leilão** nos 15 dias seguintes (art. 27, § 1º).",
+    "publicado": true
+  },
+  {
+    "chave": "segundo_leilao",
+    "termo": "2º leilão",
+    "curto": "Segunda tentativa de venda, com lance mínimo menor: em geral o valor da dívida mais despesas.",
+    "longoMd": "Sessão que acontece quando o 1º leilão não tem lance suficiente. Na Lei 9.514/97 (art. 27, § 2º, com a redação da\nLei 14.711/2023):\n\n- o lance mínimo passa a ser o valor da dívida somado às despesas, seguros, encargos, tributos e condomínio;\n- se nenhum lance chegar a esse valor, o credor pode aceitar, a seu critério, um lance de **pelo menos metade do\n  valor de avaliação**.\n\nPor isso o 2º leilão costuma ter preço mínimo bem abaixo do 1º. O **direito de preferência** do antigo dono vale até\na data do 2º leilão.",
+    "publicado": true
+  },
+  {
+    "chave": "praca",
+    "termo": "Praça",
+    "curto": "Nome antigo para cada sessão do leilão judicial. Hoje se fala em 1º e 2º leilão.",
+    "longoMd": "Termo usado por muito tempo para cada sessão de venda judicial (\"1ª praça\", \"2ª praça\"). O Código de Processo Civil\nde 2015 passou a falar só em **leilão**, mas o termo ainda aparece em editais e anúncios. Em leilões extrajudiciais,\n\"1ª praça\" e \"2ª praça\" costumam ser usados como sinônimo de **1º leilão** e **2º leilão**.",
+    "publicado": true
+  },
+  {
+    "chave": "edital",
+    "termo": "Edital",
+    "curto": "Documento oficial com as regras do leilão: datas, valores, formas de pagamento, prazos, custos e responsabilidades.",
+    "longoMd": "Documento publicado antes do leilão que traz as regras da venda: datas e horários, lista dos imóveis, valores\nmínimos, formas de pagamento aceitas, prazos, comissão do leiloeiro, quem paga as dívidas do imóvel, penalidades e\noutras condições.\n\nO edital é a principal fonte de informação. Se algo da nossa análise divergir do edital oficial, vale o edital.\n\nNa Caixa, os imóveis vendidos em Venda Online e Venda Direta Online seguem as \"Regras da Venda Online\", e não um\nedital próprio.",
+    "publicado": true
+  },
+  {
+    "chave": "leiloeiro_oficial",
+    "termo": "Leiloeiro oficial",
+    "curto": "Profissional registrado na Junta Comercial do estado que conduz o leilão e recebe uma comissão do comprador.",
+    "longoMd": "Profissional matriculado na Junta Comercial do estado, autorizado por lei a fazer leilões (Decreto 21.981/32).\nConduz as sessões (em geral pela internet), registra os lances, lavra a ata e recebe a **comissão** paga por quem\narremata.\n\nO leiloeiro trabalha para o vendedor (o **comitente**); as condições da venda são as do edital.",
+    "publicado": true
+  },
+  {
+    "chave": "comitente",
+    "termo": "Comitente",
+    "curto": "Quem está vendendo o imóvel no leilão: o banco, a empresa ou, no judicial, o juízo do processo.",
+    "longoMd": "Quem contrata o leiloeiro para vender o bem. Em leilões de imóveis retomados, é o banco credor (por exemplo, a\nCaixa). Em leilões judiciais, a venda é feita por ordem do juízo do processo.",
+    "publicado": true
+  },
+  {
+    "chave": "arrematacao",
+    "termo": "Arrematação",
+    "curto": "O ato de vencer o leilão: o lance vencedor é aceito e a pessoa passa a ter direito de comprar o imóvel.",
+    "longoMd": "É o resultado do leilão para quem deu o lance vencedor. A arrematação gera obrigações imediatas, como pagar a\ncomissão do leiloeiro (em geral no mesmo dia) e o valor do lance nos prazos do edital.\n\nNos leilões da Caixa, a arrematação ainda passa pela **homologação**. Nos editais de leilão SFI da Caixa, depois de\nhomologada, a arrematação não admite arrependimento: desistir gera multa.",
+    "publicado": true
+  },
+  {
+    "chave": "arrematante",
+    "termo": "Arrematante",
+    "curto": "Quem venceu o leilão com o maior lance aceito.",
+    "longoMd": "Pessoa (ou empresa) que deu o lance vencedor. Passa a ter as obrigações previstas no edital: pagar a comissão, o\nlance, os impostos e as despesas de transferência, e, quando o edital diz, as dívidas do imóvel.",
+    "publicado": true
+  },
+  {
+    "chave": "lance",
+    "termo": "Lance",
+    "curto": "Oferta de valor feita por quem participa do leilão.",
+    "longoMd": "Valor oferecido por um participante. Lances abaixo do **lance mínimo** não são aceitos. Em leilões pela internet, é\ncomum o tempo ser prorrogado quando entra um lance nos minutos finais, para que os outros possam cobrir.\n\nA comissão do leiloeiro normalmente **não** está incluída no lance: é paga à parte.",
+    "publicado": true
+  },
+  {
+    "chave": "lance_minimo",
+    "termo": "Lance mínimo",
+    "curto": "Menor valor aceito no leilão. Muda entre o 1º e o 2º leilão.",
+    "longoMd": "Menor valor pelo qual o imóvel pode ser vendido naquela sessão. Na Caixa aparece como \"valor mínimo de venda\". No\nleilão da Lei 9.514/97, o mínimo do 1º leilão é o valor do imóvel e o do 2º leilão é a dívida somada às despesas\n(veja **1º leilão** e **2º leilão**).",
+    "publicado": true
+  },
+  {
+    "chave": "incremento_minimo",
+    "termo": "Incremento mínimo",
+    "curto": "Valor mínimo que um novo lance precisa superar o anterior.",
+    "longoMd": "Diferença mínima entre um lance e o anterior, definida pelo leiloeiro ou pelas regras da venda. Nas Regras da Venda\nOnline da Caixa, por exemplo, a diferença entre propostas do mesmo participante vai de R$ 1.000 a R$ 10.000,\nconforme o valor do imóvel.",
+    "publicado": true
+  },
+  {
+    "chave": "valor_de_avaliacao",
+    "termo": "Valor de avaliação",
+    "curto": "Quanto o imóvel vale segundo um laudo feito para a venda. Serve de referência, não é preço garantido de mercado.",
+    "longoMd": "Valor atribuído ao imóvel por um laudo de avaliação. É usado para definir o lance mínimo e outros limites (por\nexemplo, a metade da avaliação no 2º leilão).\n\nNa Caixa, o laudo é feito por engenheiro credenciado, é sigiloso e, quando não é possível entrar no imóvel, a\navaliação considera só a vistoria externa e imóveis parecidos. Por isso o valor de avaliação pode ficar longe do\npreço real de mercado, para mais ou para menos.",
+    "publicado": true
+  },
+  {
+    "chave": "valor_minimo_de_venda",
+    "termo": "Valor mínimo de venda",
+    "curto": "Nome usado pela Caixa para o menor valor aceito por um imóvel naquela venda.",
+    "longoMd": "Nas vendas da Caixa, é o menor valor pelo qual o imóvel pode ser vendido; propostas abaixo dele não são aceitas. Pode\nser menor que o valor de avaliação, o que gera o **desconto** mostrado no anúncio.",
+    "publicado": true
+  },
+  {
+    "chave": "desconto_sobre_avaliacao",
+    "termo": "Desconto sobre a avaliação",
+    "curto": "Diferença percentual entre o valor de avaliação e o preço mínimo. Desconto alto não significa custo total baixo.",
+    "longoMd": "Percentual que mostra quanto o preço mínimo está abaixo do valor de avaliação. Também é chamado de deságio.\n\nO desconto sozinho não diz quanto o imóvel vai custar: dívidas, desocupação, reforma, impostos e o tempo até poder\nusar ou vender o imóvel entram na conta. É por isso que o produto mostra o custo total e o dinheiro necessário.",
+    "publicado": true
+  },
+  {
+    "chave": "comissao_do_leiloeiro",
+    "termo": "Comissão do leiloeiro",
+    "curto": "Valor pago por quem arremata ao leiloeiro, em geral 5% do lance, à parte do lance.",
+    "longoMd": "Remuneração do leiloeiro, paga pelo arrematante. Na falta de outro acordo, o Decreto 21.981/32 (art. 24) fixa 5%\nsobre imóveis. Nos editais de leilão da Caixa, a comissão é de 5% do lance vencedor, paga no dia da arrematação e\n**não incluída** no lance.\n\nNas modalidades Venda Online e Venda Direta Online da Caixa não há leiloeiro nem comissão para o comprador: o\ncorretor credenciado é pago pela Caixa.\n\nEm geral, se a pessoa desiste depois de arrematar, a comissão não é devolvida.",
+    "publicado": true
+  },
+  {
+    "chave": "habilitacao",
+    "termo": "Habilitação",
+    "curto": "Cadastro prévio exigido para poder dar lances, no site do leiloeiro ou do vendedor.",
+    "longoMd": "Etapa em que o interessado se cadastra e envia documentos para poder participar. Nos leilões da Caixa é preciso se\ncadastrar no site do leiloeiro **e** no portal de imóveis da Caixa. Também cabe ao interessado verificar antes se o\nseu CPF não tem bloqueio ou restrição que impeça a compra.",
+    "publicado": true
+  },
+  {
+    "chave": "homologacao",
+    "termo": "Homologação",
+    "curto": "Confirmação oficial do resultado da venda pelo vendedor. Vários prazos de pagamento contam a partir dela.",
+    "longoMd": "Ato em que o vendedor confirma o resultado. Na Caixa, a homologação é feita por uma comissão interna e o resultado é\npublicado no portal de imóveis. Prazos importantes contam a partir dela, como o pagamento da parte à vista (em geral\n2 dias úteis) e a assinatura do contrato (até 30 dias, contados da divulgação do resultado).",
+    "publicado": true
+  },
+  {
+    "chave": "prazo_de_pagamento",
+    "termo": "Prazo de pagamento",
+    "curto": "Tempo que quem venceu tem para pagar. Nas vendas da Caixa costuma ser de 2 dias úteis após a homologação.",
+    "longoMd": "Prazo para pagar o valor à vista depois de vencer. Nos editais e regras da Caixa:\n\n- a parte em dinheiro próprio deve ser paga por boleto em até **2 dias úteis** após a homologação;\n- para pagamento todo à vista acima de R$ 500 mil, o restante pode ter prazo maior (de 30 a 120 dias, conforme o\n  valor);\n- com financiamento ou FGTS, o contrato precisa ser assinado em até 30 dias.\n\nPerder o prazo é tratado como desistência, com multa e bloqueio. Por isso o dinheiro (e a aprovação do crédito, se\nhouver) precisa estar pronto **antes** de dar o lance.",
+    "publicado": true
+  },
+  {
+    "chave": "leilao_sfi",
+    "termo": "Leilão SFI (Caixa)",
+    "curto": "Leilão de imóvel retomado de financiamento com alienação fiduciária, feito pela Caixa em 1º e 2º leilão.",
+    "longoMd": "Leilão público obrigatório dos imóveis que a Caixa retomou de financiamentos com **alienação fiduciária** (Lei\n9.514/97). Acontece em 1º e 2º leilão, pela internet, conduzido por leiloeiro oficial, com edital único que lista\nvários imóveis.\n\nPontos principais: comissão de 5% do lance; o antigo dono tem **direito de preferência** até o 2º leilão; o imóvel é\nvendido no estado em que está (inclusive ocupado); a arrematação homologada não admite arrependimento.",
+    "publicado": true
+  },
+  {
+    "chave": "licitacao_aberta",
+    "termo": "Licitação Aberta (Caixa)",
+    "curto": "Disputa de lances conduzida por leiloeiro, com edital, para imóveis que já são da Caixa.",
+    "longoMd": "Modalidade em que a Caixa vende imóveis que já são dela, em sessão de lances conduzida por leiloeiro oficial (pela\ninternet ou presencial), com edital próprio. Vence o maior lance acima do valor mínimo, desde que a comissão do\nleiloeiro (5%) seja paga.\n\nO edital da Licitação Aberta não é coletado pelo produto: a análise usa as regras gerais da modalidade e a\nmatrícula. Para ver as condições exatas, é preciso abrir o edital oficial.",
+    "publicado": true
+  },
+  {
+    "chave": "venda_direta_online",
+    "termo": "Venda Direta Online (Compra Direta)",
+    "curto": "Venda da Caixa sem disputa: fica com o imóvel a primeira proposta igual ou maior que o valor mínimo.",
+    "longoMd": "Modalidade da Caixa, sem cronômetro e sem disputa: o imóvel fica com a **primeira** proposta de valor igual ou\nsuperior ao valor mínimo do anúncio. Nas regras atuais da Caixa ela se chama **Compra Direta**. A proposta é feita no\nportal de imóveis da Caixa, sem leiloeiro e sem comissão para o comprador.\n\nSegue as \"Regras da Venda Online\" da Caixa: entrada mínima de 5% em dinheiro próprio, prazo de 7 dias para\narrependimento sem multa e multa de 5% em caso de desistência depois disso.",
+    "publicado": true
+  },
+  {
+    "chave": "venda_online",
+    "termo": "Venda Online (Caixa)",
+    "curto": "Disputa no site da Caixa com cronômetro: vence a maior proposta quando o tempo acaba.",
+    "longoMd": "Modalidade da Caixa em que o imóvel recebe propostas no portal de imóveis enquanto um cronômetro corre. Vence a maior\nproposta quando o cronômetro zera. Se entrar uma proposta maior nos 5 minutos finais, o tempo é prorrogado por mais 5\nminutos.\n\nNão tem leiloeiro nem comissão para o comprador. Segue as \"Regras da Venda Online\" da Caixa (veja **Arrependimento**\ne **Desistência**).",
+    "publicado": true
+  },
+  {
+    "chave": "alienacao_fiduciaria",
+    "termo": "Alienação fiduciária",
+    "curto": "Garantia em que o imóvel financiado fica em nome do banco até a dívida ser paga.",
+    "longoMd": "Forma de garantia da Lei 9.514/97, usada na maioria dos financiamentos imobiliários. Quem compra financiado (o\n**devedor fiduciante**) fica com a posse, mas a propriedade fica com o banco (o **credor fiduciário**) até a dívida\nser quitada.\n\nSe as parcelas deixam de ser pagas e a dívida não é regularizada, a propriedade passa de vez ao banco\n(**consolidação**) e o imóvel vai a leilão. É daí que vem a maior parte dos imóveis dos leilões de bancos.",
+    "publicado": true
+  },
+  {
+    "chave": "credor_fiduciario",
+    "termo": "Credor fiduciário",
+    "curto": "O banco ou a empresa que financiou o imóvel e o recebeu como garantia.",
+    "longoMd": "Quem emprestou o dinheiro e recebeu o imóvel em garantia na alienação fiduciária. Depois da consolidação, é o\ncredor que promove o leilão e vende o imóvel.",
+    "publicado": true
+  },
+  {
+    "chave": "devedor_fiduciante",
+    "termo": "Devedor fiduciante",
+    "curto": "Quem financiou o imóvel e deu o próprio imóvel como garantia: o antigo dono, nos leilões de bancos.",
+    "longoMd": "A pessoa que tomou o financiamento e deu o imóvel em garantia. Nos leilões de imóveis retomados, é o antigo dono (ou\nex-mutuário). Até o 2º leilão, ele tem **direito de preferência** para comprar o imóvel de volta e, muitas vezes,\nainda mora nele.",
+    "publicado": true
+  },
+  {
+    "chave": "purgacao_da_mora",
+    "termo": "Purgação da mora",
+    "curto": "Pagamento das parcelas atrasadas pelo devedor para evitar perder o imóvel.",
+    "longoMd": "Quando o devedor atrasa, o cartório o intima a pagar, em 15 dias, as parcelas vencidas com juros e encargos (Lei\n9.514/97, art. 26, § 1º). Se ele paga, o contrato continua. Se não paga, a propriedade é **consolidada** em nome do\ncredor.",
+    "publicado": true
+  },
+  {
+    "chave": "consolidacao",
+    "termo": "Consolidação da propriedade",
+    "curto": "Registro na matrícula de que o imóvel passou a ser do banco porque o devedor não pagou.",
+    "longoMd": "Ato registrado (averbado) na **matrícula** que transfere de vez a propriedade ao credor, depois que o devedor foi\nintimado e não pagou (Lei 9.514/97, art. 26). A partir dela, o credor tem 60 dias para promover o leilão (art. 27).\n\nNa análise, verificamos se a consolidação aparece na matrícula. Se não aparece, é um sinal para conferir a situação\ndo imóvel antes de qualquer decisão.",
+    "publicado": true
+  },
+  {
+    "chave": "direito_de_preferencia",
+    "termo": "Direito de preferência do devedor",
+    "curto": "O antigo dono pode comprar o imóvel de volta até a data do 2º leilão, pagando a dívida e as despesas.",
+    "longoMd": "Pela Lei 9.514/97 (art. 27, § 2º-B, com a redação da Lei 14.711/2023), depois da consolidação e **até a data do 2º\nleilão**, o antigo dono pode comprar o imóvel pelo valor da dívida, somado a despesas, seguros, encargos, tributos\n(inclusive ITBI e laudêmio pagos na consolidação) e custos do leilão.\n\nNa prática: se ele exercer esse direito antes ou durante o leilão, o imóvel sai da disputa e não há vencedor, mesmo\nque você já tenha dado um lance. Nos editais da Caixa, nesse caso não há comissão de leiloeiro.",
+    "publicado": true
+  },
+  {
+    "chave": "leilao_negativo",
+    "termo": "Leilão negativo",
+    "curto": "Leilão que terminou sem nenhum lance aceito. Precisa ser anotado na matrícula.",
+    "longoMd": "Quando o 1º e o 2º leilão terminam sem lance aceito, o credor fica com a livre disponibilidade do imóvel (Lei\n9.514/97, art. 27, § 5º) e pode vendê-lo por outras modalidades, como a Venda Online e a Venda Direta Online da\nCaixa.\n\nO resultado negativo é averbado na matrícula. Nas Regras da Venda Online da Caixa, se essa averbação estiver\npendente, cabe ao comprador fazê-la, com documentos fornecidos pela Caixa, pagando as taxas do cartório.",
+    "publicado": true
+  },
+  {
+    "chave": "matricula",
+    "termo": "Matrícula do imóvel",
+    "curto": "A \"certidão de nascimento\" do imóvel no cartório: mostra os donos, as dívidas e as restrições registradas.",
+    "longoMd": "Documento do **cartório de registro de imóveis** que identifica o imóvel e conta toda a sua história: quem foram os\ndonos, financiamentos, penhoras, hipotecas, consolidação da propriedade, leilões e outros atos (Lei 6.015/73).\n\nLer a matrícula atualizada é a forma mais segura de saber a situação jurídica do imóvel. Cada anotação é um\n**registro** ou uma **averbação**, numerada (R-1, AV-2 etc.).",
+    "publicado": true
+  },
+  {
+    "chave": "cartorio_de_registro_de_imoveis",
+    "termo": "Cartório de Registro de Imóveis",
+    "curto": "Cartório que guarda a matrícula do imóvel. A compra só vale contra todos depois de registrada lá.",
+    "longoMd": "Cartório responsável pelos imóveis de uma região. Guarda as matrículas, emite certidões e registra as transferências.\nA pessoa só passa a ser dona do imóvel, perante todos, depois que a compra é registrada na matrícula (Código Civil,\nart. 1.245).\n\nNão confundir com o tabelionato de notas, onde se faz a **escritura**.",
+    "publicado": true
+  },
+  {
+    "chave": "averbacao",
+    "termo": "Averbação",
+    "curto": "Anotação na matrícula que altera ou completa uma informação (ex.: consolidação, construção, cancelamento de penhora).",
+    "longoMd": "Anotação feita na matrícula para registrar mudanças ou fatos sobre o imóvel ou sobre os donos: consolidação da\npropriedade, construção, mudança de nome, cancelamento de uma penhora, resultado de leilão negativo e outros. Aparece\ncomo \"AV\" seguido de um número.",
+    "publicado": true
+  },
+  {
+    "chave": "registro",
+    "termo": "Registro",
+    "curto": "Ato no cartório que transfere ou cria direitos sobre o imóvel, como uma compra, uma hipoteca ou uma penhora.",
+    "longoMd": "Ato do cartório que cria, transfere ou extingue direitos sobre o imóvel: compra e venda, hipoteca, alienação\nfiduciária, penhora e outros (Lei 6.015/73, art. 167). Aparece na matrícula como \"R\" seguido de um número.\n\nDepois de comprar, é o registro da escritura (ou do contrato) que torna a pessoa dona do imóvel.",
+    "publicado": true
+  },
+  {
+    "chave": "certidao_de_onus_reais",
+    "termo": "Certidão de ônus reais",
+    "curto": "Certidão do cartório que informa se há hipoteca, penhora ou outra restrição sobre o imóvel.",
+    "longoMd": "Certidão emitida pelo cartório de registro de imóveis que informa se há **ônus** (garantias e restrições) registrados\nsobre o imóvel. As regras da Caixa dizem que cabe ao interessado tirar, por conta própria, a matrícula atualizada e\na certidão de ônus antes de fazer a proposta.",
+    "publicado": true
+  },
+  {
+    "chave": "onus",
+    "termo": "Ônus",
+    "curto": "Qualquer restrição registrada sobre o imóvel: penhora, hipoteca, indisponibilidade, usufruto e outras.",
+    "longoMd": "Restrição ou garantia que pesa sobre o imóvel e aparece na matrícula. Exemplos: **penhora**, **hipoteca**,\n**indisponibilidade**, **usufruto** e **arresto**.\n\nUm ônus que não foi cancelado (\"baixado\") pode atrasar ou impedir o registro da compra, ou gerar custo e processo para\ncancelar. Nas vendas da Caixa, as providências e os custos para cancelar ônus são do comprador.",
+    "publicado": true
+  },
+  {
+    "chave": "penhora",
+    "termo": "Penhora",
+    "curto": "Bloqueio do imóvel por ordem judicial para garantir o pagamento de uma dívida em um processo.",
+    "longoMd": "Ato de um processo judicial que separa o imóvel para pagar uma dívida do dono. Fica registrado na matrícula. Uma\npenhora não cancelada pode exigir pedido ao juiz do processo para ser baixada depois da compra.",
+    "publicado": true
+  },
+  {
+    "chave": "hipoteca",
+    "termo": "Hipoteca",
+    "curto": "Garantia em que o imóvel fica vinculado a uma dívida; se ela não for paga, o credor pode pedir a venda.",
+    "longoMd": "Garantia registrada na matrícula: o imóvel continua do dono, mas responde por uma dívida. Era comum em financiamentos\nmais antigos. Uma hipoteca ainda ativa precisa ser cancelada para o comprador ficar com o imóvel livre.",
+    "publicado": true
+  },
+  {
+    "chave": "indisponibilidade",
+    "termo": "Indisponibilidade de bens",
+    "curto": "Ordem (em geral judicial) que proíbe o dono de vender ou dar o imóvel em garantia.",
+    "longoMd": "Ordem, normalmente de um juiz ou de um órgão autorizado por lei, que impede o dono de vender, doar ou dar o imóvel em\ngarantia. É averbada na matrícula e consultada na Central Nacional de Indisponibilidade de Bens. Pode impedir o\nregistro da compra até ser cancelada.",
+    "publicado": true
+  },
+  {
+    "chave": "usufruto",
+    "termo": "Usufruto",
+    "curto": "Direito de outra pessoa morar no imóvel ou receber o aluguel dele, mesmo sem ser a dona.",
+    "longoMd": "Direito real em que uma pessoa (o usufrutuário) pode usar o imóvel e ficar com os frutos dele, como o aluguel,\nenquanto a propriedade é de outra (Código Civil, arts. 1.390 a 1.411). Um usufruto ativo na matrícula pode impedir que\no comprador use o imóvel.",
+    "publicado": true
+  },
+  {
+    "chave": "arresto",
+    "termo": "Arresto",
+    "curto": "Bloqueio judicial do imóvel antes da penhora, para garantir uma dívida que ainda está sendo cobrada.",
+    "longoMd": "Medida judicial que bloqueia o imóvel para garantir uma dívida quando ainda não há penhora (por exemplo, quando o\ndevedor não é encontrado). Fica anotado na matrícula e, como a penhora, precisa ser cancelado para o imóvel ficar\nlivre.",
+    "publicado": true
+  },
+  {
+    "chave": "escritura_publica",
+    "termo": "Escritura pública",
+    "curto": "Documento feito no tabelionato de notas que formaliza a compra e venda; depois ela é registrada no cartório de imóveis.",
+    "longoMd": "Documento lavrado por um tabelião que formaliza a compra e venda. Nas vendas à vista da Caixa, o comprador contrata o\ntabelião e a escritura segue um modelo da Caixa. Com financiamento, o próprio contrato do banco tem força de escritura.\n\nA escritura sozinha não transfere a propriedade: ela precisa ser **registrada** na matrícula.",
+    "publicado": true
+  },
+  {
+    "chave": "carta_de_arrematacao",
+    "termo": "Carta de arrematação",
+    "curto": "Documento do leilão judicial que serve como título para registrar o imóvel em nome de quem arrematou.",
+    "longoMd": "No leilão judicial, depois de pago o lance, o juiz expede a carta de arrematação, que é levada ao cartório para\nregistrar o imóvel em nome do arrematante (CPC, art. 901). Nos leilões extrajudiciais, a transferência é feita por\nescritura ou contrato com o vendedor.",
+    "publicado": true
+  },
+  {
+    "chave": "itbi",
+    "termo": "ITBI",
+    "curto": "Imposto municipal pago por quem compra para transferir o imóvel. Em São Paulo, a alíquota é de 3%.",
+    "longoMd": "Imposto sobre Transmissão de Bens Imóveis, cobrado pelo município na compra (Constituição, art. 156, II). Em São\nPaulo a alíquota geral é de 3%. Nas vendas da Caixa, o ITBI precisa ser pago à vista, mesmo que a prefeitura permita\nparcelar.\n\n**Base de cálculo:** o STJ decidiu (Tema 1113) que a base é o valor da transação declarado, e que o município não\npode impor um valor de referência fixado por ele mesmo. Mesmo assim, algumas prefeituras ainda calculam pelo próprio\nvalor de referência e o comprador precisa contestar. Por cautela, o produto calcula sobre o maior entre o lance e o\nvalor de referência e avisa quando isso acontece.",
+    "publicado": false
+  },
+  {
+    "chave": "iptu",
+    "termo": "IPTU",
+    "curto": "Imposto anual da prefeitura sobre o imóvel. Atrasados podem ficar para o comprador, conforme o edital.",
+    "longoMd": "Imposto Predial e Territorial Urbano, cobrado todo ano pela prefeitura. A dívida de IPTU acompanha o imóvel.\n\n- **Leilão judicial:** em regra, o IPTU anterior à venda é pago com o valor do lance, e o edital não pode passar essa\n  dívida ao comprador (Código Tributário Nacional, art. 130, parágrafo único; STJ, Tema 1134).\n- **Vendas da Caixa e leilões de bancos:** o edital ou o anúncio diz quem paga. Nos editais de leilão SFI da Caixa,\n  as dívidas de IPTU devem ser levantadas e pagas pelo comprador.\n\nQuando o edital é omisso, o produto considera que a dívida é do comprador e avisa.",
+    "publicado": true
+  },
+  {
+    "chave": "laudemio",
+    "termo": "Laudêmio",
+    "curto": "Taxa paga à União (ou a outro senhorio) na venda de imóveis em terreno de marinha ou com enfiteuse.",
+    "longoMd": "Valor cobrado na venda de imóveis sob o regime de enfiteuse (aforamento), como os terrenos de marinha, que pertencem à\nUnião. Para imóveis da União, é de 5% do valor do domínio pleno (Decreto-Lei 2.398/87, art. 3º). Imóveis com\nenfiteuse particular também podem ter laudêmio. Nas vendas da Caixa, o laudêmio é pago pelo comprador.",
+    "publicado": true
+  },
+  {
+    "chave": "emolumentos",
+    "termo": "Emolumentos",
+    "curto": "Taxas dos cartórios para fazer a escritura, o registro e as certidões.",
+    "longoMd": "Valores cobrados pelos cartórios (tabelionato de notas e registro de imóveis) por escrituras, registros, averbações e\ncertidões. Seguem tabelas definidas por lei em cada estado e variam com o valor do imóvel. Somados ao ITBI, formam as\ndespesas de transferência, que nas vendas da Caixa são do comprador.",
+    "publicado": true
+  },
+  {
+    "chave": "despesas_de_transferencia",
+    "termo": "Despesas de transferência",
+    "curto": "Custos para passar o imóvel para o seu nome: ITBI, escritura, registro e certidões.",
+    "longoMd": "Conjunto de custos para transferir o imóvel: **ITBI**, **emolumentos** da escritura e do registro, certidões e, quando\nhouver, **laudêmio**. Nos editais e regras da Caixa, todas essas despesas são do comprador. O produto inclui essas\ndespesas no custo total.",
+    "publicado": true
+  },
+  {
+    "chave": "obrigacao_propter_rem",
+    "termo": "Obrigação propter rem",
+    "curto": "Dívida que acompanha o imóvel e não a pessoa, como condomínio e IPTU: quem fica com o imóvel pode ter de pagar.",
+    "longoMd": "Expressão em latim para as obrigações que \"seguem a coisa\": a dívida acompanha o imóvel, e não quem a fez. Os\nexemplos principais são o **condomínio** (Código Civil, art. 1.345: quem compra a unidade responde pelas dívidas do\nantigo dono com o condomínio, inclusive multas e juros) e o **IPTU**.\n\nPor isso, ao comprar um imóvel com dívidas, quem paga é definido pelo edital ou pelo anúncio. Se o comprador assume e\nnão paga, pode ser cobrado e até perder o imóvel.",
+    "publicado": true
+  },
+  {
+    "chave": "condominio_atrasado",
+    "termo": "Condomínio atrasado",
+    "curto": "Taxas de condomínio não pagas pelo antigo dono. Acompanham o imóvel; o edital diz quem paga.",
+    "longoMd": "Taxas de condomínio vencidas e não pagas. Como são **obrigação propter rem**, acompanham o imóvel.\n\n- Nos editais de leilão SFI da Caixa, as dívidas de condomínio devem ser levantadas e pagas pelo comprador.\n- Na Venda Online e na Venda Direta Online da Caixa, cada anúncio diz quem paga (tudo, uma parte ou nada). Se o\n  anúncio e a proposta forem omissos sobre o condomínio, a dívida é paga pela Caixa, conforme as regras dela.\n\nQuando o valor da dívida não é informado, o custo real só é conhecido pedindo a planilha de débitos ao condomínio.",
+    "publicado": true
+  },
+  {
+    "chave": "sub_rogacao_no_preco",
+    "termo": "Sub-rogação no preço",
+    "curto": "Quando a dívida do imóvel é paga com o próprio valor do lance, e não pelo comprador.",
+    "longoMd": "Regra em que certas dívidas do imóvel passam a ser pagas com o dinheiro do leilão. A principal é a do IPTU no leilão\njudicial: o Código Tributário Nacional (art. 130, parágrafo único) diz que, na venda em hasta pública, a dívida de\nimpostos sobre o imóvel se transfere para o preço. O comprador recebe o imóvel sem essa dívida.",
+    "publicado": true
+  },
+  {
+    "chave": "imovel_ocupado",
+    "termo": "Imóvel ocupado",
+    "curto": "Imóvel com alguém morando ou usando, em geral o antigo dono ou um inquilino. A desocupação fica com o comprador.",
+    "longoMd": "Imóvel em que ainda há alguém: o antigo dono, familiares, inquilinos ou outras pessoas. Nos leilões e vendas da\nCaixa, o imóvel é vendido \"no estado de ocupação em que se encontra\" e a **desocupação** fica a cargo e às custas do\ncomprador.\n\nQuando o edital não informa se o imóvel está ocupado, o produto considera que pode estar e inclui custo e prazo de\ndesocupação na conta.",
+    "publicado": true
+  },
+  {
+    "chave": "desocupacao",
+    "termo": "Desocupação",
+    "curto": "Saída de quem ocupa o imóvel. Pode ser por acordo ou por ação na Justiça, com custo e prazo incertos.",
+    "longoMd": "Processo para que quem está no imóvel saia. Pode acontecer por acordo (às vezes com ajuda de custo para a mudança) ou\npor ação judicial (**reintegração** ou **imissão na posse**), com advogado.\n\nO tempo e o custo variam muito: de semanas, num acordo, a muitos meses, se houver disputa. Durante esse período o\ncomprador já pagou o imóvel e arca com condomínio e IPTU sem poder usar, alugar ou vender.",
+    "publicado": true
+  },
+  {
+    "chave": "reintegracao_de_posse",
+    "termo": "Reintegração de posse",
+    "curto": "Ação prevista na Lei 9.514/97 para retirar o ocupante, com prazo de 60 dias para sair após a decisão inicial.",
+    "longoMd": "Pela Lei 9.514/97 (art. 30, com a redação da Lei 14.711/2023), o credor e também quem compra o imóvel no leilão podem\npedir à Justiça a reintegração na posse. Comprovada a consolidação da propriedade, o juiz concede a ordem logo no\ninício do processo (liminar), com prazo de 60 dias para a desocupação.\n\nOs 60 dias contam da ordem do juiz; até ela sair, o processo pode levar meses.",
+    "publicado": true
+  },
+  {
+    "chave": "imissao_na_posse",
+    "termo": "Imissão na posse",
+    "curto": "Pedido à Justiça para o comprador entrar no imóvel quando o ocupante não sai por conta própria. Precisa de advogado.",
+    "longoMd": "Ação judicial em que quem comprou o imóvel, mas nunca teve a posse, pede para entrar nele quando o ocupante não sai.\nÉ muito usada por compradores de imóveis de leilão. Nos imóveis vendidos pela Lei 9.514/97, a lei prevê a\n**reintegração de posse** com ordem liminar; na prática, os advogados usam uma ou outra ação conforme o caso.\n\nEm todos os casos é preciso advogado, e o tempo até a desocupação varia de algumas semanas a muitos meses.",
+    "publicado": false
+  },
+  {
+    "chave": "taxa_de_ocupacao",
+    "termo": "Taxa de ocupação",
+    "curto": "Valor mensal de 1% que o antigo dono deve pagar por usar o imóvel depois da consolidação, até sair.",
+    "longoMd": "Pela Lei 9.514/97 (art. 37-A, com a redação da Lei 14.711/2023), o antigo dono que continua no imóvel depois da\nconsolidação deve pagar ao credor, **ou a quem comprou o imóvel**, 1% ao mês do valor do imóvel previsto no contrato,\ndesde a consolidação até a desocupação.\n\nÉ um direito, não um dinheiro garantido: receber esse valor costuma exigir cobrança, muitas vezes judicial, de quem já\nestava inadimplente.",
+    "publicado": true
+  },
+  {
+    "chave": "visitacao",
+    "termo": "Visitação",
+    "curto": "Possibilidade de ver o imóvel por dentro antes do lance. Em imóveis ocupados, em geral não é possível.",
+    "longoMd": "Visita ao imóvel antes de comprar. Em imóveis de leilão, principalmente os ocupados, muitas vezes não é possível\nentrar. As regras da Caixa dizem que cabe ao interessado verificar o estado de ocupação e conservação antes de fazer\na proposta. Sem visita, o estado interno (e o custo de reforma) é uma incógnita.",
+    "publicado": true
+  },
+  {
+    "chave": "venda_ad_corpus",
+    "termo": "Venda ad corpus",
+    "curto": "O imóvel é vendido como um todo, \"do jeito que está\". Diferença de área ou de cômodos não dá direito a desconto.",
+    "longoMd": "Expressão em latim para a venda de \"coisa certa e determinada\": o imóvel é vendido como um todo, e as medidas e\ndescrições são só referência (Código Civil, art. 500, § 3º). Os editais e regras da Caixa vendem assim e dizem que\nnenhuma diferença de área ou de número de cômodos permite desfazer a compra ou pedir desconto.\n\nJunto com isso vem a regra de que o imóvel é vendido \"no estado de ocupação e conservação em que se encontra\".",
+    "publicado": true
+  },
+  {
+    "chave": "divergencia_de_area",
+    "termo": "Divergência de área",
+    "curto": "Quando a área ou a descrição do imóvel no anúncio, no edital e na matrícula não batem.",
+    "longoMd": "Diferença entre a área ou a descrição do imóvel em documentos diferentes (anúncio, edital, matrícula, cadastro da\nprefeitura). Pode indicar ampliação não averbada, erro de cadastro ou outro problema. Como a venda é **ad corpus**, a\nregularização e o custo ficam com o comprador.",
+    "publicado": true
+  },
+  {
+    "chave": "area_privativa",
+    "termo": "Área privativa",
+    "curto": "Área de uso exclusivo da unidade, sem as partes comuns do prédio.",
+    "longoMd": "Área de uso exclusivo do dono (o apartamento ou a casa em si, e às vezes varanda e vaga), sem contar áreas comuns\ncomo corredores, salão e piscina. É a medida mais útil para comparar preço por metro quadrado.",
+    "publicado": true
+  },
+  {
+    "chave": "area_total",
+    "termo": "Área total",
+    "curto": "Área privativa somada à parte que cabe à unidade nas áreas comuns do condomínio.",
+    "longoMd": "Soma da área privativa com a fração das áreas comuns que pertence à unidade. É sempre maior que a área privativa; por\nisso comparar o preço por metro quadrado da área total com o de outro anúncio pela área privativa leva a erro.",
+    "publicado": true
+  },
+  {
+    "chave": "evicao",
+    "termo": "Evicção",
+    "curto": "Perda do imóvel por decisão judicial que reconhece direito de outra pessoa anterior à compra.",
+    "longoMd": "Perda do bem comprado porque a Justiça reconhece um direito de terceiro anterior à compra (por exemplo, anulando o\nleilão ou a consolidação). O Código Civil (arts. 447 a 457) garante ao comprador ser ressarcido por quem vendeu,\ninclusive em vendas em hasta pública.\n\nNas regras da Caixa, se a compra for anulada por decisão definitiva, o contrato se desfaz e a Caixa devolve os valores\ncomprovadamente pagos, nos termos das regras, sem indenização por perdas e danos.",
+    "publicado": true
+  },
+  {
+    "chave": "processo_judicial",
+    "termo": "Processo sobre o imóvel",
+    "curto": "Ação na Justiça que envolve o imóvel ou o antigo dono e pode atrasar a posse ou questionar a venda.",
+    "longoMd": "Processos judiciais ligados ao imóvel, como ações do antigo dono contra o banco para anular o leilão ou revisar o\ncontrato, cobranças de condomínio ou penhoras. Alguns aparecem no edital ou na matrícula; outros não. As regras da\nCaixa dizem que podem existir ações não informadas no anúncio e que cabe ao interessado pesquisar antes da proposta.",
+    "publicado": true
+  },
+  {
+    "chave": "arrependimento",
+    "termo": "Arrependimento (7 dias)",
+    "curto": "Na Venda Online e na Venda Direta Online da Caixa, dá para desistir em até 7 dias da homologação, com devolução integral.",
+    "longoMd": "Nas Regras da Venda Online da Caixa (Venda Online e Venda Direta Online), quem venceu pode desistir em até 7 dias\ncorridos contados da homologação, com devolução integral do que pagou (Código de Defesa do Consumidor, art. 49).\n\nIsso **não vale** para os leilões: nos editais de leilão SFI da Caixa, a arrematação homologada não admite\narrependimento, e desistir gera multa.",
+    "publicado": true
+  },
+  {
+    "chave": "desistencia",
+    "termo": "Desistência e multa",
+    "curto": "Desistir depois dos prazos permitidos gera multa (em geral 5%) e pode bloquear o CPF para novas compras.",
+    "longoMd": "Nas vendas da Caixa, desistir depois de pagar o boleto (e, na Venda Online e na Venda Direta Online, depois dos 7\ndias de arrependimento) gera:\n\n- **multa de 5%** do valor da proposta (ou do lance), retida do que foi pago; o resto é devolvido sem correção;\n- **perda da comissão do leiloeiro**, nas modalidades com leiloeiro;\n- **bloqueio** do CPF para comprar imóveis da Caixa, até pedir o desbloqueio (ou definitivo, em casos repetidos).\n\nNão pagar no prazo ou não conseguir assinar o contrato a tempo (por exemplo, por crédito não aprovado) também conta\ncomo desistência.",
+    "publicado": true
+  },
+  {
+    "chave": "pagamento_a_vista",
+    "termo": "Pagamento à vista",
+    "curto": "Pagamento com dinheiro próprio, sem financiamento, em prazo curto definido no edital.",
+    "longoMd": "Pagamento integral com recursos próprios. Nas vendas da Caixa, o valor é pago por boleto em até 2 dias úteis após a\nhomologação (com prazos maiores para o restante em compras acima de R$ 500 mil). Algumas modalidades e imóveis só\naceitam pagamento à vista.",
+    "publicado": true
+  },
+  {
+    "chave": "financiamento_habitacional",
+    "termo": "Financiamento habitacional",
+    "curto": "Empréstimo do banco para comprar o imóvel. Nem todo imóvel de leilão aceita, e o crédito precisa estar aprovado antes.",
+    "longoMd": "Parte do preço paga com empréstimo do banco. Nas vendas da Caixa, cada imóvel informa se aceita financiamento. Mesmo\nquando aceita:\n\n- é preciso pagar pelo menos **5% do valor em dinheiro próprio**, como entrada;\n- o crédito precisa estar **aprovado antes** da proposta (nas Regras da Venda Online, o número e a validade da\n  aprovação são obrigatórios na proposta);\n- o contrato precisa ser assinado em até 30 dias; se não for, há multa e bloqueio.\n\nImóveis com problemas na documentação ou ocupados podem não ser aceitos para financiamento.",
+    "publicado": true
+  },
+  {
+    "chave": "fgts",
+    "termo": "FGTS",
+    "curto": "Saldo do Fundo de Garantia que pode ajudar a pagar o imóvel, se o imóvel e o comprador cumprirem as regras do fundo.",
+    "longoMd": "O saldo do FGTS pode ser usado na compra quando o anúncio permite e quando o comprador e o imóvel cumprem as regras do\nConselho Curador do FGTS (por exemplo, imóvel residencial e limites sobre ter outro imóvel ou financiamento). O\nenquadramento precisa ser conferido numa agência ou correspondente da Caixa **antes** da proposta.\n\nNas Regras da Venda Online da Caixa, só é permitida uma proposta ativa por vez com uso de FGTS. Não conseguir usar o\nFGTS depois de vencer pode ser tratado como desistência, com multa.",
+    "publicado": false
+  },
+  {
+    "chave": "parcelamento_judicial",
+    "termo": "Parcelamento no leilão judicial",
+    "curto": "No leilão judicial, a lei permite propor pagar com 25% de entrada e o resto em até 30 parcelas.",
+    "longoMd": "No leilão judicial, o interessado pode apresentar proposta de pagamento parcelado: pelo menos 25% à vista e o restante\nem até 30 meses, com o imóvel como garantia (CPC, art. 895). A proposta à vista prevalece sobre a parcelada, e o\nedital pode trazer condições próprias.",
+    "publicado": true
+  },
+  {
+    "chave": "preco_vil",
+    "termo": "Preço vil",
+    "curto": "No leilão judicial, lance baixo demais que o juiz não aceita: abaixo do mínimo fixado ou, sem ele, abaixo de 50% da avaliação.",
+    "longoMd": "Regra do leilão judicial (CPC, art. 891): não se aceita lance que ofereça preço vil. É vil o preço abaixo do mínimo\nfixado pelo juiz no edital ou, se não houver mínimo, abaixo de 50% do valor de avaliação.\n\nNos leilões extrajudiciais da Lei 9.514/97 a regra é outra: no 2º leilão o credor pode aceitar lance de pelo menos\nmetade da avaliação, a seu critério.",
+    "publicado": true
+  },
+  {
+    "chave": "nao_verificado",
+    "termo": "Não verificado",
+    "curto": "Informação que não conseguimos confirmar no trecho do documento. Confira no edital ou na matrícula.",
+    "longoMd": "Selo usado quando a análise automática não encontrou um trecho do documento que comprove a informação, ou quando\nduas leituras discordaram. O campo continua aparecendo, mas não deve ser tratado como certo: confira no edital ou na\nmatrícula oficial.\n\nToda informação marcada como verificada mostra o trecho e a página do documento de onde veio.",
+    "publicado": true
+  },
+  {
+    "chave": "regras_da_modalidade",
+    "termo": "Regras gerais da modalidade",
+    "curto": "Texto com as regras comuns a uma forma de venda, usado quando o edital do imóvel não está disponível.",
+    "longoMd": "Para algumas formas de venda da Caixa (Licitação Aberta e Venda Direta Online) o edital de cada imóvel não é coletado.\nNesses casos, a análise usa a matrícula e um texto com as regras gerais da modalidade, revisado pela equipe. Ele\ndescreve o que costuma valer, mas o anúncio e o edital oficial do imóvel podem ter condições diferentes.",
+    "publicado": true
+  }
+]
