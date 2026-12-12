@@ -37,16 +37,22 @@
     // Toda fila: 5 tentativas (TENTATIVAS_DA_FILA) com backoff feito pelo consumidor
     // (`atrasoDaNovaTentativa`), depois a fila de mortas dela (`filaDeMortas`), que o próprio motor
     // consome: grava em `mensagem_morta` e alerta a equipe. Coleta e análise: uma mensagem por vez.
+    // `max_concurrency: 1` onde duas execuções ao mesmo tempo dariam problema: coleta (pedido #47:
+    // duas coletas da mesma fonte baixariam o CSV duas vezes e bateriam no índice único),
+    // documentos (o rate limit por domínio é por execução: duas em paralelo passariam de 1 req/s na
+    // Caixa) e lotes da Batch API (dois consumidores enviariam o mesmo lote).
     "consumers": [
       {
         "queue": "leiloes-coleta",
         "max_batch_size": 1,
+        "max_concurrency": 1,
         "max_retries": 5,
         "dead_letter_queue": "leiloes-coleta-mortas",
       },
       {
         "queue": "leiloes-documentos",
         "max_batch_size": 5,
+        "max_concurrency": 1,
         "max_retries": 5,
         "dead_letter_queue": "leiloes-documentos-mortas",
       },
@@ -59,6 +65,7 @@
       {
         "queue": "leiloes-lote-analise",
         "max_batch_size": 1,
+        "max_concurrency": 1,
         "max_retries": 5,
         "dead_letter_queue": "leiloes-lote-analise-mortas",
       },

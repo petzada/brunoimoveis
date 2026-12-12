@@ -340,7 +340,7 @@ globais (catálogo); 👤 são por usuário.
 
 | Tabela | Colunas principais | Índices |
 |---|---|---|
-| 🌐 `fonte` | id (FonteId), nome, ativa, robots_ok, tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro | — |
+| 🌐 `fonte` | id (FonteId), nome, ativa (a última coleta respondeu normalmente; falso em bloqueio ou erro), robots_ok (o robots.txt lido na última coleta permite a lista), tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro. O liga/desliga do coletor é só a flag `coletor_<fonte>` (D44) | — |
 | 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade) |
 | 🌐 `imovel_fts` | FTS5: `imovel_id UNINDEXED`, endereco, bairro, cidade, descricao; tokenizer `unicode61 remove_diacritics 2`. Uma linha por imóvel; acesso só por `shared/db/busca.ts` (`indexarNaBusca`/`tirarDaBusca` pela frente A, `buscarPorTexto` pelo feed) | — |
 | 🌐 `imovel_evento` | id, imovel_id, tipo (`novo`/`preco`/`praca`/`status`/`documento`), antes (json), depois (json), em | (imovel_id, em) |
