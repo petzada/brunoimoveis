@@ -23,9 +23,9 @@ import { consumirCota, devolverCota } from '../../cotas'
 import { marcarAnaliseFalhou } from '../../db/analises'
 import { registrarUpload, situacaoDoUpload, uploadsDoUsuario } from '../../db/uploads'
 import { rastrear } from '../../rastreio'
-import { VERSAO_PROMPT } from '../analisar'
 import { baixarEdital, FalhaNoDownload } from '../baixar-edital'
 import { analiseDoPdfRepetido } from '../upload'
+import { VERSAO_PROMPT } from '../versao'
 import {
   cotaDoRecurso,
   dentroDoLimite,

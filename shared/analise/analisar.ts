@@ -22,12 +22,11 @@ import { custoDaResposta, MODELOS_DE_IA, type ClientesDaIa } from './ia'
 import { VerificadorJev } from './jev'
 import { linhasComCitacoes, type BlocoDaResposta } from './parser'
 import type { DocumentoDaAnalise } from './pedidos'
-import { VERSAO_EXTRACAO } from './prompts/extracao.v1'
-import { VERSAO_RISCOS } from './prompts/riscos.v1'
 import { concluirRiscos, pedidoDeRiscos } from './riscos'
+import { VERSAO_PROMPT } from './versao'
 
-/** Versão dos prompts gravada em `analise.versao_prompt` (mudou → o painel permite reprocessar). */
-export const VERSAO_PROMPT = `${VERSAO_EXTRACAO}+${VERSAO_RISCOS}`
+/** Versão dos prompts gravada em `analise.versao_prompt` (`./versao.ts`). */
+export { VERSAO_PROMPT }
 
 export interface ConfiguracaoDaAnalise {
   ia: ClientesDaIa
