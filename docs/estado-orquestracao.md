@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 2 — Documentos e IA
-- **Passo:** 1 — preparo serial
+- **Passo:** 2 — implementação (preparo: migration 0005, simulador Anthropic/OpenRouter, shared/db de documentos/análises/revisões; frentes A, B, G, I2, I3 disparadas)
 - **Branch da fatia:** fatia-2-documentos-ia
 - **Branches de subagentes:** —
 - **PR:** —
