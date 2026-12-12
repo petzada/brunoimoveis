@@ -96,8 +96,45 @@ As referências abaixo eram da primeira entrevista e ficam só como registro:
 - 2026-12-12 — Mockups usam fotos livres da Unsplash (`docs/telas/fotos/CREDITOS.md`) no lugar das fotos dos anúncios.
 - 2026-12-12 — Fatia 1 aprovada (landing, entrar, onboarding, feed, ficha) em `docs/telas/fatia1-*.html`; ícones e ilustrações de vazio ficam provisórios até a rodada 3D.
 - 2026-12-12 — Desktop com navegação no topo (logo, 4 destinos em pílula); painel interno com barra lateral.
+- 2026-12-12 — Rodada E2 (aguarda aprovação): mockups de todas as telas restantes do M0 em `docs/telas/fatia2-*`,
+  `fatia3-mapa`, `fatia4-*` e `fatia5-*` (.html + .png), feitos sem o fundador (sessão noturna); as escolhas abaixo
+  seguem o recomendado pelo processo e ficam em aberto até a revisão.
+- 2026-12-12 — "Não verificado" = selo âmbar + frase curta no item + folha com o trecho e "o que conferir"; contamos o
+  item como risco até o especialista revisar — a pessoa não pode ler dúvida como "tudo certo".
+- 2026-12-12 — Campo corrigido pelo especialista mostra o selo verde "Conferido por especialista · data".
+- 2026-12-12 — Documentos abrem dentro do app, página a página, com o trecho marcado e nomes/CPFs ocultos (tarja preta);
+  no desktop a página abre ao lado dos riscos — a pessoa confere sem perder o lugar.
+- 2026-12-12 — Mercado na ficha: barras "vendas × arrematações × seu lance" em R$/m² com n e período; poucos dados →
+  junta vizinhos com aviso; sem dados → avaliação com aviso âmbar. Processos citados ficam na aba Riscos.
+- 2026-12-12 — Pergunte: balão preto (pessoa) e cinza (resposta) com selos de página; "o edital não informa" em balão
+  com borda + "o que conferir"; pedido de opinião de compra é respondido devolvendo os fatos, sem recomendar.
+- 2026-12-12 — Comparação: 1ª coluna presa, melhor valor de cada linha em verde com ✓ escrito; encerrado em cinza e
+  fora do "melhor"; no celular as colunas rolam para o lado.
+- 2026-12-12 — Painel: barra lateral em 5 grupos (Operação, Conteúdo, Pessoas, Números, Só fundador); problema de todo o
+  sistema em aviso no topo, de um item na linha; toda edição mostra o efeito ("recalcula N perfis") antes de salvar.
+- 2026-12-12 — Páginas de texto (glossário, /robo, termos, privacidade): coluna de 720 px com sumário à esquerda no
+  desktop e recolhido no celular.
+- 2026-12-12 — Peças novas no sistema (componentes.css, indexadas no guia): interruptor, linha de ajuste, conversa,
+  área de soltar, página do documento, bloco de números, barra comparativa, estado de serviço, barra lateral do
+  painel, página de texto e dica de termo. Ícones novos em `icones.js`; `quadro.js` só monta os mockups.
+- 2026-12-12 — Ajustes de sistema feitos na autoconferência: itens de risco com conteúdo extra ficam na 2ª coluna;
+  citação aberta dentro do balão fica preta; preço do card horizontal não quebra no meio e a legenda "Sem foto" some no
+  card pequeno.
 
 ## Perguntas em aberto
+- **Rodada E2 (12/12, para o fundador aprovar):** aprovar ou pedir ajustes nos mockups `docs/telas/fatia2-*`,
+  `fatia3-mapa`, `fatia4-*` e `fatia5-*` (veja os .png). Até a aprovação, as frentes I1–I3 não codificam essas telas (D31).
+- Cota de perfis e de editais enviados por plano não está no PRD: os mockups usam "até 3 perfis" e mostram a contagem
+  de análises do mês sem limite. Definir os números (Grátis, Iniciante, Investidor).
+- "Não verificado" entra no custo e no risco como se fosse verdade (mais conservador). Confirmar com o Bruno, ou mostrar
+  os dois cenários.
+- Quanto tempo o especialista promete para revisar ("normalmente em até 1 dia útil" no texto da folha)?
+- Retenção do edital enviado (o mockup diz "apagamos 90 dias depois do leilão"): confirmar o prazo com a frente H e a
+  política de privacidade.
+- Resposta do Pergunte a "vale a pena comprar?": o mockup devolve margem e riscos sem opinar. Confirmar o tom com o
+  Bruno e a frente B (prompt).
+- Painel no celular: mockups só de leitura (saúde e revisão rápida). Confirmar se o Bruno revisa campos pelo celular.
+- WhatsApp aparece em /conta desligado com "em breve" (M1). Esconder de vez no M0?
 - **Pendente para o fim (pedido do fundador, 2026-12-12):** trocar os ícones do app e as ilustrações de estado vazio
   e de resultado (o círculo cinza com ícone de traço) por algo em 3D, tipo sticker. Os ícones de traço atuais
   ficaram feios para ele; seguem provisórios até essa rodada.

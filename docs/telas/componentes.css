@@ -150,7 +150,10 @@ button.s-cit:focus-visible, .s-cit.is-focus { outline: 2px solid var(--color-foc
 /* card horizontal (lista compacta, favoritos) */
 .imovel-h { display: grid; grid-template-columns: 104px 1fr; gap: var(--space-3); align-items: center; }
 .imovel-h .foto { height: 96px; }
-.imovel-h .imovel-corpo { padding: 0; }
+.imovel-h .foto-legenda { display: none; }
+.imovel-h .imovel-corpo { padding: 0; min-width: 0; }
+.imovel-h .imovel-preco { flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; }
+.imovel-preco strong { white-space: nowrap; }
 
 /* ---------- Custos (lista simples) ---------- */
 .extrato { list-style: none; margin: 0; padding: 0; }
@@ -324,6 +327,7 @@ button.s-cit:focus-visible, .s-cit.is-focus { outline: 2px solid var(--color-foc
 .balao-ia p + p { margin-top: var(--space-2); }
 .balao-ia .cits { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
 .balao-ia .s-cit { background: var(--color-surface); }
+.balao-ia .s-cit.is-aberto { background: var(--color-primary); color: var(--color-on-dark); }
 .balao-ia.nao-informa { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border-hover); }
 .balao-ia .cursor { display: inline-block; width: 8px; height: 16px; vertical-align: -3px; background: var(--color-text); border-radius: 2px; animation: pisca 1s steps(2) infinite; }
 @keyframes pisca { 50% { opacity: 0; } }
@@ -414,7 +418,7 @@ button.s-cit:focus-visible, .s-cit.is-focus { outline: 2px solid var(--color-foc
 .texto p { margin-top: var(--space-4); }
 .texto ul { padding-left: 20px; margin: var(--space-3) 0 0; } .texto li + li { margin-top: 6px; }
 .texto .meta { color: var(--color-text-muted); font-size: var(--text-small); margin-top: var(--space-2); }
-.sumario { display: grid; gap: 2px; font-size: var(--text-small); position: sticky; top: var(--space-6); }
+.sumario { display: grid; align-content: start; align-self: start; gap: 2px; font-size: var(--text-small); position: sticky; top: var(--space-6); }
 .sumario a { color: var(--color-text-muted); font-weight: var(--weight-medium); padding: 6px var(--space-3); border-radius: var(--radius-sm); }
 .sumario a.is-sel { color: var(--color-text); background: var(--color-fill-1); font-weight: var(--weight-semibold); }
 .letras { display: flex; flex-wrap: wrap; gap: 4px; }
