@@ -18,8 +18,9 @@ function decimal(valor: number, casas: number): string {
 export function reaisCurto(centavos: number): string {
   const reais = Math.abs(centavos) / 100
   const sinal = centavos < 0 ? '-' : ''
-  if (reais >= 1_000_000) return `${sinal}R$ ${decimal(reais / 1_000_000, 1)} mi`
-  if (reais >= 1_000) return `${sinal}R$ ${milhares(Math.round(reais / 1_000))} mil`
+  const mil = Math.round(reais / 1_000)
+  if (mil >= 1_000) return `${sinal}R$ ${decimal(reais / 1_000_000, 1)} mi`
+  if (reais >= 1_000) return `${sinal}R$ ${milhares(mil)} mil`
   return `${sinal}R$ ${milhares(Math.round(reais))}`
 }
 
