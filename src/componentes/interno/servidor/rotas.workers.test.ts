@@ -50,10 +50,14 @@ const comId = (id: string) => ({ params: Promise.resolve({ id }) })
 /** Sessão de um especialista sintético com a fila de compatibilidade espionada. */
 function sessaoDe(usuarioId: string, { filaFalha = false } = {}) {
   const enviados: unknown[] = []
+  const naoUsada = { send: vi.fn(), sendBatch: vi.fn() } as never
   const sessao: SessaoDoPainel = {
     usuarioId,
+    usuario: { papel: 'especialista' },
     ambiente: {
       DB: d1,
+      FILA_ANALISE: naoUsada,
+      FILA_NOTIFICAR: naoUsada,
       FILA_COMPATIBILIDADE: {
         send: vi.fn(async (mensagem: unknown) => {
           if (filaFalha) throw new Error('fila fora do ar')
