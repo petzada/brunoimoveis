@@ -16,7 +16,7 @@ import {
   paginasSemTextoDoGuardado,
   type DocumentoComAvisos,
 } from '../../../shared/analise/analisar'
-import { cifrarMapa, mascararPII } from '../../../shared/analise/pii'
+import { guardarTexto, lerTextoGuardado } from '../../../shared/analise/texto-guardado'
 import { extrairTexto } from '../../../shared/analise/texto'
 import { gravarTextoDoDocumento, type LinhaDocumento } from '../../../shared/db/documentos'
 import { flagLigada } from '../../../shared/flags'
@@ -43,19 +43,26 @@ export function fallbackDoWorkersAi(ambiente: Pick<AmbienteDoMotor, 'AI'>) {
       toMarkdown(arquivos: { name: string; blob: Blob }[]): Promise<{ data?: string }[]>
     }
     const [resultado] = await ai.toMarkdown([
-      { name: 'documento.pdf', blob: new Blob([pdf as unknown as BlobPart], { type: 'application/pdf' }) },
+      {
+        name: 'documento.pdf',
+        blob: new Blob([pdf as unknown as BlobPart], { type: 'application/pdf' }),
+      },
     ])
     return [resultado?.data ?? '']
   }
 }
 
-async function lerTextoGuardado(arquivos: R2Bucket, chave: string): Promise<TextoDoDocumento> {
+async function textoDoR2(arquivos: R2Bucket, chave: string): Promise<TextoDoDocumento> {
   const objeto = await arquivos.get(chave)
   if (!objeto) throw new Error(`texto ${chave} não está no R2`)
   return textoDoDocumentoSchema.parse(await objeto.json())
 }
 
-/** Extrai, mascara e grava o texto de um documento pendente. Devolve o texto guardado. */
+/**
+ * Extrai, mascara e grava o texto de um documento pendente. Devolve o texto guardado. Se o texto do
+ * mesmo PDF já está no R2 (o indexador de editais SFI guardou, ou outro documento com o mesmo
+ * sha256), reaproveita sem extrair de novo (pedido #64).
+ */
 export async function prepararTexto(
   ambiente: Pick<AmbienteDoMotor, 'DB' | 'ARQUIVOS' | 'CHAVE_CIFRA_PII'>,
   usuarioId: string | null,
@@ -63,6 +70,17 @@ export async function prepararTexto(
   dependencias: DependenciasDoTexto,
   log: (evento: string, dados?: Record<string, unknown>) => void = () => {},
 ): Promise<TextoDoDocumento | null> {
+  const existente = await lerTextoGuardado(ambiente.ARQUIVOS, documento.sha256)
+  if (existente) {
+    await gravarTextoDoDocumento(ambiente.DB, usuarioId, documento.id, {
+      paginas: existente.paginas.length,
+      paginasEscaneadas: paginasSemTextoDoGuardado(existente).length + existente.escaneadas.length,
+      textoR2Key: chaveDoTexto(documento.sha256),
+      textoStatus: 'pronto',
+    })
+    log('texto_reaproveitado', { documentoId: documento.id })
+    return existente
+  }
   const objeto = await ambiente.ARQUIVOS.get(documento.r2Key)
   if (!objeto) throw new Error(`PDF ${documento.id} não está no R2`)
   const pdf = new Uint8Array(await objeto.arrayBuffer())
@@ -85,26 +103,21 @@ export async function prepararTexto(
     })
     return null
   }
-  const { paginas: mascaradas, mapa } = mascararPII(paginas.map((p) => p.texto))
-  const texto: TextoDoDocumento = {
-    paginas: mascaradas,
-    escaneadas: paginas.filter((p) => p.transcrita).map((p) => p.numero),
-    mapaCifrado: await cifrarMapa(mapa, documento.sha256, ambiente.CHAVE_CIFRA_PII),
-  }
-  const chave = chaveDoTexto(documento.sha256)
-  await ambiente.ARQUIVOS.put(chave, JSON.stringify(textoDoDocumentoSchema.parse(texto)), {
-    httpMetadata: { contentType: 'application/json' },
-  })
-  const escaneadas = paginas.filter((p) => p.escaneada).length
+  const guardado = await guardarTexto(
+    ambiente.ARQUIVOS,
+    ambiente.CHAVE_CIFRA_PII,
+    documento.sha256,
+    paginas,
+  )
   await gravarTextoDoDocumento(ambiente.DB, usuarioId, documento.id, {
-    paginas: paginas.length,
-    paginasEscaneadas: escaneadas,
-    textoR2Key: chave,
+    paginas: guardado.paginas,
+    paginasEscaneadas: guardado.paginasEscaneadas,
+    textoR2Key: guardado.chave,
     textoStatus: 'pronto',
   })
   const semTexto = paginas.filter((p) => p.escaneada && !p.transcrita).length
   if (semTexto > 0) log('paginas_sem_texto', { documentoId: documento.id, paginas: semTexto })
-  return texto
+  return guardado.texto
 }
 
 /**
@@ -122,7 +135,7 @@ export async function documentosParaAnalise(
   for (const documento of documentos) {
     let texto: TextoDoDocumento | null = null
     if (documento.textoStatus === 'pronto' && documento.textoR2Key) {
-      texto = await lerTextoGuardado(ambiente.ARQUIVOS, documento.textoR2Key)
+      texto = await textoDoR2(ambiente.ARQUIVOS, documento.textoR2Key)
     } else if (documento.textoStatus === 'pendente') {
       texto = await prepararTexto(ambiente, usuarioId, documento, dependencias, log)
     }

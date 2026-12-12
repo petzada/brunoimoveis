@@ -25,7 +25,6 @@ import type { DocumentoDaAnalise } from './pedidos'
 import { VERSAO_EXTRACAO } from './prompts/extracao.v1'
 import { VERSAO_RISCOS } from './prompts/riscos.v1'
 import { concluirRiscos, pedidoDeRiscos } from './riscos'
-import { caracteresUteis, MINIMO_DE_CARACTERES } from './texto'
 
 /** Versão dos prompts gravada em `analise.versao_prompt` (mudou → o painel permite reprocessar). */
 export const VERSAO_PROMPT = `${VERSAO_EXTRACAO}+${VERSAO_RISCOS}`
@@ -44,22 +43,7 @@ export interface DocumentoComAvisos extends DocumentoDaAnalise {
   paginasSemTexto?: number[]
 }
 
-/**
- * Páginas escaneadas sem transcrição de um texto guardado: pouco texto e fora de `escaneadas` (as
- * que vieram da transcrição).
- */
-export function paginasSemTextoDoGuardado(texto: {
-  paginas: string[]
-  escaneadas: number[]
-}): number[] {
-  return texto.paginas
-    .map((pagina, i) => ({ numero: i + 1, pagina }))
-    .filter(
-      ({ numero, pagina }) =>
-        caracteresUteis(pagina) < MINIMO_DE_CARACTERES && !texto.escaneadas.includes(numero),
-    )
-    .map(({ numero }) => numero)
-}
+export { paginasSemTextoDoGuardado } from './texto-guardado'
 
 /** Custos de uma análise, acumulados ao longo das etapas. */
 export class Custos {

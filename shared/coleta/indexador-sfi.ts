@@ -15,7 +15,14 @@ import { and, eq, isNotNull, isNull, ne } from 'drizzle-orm'
 import type { Transcritor } from '../contratos/portas'
 import { BloqueioDetectado } from '../contratos/portas'
 import { novoId } from '../contratos/ids'
-import { gravarDocumento } from '../db/documentos'
+import { caracteresUteis, MINIMO_DE_CARACTERES } from '../analise/texto'
+import {
+  guardarTexto,
+  lerTextoGuardado,
+  paginasSemTextoDoGuardado,
+} from '../analise/texto-guardado'
+import { chaveDoTexto, type TextoDoDocumento } from '../contratos/arquivos'
+import { gravarDocumento, gravarTextoDoDocumento } from '../db/documentos'
 import { global } from '../db/dono'
 import { editalCaixa, imovel, imovelDocumento, imovelEvento } from '../db/schema'
 import { BASE_CAIXA, RobotsNaoPermite } from './caixa'
@@ -43,11 +50,17 @@ const MAIOR_SEQUENCIA = 9999
 export type ExtrairTexto = (
   pdf: Uint8Array,
   opcoes?: { transcritor?: Transcritor },
-) => Promise<{ numero: number; texto: string }[]>
+) => Promise<{ numero: number; texto: string; escaneada?: boolean }[]>
 
 export interface DependenciasDoIndexador {
   d1: D1Database
-  arquivos: Pick<R2Bucket, 'head' | 'put'>
+  arquivos: Pick<R2Bucket, 'head' | 'put' | 'get'>
+  /**
+   * `CHAVE_CIFRA_PII`: o indexador guarda o texto já mascarado em `textos/{sha256}.json` para a fila
+   * `analise` não extrair o mesmo edital de novo (pedido #64). Sem ela, o edital com CPF não é
+   * guardado (a fila `analise` extrai depois).
+   */
+  chaveCifraPii?: string
   /** `fetch` da coleta (`criarFetchDaColeta`). */
   buscar: (url: string, init?: RequestInit) => Promise<Response>
   robots: LeitorDeRobots
@@ -106,12 +119,18 @@ async function registrarAchados(d1: D1Database, numeros: string[]): Promise<void
   }
 }
 
-/** Baixa, guarda e lê um edital pendente. Lança em falha (o chamador registra e segue). */
+/**
+ * Baixa, guarda e lê um edital pendente. Lança em falha (o chamador registra e segue). O texto é
+ * extraído uma vez só: se `textos/{sha256}.json` já existe, lê de lá (texto mascarado: os IDs e
+ * valores ficam); senão extrai e guarda mascarado para a fila `analise` (pedido #64).
+ */
 async function processar(dependencias: DependenciasDoIndexador, numero: string, url: string) {
   const baixado = await baixarPdf(dependencias.buscar, url)
   if (baixado.situacao === 'indisponivel') throw new Error(`edital indisponível: ${baixado.motivo}`)
-  const paginas = await dependencias.extrairTexto(baixado.bytes, {})
-  const lido = lerEditalSfi(paginas.map((pagina) => pagina.texto))
+  const guardado = await lerTextoGuardado(dependencias.arquivos, baixado.sha256)
+  const extraidas = guardado ? null : await dependencias.extrairTexto(baixado.bytes, {})
+  const textos = guardado ? guardado.paginas : extraidas!.map((pagina) => pagina.texto)
+  const lido = lerEditalSfi(textos)
   if (lido.numero && lido.numero !== numero) {
     dependencias.log('indexador_numero_divergente', { numero, noTexto: lido.numero })
   }
@@ -122,8 +141,11 @@ async function processar(dependencias: DependenciasDoIndexador, numero: string, 
     origem: 'coleta',
     urlOrigem: url,
     sha256: baixado.sha256,
-    paginas: paginas.length,
+    paginas: textos.length,
   })
+  if (documento.textoStatus !== 'pronto') {
+    await guardarTextoDoEdital(dependencias, documento.id, baixado.sha256, guardado, extraidas)
+  }
   await global(dependencias.d1).atualizar(
     editalCaixa,
     {
@@ -137,6 +159,50 @@ async function processar(dependencias: DependenciasDoIndexador, numero: string, 
     },
     eq(editalCaixa.numero, numero),
   )
+}
+
+/**
+ * Deixa o documento do edital com o texto pronto (`textos/{sha256}.json` mascarado). Falhou (sem
+ * `CHAVE_CIFRA_PII` e o edital tem CPF, por exemplo): só registra; a fila `analise` extrai depois.
+ */
+async function guardarTextoDoEdital(
+  dependencias: DependenciasDoIndexador,
+  documentoId: string,
+  sha256: string,
+  guardado: TextoDoDocumento | null,
+  extraidas: Awaited<ReturnType<ExtrairTexto>> | null,
+) {
+  try {
+    const pronto = guardado
+      ? {
+          chave: chaveDoTexto(sha256),
+          paginas: guardado.paginas.length,
+          paginasEscaneadas:
+            paginasSemTextoDoGuardado(guardado).length + guardado.escaneadas.length,
+        }
+      : await guardarTexto(
+          dependencias.arquivos,
+          dependencias.chaveCifraPii,
+          sha256,
+          extraidas!.map((pagina) => ({
+            numero: pagina.numero,
+            texto: pagina.texto,
+            transcrita: false,
+            escaneada: pagina.escaneada ?? caracteresUteis(pagina.texto) < MINIMO_DE_CARACTERES,
+          })),
+        )
+    await gravarTextoDoDocumento(dependencias.d1, null, documentoId, {
+      paginas: pronto.paginas,
+      paginasEscaneadas: pronto.paginasEscaneadas,
+      textoR2Key: pronto.chave,
+      textoStatus: 'pronto',
+    })
+  } catch (erro) {
+    dependencias.log('indexador_texto_nao_guardado', {
+      documentoId,
+      motivo: (erro instanceof Error ? erro.message : String(erro)).slice(0, 200),
+    })
+  }
 }
 
 /**

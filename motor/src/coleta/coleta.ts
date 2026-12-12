@@ -42,6 +42,7 @@ export type AmbienteDaColeta = Pick<
   AmbienteDoMotor,
   | 'DB'
   | 'ARQUIVOS'
+  | 'CHAVE_CIFRA_PII'
   | 'FILA_COMPATIBILIDADE'
   | 'FILA_DOCUMENTOS'
   | 'FILA_ANALISE'
@@ -185,6 +186,7 @@ async function cuidarDosDocumentos(
       resumo.editais = await indexarEditaisSfi({
         d1: ambiente.DB,
         arquivos: ambiente.ARQUIVOS,
+        chaveCifraPii: ambiente.CHAVE_CIFRA_PII,
         buscar: contexto.fetch,
         robots,
         extrairTexto: dependencias.extrairTexto ?? extrairTexto,

@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers'
 import { ne } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 import robotsCaixa from '../../fixtures/coleta/robots-caixa.sintetico.txt?raw'
-import { chaveDoPdf } from '../contratos/arquivos'
+import { chaveDoPdf, chaveDoTexto, textoDoDocumentoSchema } from '../contratos/arquivos'
 import { BloqueioDetectado } from '../contratos/portas'
 import { global } from '../db/dono'
 import { documento, editalCaixa } from '../db/schema'
@@ -166,5 +166,31 @@ describe('indexarEditaisSfi', () => {
     expect(resumo.falharam[0]?.motivo).toMatch(/não é PDF/)
     expect(await global(env.DB).selecionar(documento)).toEqual([])
     expect(pdfFalso('x')[0]).toBe(0x25) // sanidade do PDF falso
+  })
+
+  it('extrai o texto uma vez só: guarda mascarado em textos/ e reaproveita depois (pedido #64)', async () => {
+    const { dependencias } = preparar(rotasDosEditais(['00010226']))
+    await indexarEditaisSfi(dependencias)
+    const [doc] = await global(env.DB).selecionar(documento)
+    expect(doc).toMatchObject({ textoStatus: 'pronto', textoR2Key: chaveDoTexto(doc!.sha256) })
+    const guardado = textoDoDocumentoSchema.parse(
+      await (await env.ARQUIVOS.get(chaveDoTexto(doc!.sha256)))!.json(),
+    )
+    expect(guardado.paginas.join('\n')).toContain('99900027')
+
+    // Outra execução do zero (linhas apagadas), com o extrairTexto quebrado: lê do R2.
+    await global(env.DB).apagar(editalCaixa, ne(editalCaixa.numero, ''))
+    await global(env.DB).apagar(documento, ne(documento.id, ''))
+    const semExtrair = preparar(rotasDosEditais(['00010226']), {
+      extrairTexto: async () => {
+        throw new Error('não devia extrair de novo')
+      },
+    })
+    const resumo = await indexarEditaisSfi(semExtrair.dependencias)
+    expect(resumo).toMatchObject({ indexados: ['00010226'], falharam: [] })
+    const [edital] = await editais()
+    expect(edital!.idsImoveis).toContain('0000099900027')
+    expect(await global(env.DB).primeiro(documento)).toMatchObject({ textoStatus: 'pronto' })
+    await env.ARQUIVOS.delete(chaveDoTexto(doc!.sha256))
   })
 })
