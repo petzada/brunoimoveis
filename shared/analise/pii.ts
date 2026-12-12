@@ -6,6 +6,11 @@
 // - CPF: `\d{3}\.?\d{3}\.?\d{3}-?\d{2}`, só se o dígito verificador bater (brazilian-utils).
 // - RG: número perto de "RG", "R.G.", "identidade" ou seguido de órgão emissor ("SSP").
 // - CNPJ: NÃO é mascarado (identifica banco, leiloeiro, condomínio).
+// - Nome de pessoa física → `[NOME_n]`, só em contexto claro (pedido #67): duas ou mais palavras com
+//   inicial maiúscula logo depois de "devedor", "fiduciante", "ocupante", "proprietário", "em favor
+//   de", "cônjuge", "adquirente", "venda a"… Empresa, banco e órgão público ficam (o `titular_atual`
+//   precisa distinguir pessoa física de jurídica). É heurística: a tela tem a segunda barreira
+//   (`src/componentes/app/mascara.ts`).
 // O mesmo valor recebe o mesmo placeholder em todas as páginas do documento.
 import { isValidCPF } from '@brazilian-utils/brazilian-utils'
 
@@ -23,6 +28,65 @@ const RG_DEPOIS_DO_ROTULO =
 const RG_ANTES_DO_ORGAO =
   /(?<![\d.])(\d{1,2}\.?\d{3}\.?\d{3}(?:-?[\dxX])?)(\s*[-/]?\s*(?:SSP|SESP|SSPDS|DETRAN|IFP|PC)\b)/gi
 
+// Nomes de pessoas ---------------------------------------------------------------------------------
+
+const PALAVRA_DO_NOME = "\\p{Lu}[\\p{L}'’]*"
+const LIGACAO = '(?:d[aeo]s?|e|di|van|von|del)'
+/** Duas ou mais palavras com inicial maiúscula (ou tudo maiúsculo), com "de", "da", "dos"… no meio. */
+const NOME = `${PALAVRA_DO_NOME}(?:[ \\t]+(?:${LIGACAO}[ \\t]+)?${PALAVRA_DO_NOME})+`
+
+/** Palavras depois das quais vem, em edital e matrícula, o nome de uma pessoa. */
+const ANTES_DO_NOME = [
+  'devedor(?:a|es|as)?(?:[ \\t]+fiduciantes?)?',
+  'fiduciantes?',
+  'ocupantes?',
+  'ocupad[oa] por',
+  'propriet[aá]ri[oa]s?',
+  'em favor de',
+  'a favor de',
+  'c[oô]njuges?',
+  'casad[oa] com',
+  'adquirentes?',
+  'adquirid[oa] por',
+  'transmitentes?',
+  'outorgantes?',
+  'outorgad[oa]s?',
+  'executad[oa]s?',
+  'mutu[aá]ri[oa]s?',
+  'compra e venda a',
+  'venda a',
+  'vendid[oa] a',
+]
+const PALAVRA_ANTES = `(?:${ANTES_DO_NOME.join('|')})(?![\\p{L}])[ \\t]*[:,–-]?[ \\t]*(?:(?:o|a|os|as|do|da|dos|das|de|sr\\.?|sra\\.?)[ \\t]+)?`
+const NOMES = new RegExp(NOME, 'gu')
+/** A palavra de contexto termina logo antes do nome (olha até 40 caracteres para trás). */
+const TERMINA_NA_PALAVRA = new RegExp(`(?:^|[^\\p{L}])${PALAVRA_ANTES}$`, 'iu')
+/** Texto todo em maiúsculas: a palavra de contexto fica dentro do próprio "nome" casado. */
+const PALAVRA_DENTRO = new RegExp(`^(.*?(?:^|[^\\p{L}])${PALAVRA_ANTES})(${NOME})$`, 'iu')
+
+/** Palavras que mostram que não é pessoa física (o `titular_atual` precisa ver a empresa). */
+const NAO_E_PESSOA =
+  /(?:^|[^\p{L}])(?:caixa|banco|ltda|s\.?\/?a\.?|eireli|epp|me|empresa|construtora|incorporadora|imobili[aá]ria|condom[ií]nio|edif[ií]cio|fundo|associa[cç][aã]o|cooperativa|companhia|cia|prefeitura|munic[ií]pio|estado|uni[aã]o|fazenda|federal|minist[eé]rio|tribunal|cart[oó]rio|oficial|leil[oõ]es|leiloeir[oa]|rua|avenida|lote|im[oó]vel|matr[ií]cula|edital|lei)(?![\p{L}])/iu
+
+function pessoaFisica(nome: string): boolean {
+  return !NAO_E_PESSOA.test(nome)
+}
+
+/** Troca por `[NOME_n]` os nomes de pessoa física que vêm logo depois de uma palavra de contexto. */
+function mascararNomes(pagina: string, placeholders: Placeholders): string {
+  return pagina.replace(NOMES, (nome: string, posicao: number, inteiro: string) => {
+    const antes = inteiro.slice(Math.max(0, posicao - 40), posicao)
+    if (TERMINA_NA_PALAVRA.test(antes)) {
+      return pessoaFisica(nome) ? placeholders.para('NOME', nome) : nome
+    }
+    const dentro = PALAVRA_DENTRO.exec(nome)
+    if (dentro && pessoaFisica(dentro[2]!)) {
+      return `${dentro[1]}${placeholders.para('NOME', dentro[2]!)}`
+    }
+    return nome
+  })
+}
+
 export interface ResultadoDaMascara {
   paginas: string[]
   mapa: MapaDePii
@@ -34,8 +98,11 @@ class Placeholders {
   private readonly contagem: Record<string, number> = {}
   readonly mapa: MapaDePii = {}
 
-  para(tipo: 'CPF' | 'RG', valor: string): string {
-    const chave = `${tipo}:${valor.replace(/\D/g, '').toUpperCase()}${valor.match(/[xX]$/) ? 'X' : ''}`
+  para(tipo: 'CPF' | 'RG' | 'NOME', valor: string): string {
+    const chave =
+      tipo === 'NOME'
+        ? `NOME:${valor.normalize('NFKC').replace(/\s+/g, ' ').toUpperCase()}`
+        : `${tipo}:${valor.replace(/\D/g, '').toUpperCase()}${valor.match(/[xX]$/) ? 'X' : ''}`
     const existente = this.porValor.get(chave)
     if (existente) return existente
     const numero = (this.contagem[tipo] = (this.contagem[tipo] ?? 0) + 1)
@@ -46,14 +113,12 @@ class Placeholders {
   }
 }
 
-/** Troca CPF e RG por placeholders em todas as páginas. */
+/** Troca CPF, RG e nomes de pessoa física (em contexto claro) por placeholders em todas as páginas. */
 export function mascararPII(paginas: string[]): ResultadoDaMascara {
   const placeholders = new Placeholders()
   const mascaradas = paginas.map((pagina) =>
-    pagina
-      .replace(CPF, (achado) =>
-        isValidCPF(achado) ? placeholders.para('CPF', achado) : achado,
-      )
+    mascararNomes(pagina, placeholders)
+      .replace(CPF, (achado) => (isValidCPF(achado) ? placeholders.para('CPF', achado) : achado))
       .replace(
         RG_DEPOIS_DO_ROTULO,
         (_tudo, rotulo: string, numero: string) => `${rotulo}${placeholders.para('RG', numero)}`,

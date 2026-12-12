@@ -92,6 +92,11 @@ describe('analisarImediato', () => {
     expect(pedidos.length).toBe(15)
     for (const pedido of pedidos) expect(pedido.corpo).not.toMatch(CPF_FORMATADO)
     expect(pedidos.some((p) => p.corpo.includes('[CPF_1]'))).toBe(true)
+    // Nem os nomes sintéticos das fixtures (pedido #67): a máscara troca por [NOME_n].
+    for (const pedido of pedidos) {
+      expect(pedido.corpo).not.toMatch(/PESSOA SINT[ÉE]TICA|PESSOA SINT\\u00c9TICA/i)
+    }
+    expect(pedidos.some((p) => p.corpo.includes('[NOME_1]'))).toBe(true)
     // Citations ligadas, cache no sistema e no último documento, sem temperature.
     const extracao = JSON.parse(pedidos[0]!.corpo) as Record<string, unknown>
     expect(JSON.stringify(extracao)).toContain('"citations":{"enabled":true}')

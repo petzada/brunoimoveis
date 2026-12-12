@@ -131,7 +131,8 @@ describe('fila analise + lotes da Batch API', { timeout: 60_000 }, () => {
     expect(guardado.paginas[0]).toContain('[CPF_1]')
     expect(guardado.escaneadas).toEqual([])
     const mapa = await decifrarMapa(guardado.mapaCifrado!, matricula!.sha256, env.CHAVE_CIFRA_PII)
-    expect(Object.keys(mapa)).toEqual(['[CPF_1]', '[RG_1]', '[CPF_2]'])
+    expect(Object.keys(mapa)).toEqual(['[NOME_1]', '[CPF_1]', '[RG_1]', '[NOME_2]', '[CPF_2]'])
+    expect(guardado.paginas.join('\n')).not.toContain('PESSOA SINTÉTICA')
     expect(eventos).toContain('paginas_sem_texto')
 
     expect((await analisePorId(env.DB, null, id!))?.status).toBe('em_lote')

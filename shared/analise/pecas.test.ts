@@ -22,11 +22,47 @@ describe('máscara de PII', () => {
       `Venda a PESSOA SINTÉTICA A, CPF ${cpf}, RG 12.345.678-9 SSP/SP.`,
       `Devedora com CPF ${cpfSemPontos} e cônjuge com CPF ${outro}.`,
     ])
-    expect(paginas[0]).toBe('Venda a PESSOA SINTÉTICA A, CPF [CPF_1], RG [RG_1] SSP/SP.')
+    expect(paginas[0]).toBe('Venda a [NOME_1], CPF [CPF_1], RG [RG_1] SSP/SP.')
     // O mesmo CPF, escrito de outro jeito, recebe o mesmo marcador.
     expect(paginas[1]).toBe('Devedora com CPF [CPF_1] e cônjuge com CPF [CPF_2].')
-    expect(mapa).toEqual({ '[CPF_1]': cpf, '[RG_1]': '12.345.678-9', '[CPF_2]': outro })
+    expect(mapa).toEqual({
+      '[NOME_1]': 'PESSOA SINTÉTICA A',
+      '[CPF_1]': cpf,
+      '[RG_1]': '12.345.678-9',
+      '[CPF_2]': outro,
+    })
     expect(paginas.join('\n')).not.toMatch(CPF_FORMATADO)
+  })
+
+  it('nomes de pessoa física em contexto claro viram [NOME_n]; empresa e banco ficam (pedido #67)', () => {
+    const { paginas, mapa } = mascararPII([
+      [
+        'R.2 - Alienação fiduciária à Caixa Econômica Federal, devedora Fulana Sintética de Teste.',
+        'Imóvel ocupado por Beltrano Exemplo Silva; proprietário: Fulana Sintética de Teste.',
+        'Penhora em favor de Ciclano Fictício Souza. Hipoteca em favor do Banco Sintético S.A.',
+        'Venda a Construtora Exemplo Ltda. Cônjuge: Maria Inventada Costa.',
+        'DEVEDORES FIDUCIANTES: JOAO SINTETICO PEREIRA E MARIA SINTETICA PEREIRA.',
+        'Leiloeiro Oficial: Leilões Exemplo Sintético Ltda. Rua Sintética, 100.',
+      ].join('\n'),
+    ])
+    const texto = paginas[0]!
+    for (const nome of [
+      'Fulana Sintética de Teste',
+      'Beltrano Exemplo Silva',
+      'Ciclano Fictício Souza',
+      'Maria Inventada Costa',
+      'JOAO SINTETICO PEREIRA',
+    ]) {
+      expect(texto).not.toContain(nome)
+    }
+    // O mesmo nome nas duas linhas recebe o mesmo marcador.
+    expect(texto.match(/\[NOME_1\]/g)).toHaveLength(2)
+    expect(texto).toContain('Caixa Econômica Federal')
+    expect(texto).toContain('Banco Sintético S.A.')
+    expect(texto).toContain('Construtora Exemplo Ltda')
+    expect(texto).toContain('Leilões Exemplo Sintético Ltda')
+    expect(texto).toContain('Rua Sintética, 100')
+    expect(Object.keys(mapa).filter((k) => k.startsWith('[NOME_'))).toHaveLength(5)
   })
 
   it('não mascara número que não é CPF válido nem CNPJ', () => {
@@ -73,7 +109,9 @@ describe('conferência no trecho', () => {
   it('confirma o valor que está no trecho, mesmo com quebra de linha', () => {
     expect(valorNoTrecho('dinheiro', 35_000_000, trecho)).toBe(true)
     expect(valorNoTrecho('dinheiro', 28_000_000, 'Lance mínimo R$ 280.\n000,00')).toBe(true)
-    expect(valorNoTrecho('data', '2027-02-10T10:00:00-03:00', '1º leilão: 10/02/2027 às 10h00')).toBe(true)
+    expect(
+      valorNoTrecho('data', '2027-02-10T10:00:00-03:00', '1º leilão: 10/02/2027 às 10h00'),
+    ).toBe(true)
     expect(valorNoTrecho('fracao', 0.05, 'Comissão do leiloeiro: 5% do lance')).toBe(true)
     expect(valorNoTrecho('area', 65.4, 'área privativa de 65,40 m²')).toBe(true)
   })
@@ -120,15 +158,33 @@ describe('parser das citações', () => {
         citacoes: trecho ? [{ documentoId: 'doc', pagina: 1, trecho }] : [],
       },
     ]
-    const ok = candidatoDaChave('valor_avaliacao', linha('R$ 350.000,00', 'Avaliação R$ 350.000,00'), 'haiku')
+    const ok = candidatoDaChave(
+      'valor_avaliacao',
+      linha('R$ 350.000,00', 'Avaliação R$ 350.000,00'),
+      'haiku',
+    )
     expect(ok.campo).toMatchObject({ valor: 35_000_000, status: 'verificado' })
-    const fora = candidatoDaChave('valor_avaliacao', linha('R$ 360.000,00', 'Avaliação R$ 350.000,00'), 'haiku')
-    expect(fora).toMatchObject({ campo: { status: 'nao_verificado' }, motivo: 'valor_fora_do_trecho' })
+    const fora = candidatoDaChave(
+      'valor_avaliacao',
+      linha('R$ 360.000,00', 'Avaliação R$ 350.000,00'),
+      'haiku',
+    )
+    expect(fora).toMatchObject({
+      campo: { status: 'nao_verificado' },
+      motivo: 'valor_fora_do_trecho',
+    })
     const semCitacao = candidatoDaChave('valor_avaliacao', linha('R$ 350.000,00'), 'haiku')
     expect(semCitacao.motivo).toBe('sem_citacao')
     const foraDoEnum = candidatoDaChave(
       'ocupacao',
-      [{ chave: 'ocupacao', lista: false, valor: 'talvez', citacoes: [{ documentoId: 'doc', pagina: 1, trecho: 'x' }] }],
+      [
+        {
+          chave: 'ocupacao',
+          lista: false,
+          valor: 'talvez',
+          citacoes: [{ documentoId: 'doc', pagina: 1, trecho: 'x' }],
+        },
+      ],
       'haiku',
     )
     expect(foraDoEnum.motivo).toBe('fora_do_enum')
@@ -157,7 +213,18 @@ describe('recorte do edital longo (§8)', () => {
       {
         id: 'doc',
         tipo: 'edital',
-        paginas: ['resumo', 'condições de pagamento e despesas', longa, longa, longa, longa, longa, longa, longa, lista],
+        paginas: [
+          'resumo',
+          'condições de pagamento e despesas',
+          longa,
+          longa,
+          longa,
+          longa,
+          longa,
+          longa,
+          longa,
+          lista,
+        ],
       },
       '8787700012345',
     )
