@@ -1,0 +1,133 @@
+name: deploy
+
+# Publicação em produção, SÓ manual (`gh workflow run deploy.yml --ref main`) e só a partir da fatia 6
+# (AGENTS.md regra 9). Adaptado do Garimpo (D20), sem nenhum recurso dele: os IDs do D1 e do R2 de
+# produção entram no wrangler.jsonc na fatia 6. Ordem: migrations, motor, web, segredos, conferência
+# do /saude com o commit. Reverter: reverter.yml.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Segredos comuns aos dois Workers (operacao.md §2). Os opcionais podem faltar: ficam de fora com aviso.
+  SEGREDOS_COMUNS: MILLIONSEND_API_KEY TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID
+  SEGREDOS_OPCIONAIS: >-
+    ANTHROPIC_API_KEY OPENROUTER_API_KEY OPENCAGE_API_KEY DATAJUD_API_KEY CHAVE_CIFRA_PERFIL
+    CHAVE_CIFRA_PII SENTRY_DSN EMAILS_FUNDADORES WHATSMIAU_API_KEY WOOVI_APP_ID ABACATEPAY_API_KEY
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: producao
+      url: https://leiloes.marct.co
+    env:
+      COMMIT: ${{ github.sha }}
+    steps:
+      - name: Só a main publica
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::O deploy só roda a partir da main (pedido: $GITHUB_REF)."; exit 1
+          fi
+
+      # Até a fatia 6 o wrangler.jsonc tem IDs fictícios: falha aqui, antes de tocar na Cloudflare.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: IDs de produção preenchidos
+        run: |
+          if grep -q '00000000-0000-0000-0000-000000000000' wrangler.jsonc motor/wrangler.jsonc; then
+            echo "::error::wrangler.jsonc ainda tem o ID fictício do D1 (preencher na fatia 6)."; exit 1
+          fi
+
+      - uses: ./.github/actions/preparar
+
+      - name: Testes
+        run: pnpm test
+
+      - name: Build da web e do motor
+        run: |
+          pnpm build
+          pnpm build:motor
+
+      - name: Migrations do D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler d1 migrations apply leiloes --remote
+
+      - name: Publicar o motor
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler deploy --config motor/wrangler.jsonc --var "COMMIT:$COMMIT" --message "$COMMIT"
+
+      - name: Segredos do motor
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MILLIONSEND_API_KEY: ${{ secrets.MILLIONSEND_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENCAGE_API_KEY: ${{ secrets.OPENCAGE_API_KEY }}
+          DATAJUD_API_KEY: ${{ secrets.DATAJUD_API_KEY }}
+          CHAVE_CIFRA_PERFIL: ${{ secrets.CHAVE_CIFRA_PERFIL }}
+          CHAVE_CIFRA_PII: ${{ secrets.CHAVE_CIFRA_PII }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          EMAILS_FUNDADORES: ${{ secrets.EMAILS_FUNDADORES }}
+          WHATSMIAU_API_KEY: ${{ secrets.WHATSMIAU_API_KEY }}
+          WOOVI_APP_ID: ${{ secrets.WOOVI_APP_ID }}
+          ABACATEPAY_API_KEY: ${{ secrets.ABACATEPAY_API_KEY }}
+        run: |
+          node scripts/segredos-workers.mjs $SEGREDOS_COMUNS --opcionais $SEGREDOS_OPCIONAIS \
+            | pnpm exec wrangler secret bulk --config motor/wrangler.jsonc
+
+      - name: Publicar a web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec opennextjs-cloudflare deploy --var "COMMIT:$COMMIT" --message "$COMMIT"
+
+      - name: Segredos da web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MILLIONSEND_API_KEY: ${{ secrets.MILLIONSEND_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENCAGE_API_KEY: ${{ secrets.OPENCAGE_API_KEY }}
+          DATAJUD_API_KEY: ${{ secrets.DATAJUD_API_KEY }}
+          CHAVE_CIFRA_PERFIL: ${{ secrets.CHAVE_CIFRA_PERFIL }}
+          CHAVE_CIFRA_PII: ${{ secrets.CHAVE_CIFRA_PII }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          EMAILS_FUNDADORES: ${{ secrets.EMAILS_FUNDADORES }}
+          WHATSMIAU_API_KEY: ${{ secrets.WHATSMIAU_API_KEY }}
+          WOOVI_APP_ID: ${{ secrets.WOOVI_APP_ID }}
+          ABACATEPAY_API_KEY: ${{ secrets.ABACATEPAY_API_KEY }}
+        run: |
+          node scripts/segredos-workers.mjs BETTER_AUTH_SECRET $SEGREDOS_COMUNS \
+            --opcionais GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET $SEGREDOS_OPCIONAIS \
+            | pnpm exec wrangler secret bulk
+
+      - name: Conferir que a web responde com este commit
+        run: |
+          for tentativa in $(seq 1 12); do
+            commit=$(curl --fail --silent --show-error https://leiloes.marct.co/saude \
+              | node -pe 'JSON.parse(require("fs").readFileSync(0)).commit') || commit="erro"
+            if [ "$commit" = "$COMMIT" ]; then echo "ok ($commit)"; exit 0; fi
+            echo "ainda responde '$commit' (tentativa $tentativa)"; sleep 5
+          done
+          echo "::error::A web não responde com o commit $COMMIT."; exit 1
