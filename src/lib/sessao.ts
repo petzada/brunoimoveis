@@ -51,12 +51,27 @@ async function lerSessao(cabecalhos: Headers): Promise<Sessao | null> {
 /** A sessão do pedido atual (uma leitura por pedido), ou `null`. */
 export const sessaoAtual = cache(async (): Promise<Sessao | null> => lerSessao(await headers()))
 
-/** Destino seguro de volta depois do login: só caminho interno. */
+/** Origem fictícia para interpretar o caminho como o navegador interpretaria. */
+const ORIGEM_DE_CONFERENCIA = 'https://destino.invalid'
+
+/**
+ * Destino seguro de volta depois do login: só caminho interno. O navegador apaga tabulação e quebra
+ * de linha do endereço e trata `\` como `/`: `/<TAB>/site.com` viraria `//site.com` (outro site).
+ * Por isso qualquer caractere de controle ou `\` recusa, e o caminho só passa se, interpretado como
+ * URL, continuar na mesma origem (revisão de segurança Z.4).
+ */
 export function destinoSeguro(volta: string | null | undefined): string {
-  if (!volta || !volta.startsWith('/') || volta.startsWith('//') || volta.startsWith('/\\')) {
+  // eslint-disable-next-line no-control-regex
+  if (!volta || !volta.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(volta)) {
     return ROTA_INICIAL
   }
-  return volta
+  try {
+    const url = new URL(volta, ORIGEM_DE_CONFERENCIA)
+    if (url.origin !== ORIGEM_DE_CONFERENCIA || volta.startsWith('//')) return ROTA_INICIAL
+    return `${url.pathname}${url.search}${url.hash}`
+  } catch {
+    return ROTA_INICIAL
+  }
 }
 
 export async function exigirUsuario(volta?: string): Promise<Sessao> {
