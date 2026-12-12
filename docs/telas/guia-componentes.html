@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Componentes · App de leilões</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css">
+<style>
+  main { max-width: 1260px; margin: 0 auto; padding: var(--space-12) var(--space-6) var(--space-16); }
+  .cab h1 { font-size: 44px; line-height: 50px; letter-spacing: -0.035em; font-weight: 500; margin-bottom: var(--space-3); }
+  .cab p { max-width: 760px; color: var(--color-text-muted); }
+  section.peca { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-8); padding: var(--space-10) 0; border-top: 1px solid var(--color-divider); margin-top: var(--space-10); }
+  section.peca + section.peca { margin-top: 0; }
+  .legenda h2 { font-size: var(--text-title-sm); margin-bottom: var(--space-2); }
+  .legenda p { font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); margin-bottom: var(--space-2); }
+  .legenda b { color: var(--color-text); }
+  .ex { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; margin-bottom: var(--space-5); }
+  .mx { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-caption); background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+  .mx th, .mx td { padding: var(--space-3); border-bottom: 1px solid var(--color-divider); text-align: left; vertical-align: middle; }
+  .mx tr:last-child td { border-bottom: 0; }
+  .mx th { color: var(--color-text-muted); font-weight: 600; background: var(--color-fill-1); }
+  .mx td:first-child { font-weight: 600; white-space: nowrap; }
+  .mx .btn { padding: 0 var(--space-4); }
+  .na { color: var(--color-text-placeholder); }
+  .w320 { width: 320px; } .w150 { width: 118px; padding: 0 10px; font-size: 13px; }
+  .cardmini { width: 112px; padding: 6px; }
+  .cardmini .foto { height: 60px; }
+  .mx td, .mx th { padding: 10px 8px; }
+  .mx .entrada-grande { font-size: 20px; }
+  .idx td, .idx th { font-size: var(--text-small); }
+  code { font-size: 12px; }
+</style>
+</head>
+<body>
+<script src="icones.js"></script>
+<main>
+  <div class="cab"><h1>Componentes · app de leilões</h1>
+    <p>Peças do M0 na nova base (estrutura Hommie, branco e preto). Cada uma com a regra, exemplos e a matriz de estados. No código: shadcn sobre Base UI + Tailwind, com os mesmos nomes (índice no fim).</p></div>
+
+  <section class="peca"><div class="legenda"><h2>Botão</h2>
+    <p><b>Principal</b> (preta, pílula): no máximo um por tela, o próximo passo. <b>Secundário</b>: contorno. <b>Texto</b>: ação leve em preto. <b>Perigo</b>: fundo rosado, sempre com confirmação.</p>
+    <p>48 px de altura; no celular o principal ocupa a largura toda. Carregando mantém a largura.</p></div>
+    <div><div class="ex"><button class="btn btn-primary">Continuar</button><button class="btn btn-secondary">Ajustar</button><button class="btn btn-ghost">Ver no edital</button><button class="btn btn-danger">Apagar conta</button><button class="btn btn-primary btn-sm">Salvar</button><div class="w320"><button class="btn btn-primary btn-block">Ver imóveis que cabem</button></div></div>
+      <table class="mx"><tr><th>Variante</th><th>Normal</th><th>Hover</th><th>Pressionado</th><th>Foco</th><th>Desativado</th><th>Carregando</th><th>Selecionado</th></tr>
+        <tr><td>Principal</td><td><button class="btn btn-primary">Continuar</button></td><td><button class="btn btn-primary is-hover">Continuar</button></td><td><button class="btn btn-primary is-pressed">Continuar</button></td><td><button class="btn btn-primary is-focus">Continuar</button></td><td><button class="btn btn-primary is-disabled">Continuar</button></td><td><button class="btn btn-primary is-loading">Continuar</button></td><td class="na">n/a</td></tr>
+        <tr><td>Secundário</td><td><button class="btn btn-secondary">Ajustar</button></td><td><button class="btn btn-secondary is-hover">Ajustar</button></td><td><button class="btn btn-secondary is-pressed">Ajustar</button></td><td><button class="btn btn-secondary is-focus">Ajustar</button></td><td><button class="btn btn-secondary is-disabled">Ajustar</button></td><td><button class="btn btn-secondary is-loading">Ajustar</button></td><td class="na">n/a: use chip</td></tr>
+        <tr><td>Texto</td><td><button class="btn btn-ghost">Ver edital</button></td><td><button class="btn btn-ghost is-hover">Ver edital</button></td><td><button class="btn btn-ghost is-pressed">Ver edital</button></td><td><button class="btn btn-ghost is-focus">Ver edital</button></td><td><button class="btn btn-ghost is-disabled">Ver edital</button></td><td><button class="btn btn-ghost is-loading">Ver edital</button></td><td class="na">n/a</td></tr>
+        <tr><td>Perigo</td><td><button class="btn btn-danger">Apagar</button></td><td><button class="btn btn-danger is-hover">Apagar</button></td><td><button class="btn btn-danger is-pressed">Apagar</button></td><td><button class="btn btn-danger is-focus">Apagar</button></td><td><button class="btn btn-danger is-disabled">Apagar</button></td><td><button class="btn btn-danger is-loading">Apagar</button></td><td class="na">n/a</td></tr>
+        <tr><td>Redondo</td><td><button class="redondo"><svg class="ico"><use href="#i-coracao"/></svg></button></td><td><button class="redondo is-hover"><svg class="ico"><use href="#i-coracao"/></svg></button></td><td><button class="redondo is-hover"><svg class="ico"><use href="#i-coracao"/></svg></button></td><td><button class="redondo" style="outline:2px solid var(--color-focus);outline-offset:3px"><svg class="ico"><use href="#i-coracao"/></svg></button></td><td class="na">n/a</td><td class="na">n/a</td><td><button class="redondo is-on"><svg class="ico"><use href="#i-coracao"/></svg></button><span class="caption muted"> favorito</span></td></tr>
+      </table></div></section>
+
+  <section class="peca"><div class="legenda"><h2>Campo e busca</h2>
+    <p>Rótulo sempre visível acima. Ajuda abaixo; o erro substitui a ajuda e diz como resolver. Foco: borda preta com halo cinza.</p>
+    <p><b>Grande</b>: a pergunta principal do onboarding. <b>Busca</b>: cinza, sem borda, com o atalho de filtros à direita.</p></div>
+    <div><div class="ex">
+        <div class="campo w320"><label>Quanto você tem disponível?</label><div class="entrada entrada-grande is-focus"><span class="pref">R$</span><span>50.000</span></div><span class="ajuda">Só o que pode usar sem mexer na sua reserva.</span></div>
+        <div style="display:grid;gap:var(--space-4);width:300px"><div class="campo"><label>E-mail</label><div class="entrada"><span class="ph">voce@email.com</span></div></div><div class="busca"><svg class="ico"><use href="#i-busca"/></svg>Buscar bairro<span class="ajustes"><svg class="ico"><use href="#i-ajuste"/></svg></span></div></div></div>
+      <table class="mx"><tr><th>Variante</th><th>Vazio</th><th>Hover</th><th>Foco</th><th>Preenchido</th><th>Erro</th><th>Desativado</th></tr>
+        <tr><td>Texto</td><td><div class="entrada w150"><span class="ph">voce@email</span></div></td><td><div class="entrada is-hover w150"><span class="ph">voce@email</span></div></td><td><div class="entrada is-focus w150">ana@</div></td><td><div class="entrada w150">ana@gmail.com</div></td><td><div class="campo"><div class="entrada is-erro w150">ana@gmail</div><span class="erro"><svg class="ico ico-sm"><use href="#i-alerta"/></svg>Falta o .com</span></div></td><td><div class="entrada is-disabled w150">ana@gmail.com</div></td></tr>
+        <tr><td>Dinheiro</td><td><div class="entrada w150"><span class="pref">R$</span><span class="ph">0</span></div></td><td><div class="entrada is-hover w150"><span class="pref">R$</span><span class="ph">0</span></div></td><td><div class="entrada is-focus w150"><span class="pref">R$</span>50.0</div></td><td><div class="entrada w150"><span class="pref">R$</span>50.000</div></td><td><div class="campo"><div class="entrada is-erro w150"><span class="pref">R$</span>0</div><span class="erro"><svg class="ico ico-sm"><use href="#i-alerta"/></svg>Acima de zero</span></div></td><td><div class="entrada is-disabled w150"><span class="pref">R$</span>50.000</div></td></tr>
+      </table><p class="caption muted" style="margin-top:8px">Carregando: n/a no campo; quem carrega é o botão.</p></div></section>
+
+  <section class="peca"><div class="legenda"><h2>Selo</h2><p>Mostra um estado: <b>cor + ícone + palavra</b>, em pílula. Sobre foto, fica com fundo branco para ler em qualquer imagem.</p><p><b>Página do documento</b> (cinza claro) é o único clicável: abre o trecho do edital.</p></div>
+    <table class="mx"><tr><th>Grupo</th><th colspan="5">Estados</th></tr>
+      <tr><td>Resultado</td><td><span class="selo s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span></td><td><span class="selo s-apertado"><svg class="ico"><use href="#i-alerta"/></svg>Apertado</span></td><td><span class="selo s-naocabe"><svg class="ico"><use href="#i-menos"/></svg>Não cabe</span></td><td><span class="selo s-pendente"><svg class="ico"><use href="#i-relogio"/></svg>Analisando</span></td><td><span class="selo s-neutro"><svg class="ico"><use href="#i-x"/></svg>Encerrado</span></td></tr>
+      <tr><td>Risco</td><td><span class="selo s-alto"><svg class="ico"><use href="#i-triangulo"/></svg>Risco alto</span></td><td><span class="selo s-medio"><svg class="ico"><use href="#i-alerta"/></svg>Atenção</span></td><td><span class="selo s-baixo"><svg class="ico"><use href="#i-info"/></svg>Para saber</span></td><td><span class="selo s-cabe"><svg class="ico"><use href="#i-escudo"/></svg>Sem riscos altos</span></td><td class="na">—</td></tr>
+      <tr><td>Origem do valor</td><td><span class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</span></td><td><span class="selo selo-sm s-medio"><svg class="ico"><use href="#i-alerta"/></svg>Não verificado</span></td><td><span class="selo selo-sm s-neutro">Não informado</span></td><td><span class="selo selo-sm s-neutro"><svg class="ico"><use href="#i-info"/></svg>Premissa</span></td><td><span class="selo selo-sm s-ajuste"><svg class="ico"><use href="#i-lapis"/></svg>Seu ajuste</span></td></tr>
+      <tr><td>Página (clicável)</td><td><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</button> <span class="caption muted">normal</span></td><td><button class="selo selo-sm s-cit is-hover"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</button> <span class="caption muted">hover</span></td><td><button class="selo selo-sm s-cit is-focus"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</button> <span class="caption muted">foco</span></td><td><button class="selo selo-sm s-cit is-aberto"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</button> <span class="caption muted">aberto</span></td><td class="na">desativado: n/a</td></tr>
+    </table></section>
+
+  <section class="peca"><div class="legenda"><h2>Card de imóvel</h2>
+    <p>Foto no topo com o resultado e o favorito por cima. Abaixo: <b>quanto você precisa ter</b> em destaque, tipo, bairro e características.</p>
+    <p>Sem foto: o mapa do bairro no mesmo espaço, com a legenda "Sem foto". Versão horizontal para favoritos e listas curtas.</p></div>
+    <div><div class="ex">
+      <a class="card imovel w320" href="#"><div class="foto foto-a"><div class="sobre-foto"><span class="selo selo-sm s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span><button class="redondo"><svg class="ico"><use href="#i-coracao"/></svg></button></div></div>
+        <div class="imovel-corpo"><div class="imovel-preco"><strong>Precisa ter R$ 41 mil</strong><span>margem 27%</span></div><p class="imovel-titulo">Apartamento, 2 quartos</p><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Vila Mariana, São Paulo</p>
+          <div class="imovel-meta"><span><svg class="ico"><use href="#i-cama"/></svg>2</span><span><svg class="ico"><use href="#i-banho"/></svg>1</span><span><svg class="ico"><use href="#i-carro"/></svg>1</span><span>68 m²</span><span style="margin-left:auto">2º leilão · 18/12</span></div></div></a>
+      <a class="card imovel w320" href="#"><div class="foto foto-mapa"><span class="foto-legenda">Sem foto · Itaquera</span><div class="sobre-foto"><span class="selo selo-sm s-apertado"><svg class="ico"><use href="#i-alerta"/></svg>Apertado</span><button class="redondo is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></div></div>
+        <div class="imovel-corpo"><div class="imovel-preco"><strong>Precisa ter R$ 53 mil</strong><span>margem 19%</span></div><p class="imovel-titulo">Casa, 3 quartos</p><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Itaquera, São Paulo</p>
+          <p class="imovel-motivo risco"><svg class="ico"><use href="#i-triangulo"/></svg>Ocupado: a desocupação pode levar 8 meses.</p></div></a>
+      <a class="card imovel imovel-h w320" href="#"><div class="foto foto-c"></div><div class="imovel-corpo"><span class="selo selo-sm s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span><p class="imovel-titulo" style="font-size:15px">Apto 1 quarto, Santana</p><div class="imovel-preco"><strong style="font-size:15px">R$ 33 mil</strong><span>margem 22%</span></div></div></a>
+    </div>
+      <table class="mx"><tr><th>Normal</th><th>Hover</th><th>Pressionado</th><th>Foco</th><th>Carregando</th><th>Analisando</th><th>Encerrado</th></tr><tr>
+        <td><div class="card imovel cardmini"><div class="foto foto-a"></div><p class="caption" style="margin-top:6px;font-weight:700">Precisa ter R$ 41 mil</p></div></td>
+        <td><div class="card imovel cardmini is-hover"><div class="foto foto-a"></div><p class="caption" style="margin-top:6px">sombra maior</p></div></td>
+        <td><div class="card imovel cardmini is-pressed"><div class="foto foto-a"></div><p class="caption" style="margin-top:6px">encolhe 1%</p></div></td>
+        <td><div class="card imovel cardmini is-focus"><div class="foto foto-a"></div><p class="caption" style="margin-top:6px">anel de foco</p></div></td>
+        <td><div class="card cardmini"><div class="esq" style="height:60px;border-radius:12px"></div><div class="esq" style="height:12px;margin-top:8px"></div><div class="esq" style="height:12px;width:60%;margin-top:6px"></div></div></td>
+        <td><div class="card imovel cardmini"><div class="foto foto-a"><div class="sobre-foto" style="top:6px;left:6px"><span class="selo selo-sm s-pendente"><svg class="ico"><use href="#i-relogio"/></svg>Analisando</span></div></div><p class="caption" style="margin-top:6px">custo estimado sem o edital</p></div></td>
+        <td><div class="card imovel cardmini is-encerrado"><div class="foto foto-a"></div><p class="caption muted" style="margin-top:6px">Encerrado em 05/12</p></div></td></tr></table>
+      <p class="caption muted" style="margin-top:8px">Desativado e selecionado: n/a. O card navega; favoritar é o botão redondo.</p></div></section>
+
+  <section class="peca"><div class="legenda"><h2>Custos</h2><p>Lista simples: rótulo à esquerda, valor à direita, a origem logo abaixo. Tocar na página abre o trecho do edital com o valor destacado.</p><p>Premissa e ajuste podem ser editados. O total fecha num bloco preto.</p></div>
+    <div class="card" style="padding:var(--space-5);max-width:520px">
+      <ul class="extrato">
+        <li class="custo"><span class="custo-rotulo">Lance mínimo</span><span class="custo-valor">R$ 187.000</span><div class="custo-origem"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 3</button></div></li>
+        <li class="custo is-aberto"><span class="custo-rotulo">Comissão do leiloeiro, 5%</span><span class="custo-valor">R$ 9.350</span><div class="custo-origem"><button class="selo selo-sm s-cit is-aberto"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</button></div><div class="trecho">"…pagará ao leiloeiro a comissão de <mark>5% (cinco por cento)</mark> sobre o valor do arremate…"<div class="trecho-fonte"><span>Edital nº 0061/2026</span><span>página 4 de 31</span></div></div></li>
+        <li class="custo is-hover"><span class="custo-rotulo">Reforma média, 68 m²</span><span class="custo-valor">R$ 54.400</span><div class="custo-origem"><span class="selo selo-sm s-neutro"><svg class="ico"><use href="#i-info"/></svg>Premissa</span><a class="caption" href="#">Ajustar</a></div></li>
+        <li class="custo"><span class="custo-rotulo">Condomínio atrasado</span><span class="custo-valor">R$ 0</span><div class="custo-origem"><span class="selo selo-sm s-ajuste"><svg class="ico"><use href="#i-lapis"/></svg>Seu ajuste</span><a class="caption" href="#">Desfazer</a></div></li>
+        <li class="custo"><span class="custo-rotulo">IPTU atrasado</span><span class="custo-valor vazio">não informado</span><div class="custo-origem"><span class="selo selo-sm s-medio"><svg class="ico"><use href="#i-alerta"/></svg>Não verificado</span></div></li>
+      </ul>
+      <div class="custo-total"><span>Custo total estimado</span><strong>R$ 256.360</strong></div>
+      <p class="caption muted" style="margin-top:12px">Estados: normal · hover · aberto · premissa · seu ajuste · não verificado · não informado.</p></div></section>
+
+  <section class="peca"><div class="legenda"><h2>Abas, seções, filtros e atalhos</h2><p><b>Abas</b> (pílulas): trocam o conjunto do feed, ativa cheia em preto. <b>Seções</b>: navegam na ficha, sublinhado preto. <b>Filtro</b>: pílula cinza; ligado fica preto. <b>Atalho</b>: quadrado com ícone para categorias.</p></div>
+    <div><div class="ex" style="flex-direction:column;align-items:stretch;max-width:520px">
+        <div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba">Apertado <span class="cont">11</span></button><button class="aba">Não cabe <span class="cont">1.204</span></button></div>
+        <div class="secoes"><button class="secao is-sel">Resumo</button><button class="secao">Custos</button><button class="secao">Riscos</button><button class="secao">Documentos</button><button class="secao">Pergunte</button></div>
+        <div style="display:flex;gap:8px"><button class="chip is-sel">Apartamento</button><button class="chip">Casa</button><button class="chip">Aceita financiamento</button></div>
+        <div class="atalhos"><button class="atalho is-sel"><svg class="ico"><use href="#i-predio"/></svg>Apto</button><button class="atalho"><svg class="ico"><use href="#i-casa"/></svg>Casa</button><button class="atalho"><svg class="ico"><use href="#i-regua"/></svg>Terreno</button><button class="atalho"><svg class="ico"><use href="#i-colunas"/></svg>Comercial</button></div></div>
+      <table class="mx"><tr><th>Variante</th><th>Normal</th><th>Hover</th><th>Pressionado</th><th>Foco</th><th>Desativado</th><th>Carregando</th><th>Selecionado</th></tr>
+        <tr><td>Aba</td><td><button class="aba">Apertado</button></td><td><button class="aba is-hover">Apertado</button></td><td><button class="aba is-pressed">Apertado</button></td><td><button class="aba is-focus">Apertado</button></td><td><button class="aba is-disabled">Apertado</button></td><td><button class="aba">Apertado <span class="esq" style="width:18px;height:12px;display:inline-block"></span></button></td><td><button class="aba is-sel">Apertado</button></td></tr>
+        <tr><td>Seção</td><td><button class="secao">Riscos</button></td><td><button class="secao is-hover">Riscos</button></td><td><button class="secao is-hover">Riscos</button></td><td><button class="secao is-focus">Riscos</button></td><td class="na">n/a</td><td class="na">n/a</td><td><button class="secao is-sel">Riscos</button></td></tr>
+        <tr><td>Filtro</td><td><button class="chip">Casa</button></td><td><button class="chip is-hover">Casa</button></td><td><button class="chip is-pressed">Casa</button></td><td><button class="chip is-focus">Casa</button></td><td><button class="chip is-disabled">Casa</button></td><td class="na">n/a</td><td><button class="chip is-sel">Casa</button></td></tr>
+      </table></div></section>
+
+  <section class="peca"><div class="legenda"><h2>Opção grande</h2><p>Escolha única no onboarding, uma pergunta por tela: ícone, título, uma linha e o rádio à direita. Toda a área é clicável.</p></div>
+    <div><div style="max-width:420px;margin-bottom:var(--space-5)">
+      <button class="opcao is-sel"><span class="ic"><svg class="ico"><use href="#i-grafico"/></svg></span><div><strong>Revender</strong><span>Comprar, reformar e vender com lucro.</span></div><i class="radio"></i></button>
+      <button class="opcao"><span class="ic"><svg class="ico"><use href="#i-predio"/></svg></span><div><strong>Alugar</strong><span>Ter renda todo mês com o aluguel.</span></div><i class="radio"></i></button></div>
+      <table class="mx"><tr><th>Normal</th><th>Hover</th><th>Pressionado</th><th>Foco</th><th>Selecionado</th><th>Desativado · carregando</th></tr><tr>
+        <td><button class="opcao" style="width:150px"><strong>Alugar</strong><i class="radio"></i></button></td><td><button class="opcao is-hover" style="width:150px"><strong>Alugar</strong><i class="radio"></i></button></td><td><button class="opcao is-pressed" style="width:150px"><strong>Alugar</strong><i class="radio"></i></button></td><td><button class="opcao is-focus" style="width:150px"><strong>Alugar</strong><i class="radio"></i></button></td><td><button class="opcao is-sel" style="width:150px"><strong>Alugar</strong><i class="radio"></i></button></td><td class="na">n/a</td></tr></table></div></section>
+
+  <section class="peca"><div class="legenda"><h2>Aviso, risco e retorno</h2><p><b>Aviso</b>: bloco colorido fixo. <b>Risco</b>: linha como notificação, com ícone redondo na cor do nível e as páginas. <b>Toast</b>: pílula escura com desfazer. <b>Folha</b>: ajustes abrem de baixo. <b>Etapas</b>: progresso da análise.</p></div>
+    <div style="display:grid;gap:var(--space-4);max-width:620px">
+      <div class="aviso a-info"><svg class="ico"><use href="#i-info"/></svg><div><strong>Leitura automática</strong>Não substitui advogado. Confira o edital oficial antes de dar lance.</div></div>
+      <div class="aviso a-atencao"><svg class="ico"><use href="#i-alerta"/></svg><div><strong>Valor de mercado pela avaliação do banco</strong>Ainda não há vendas suficientes neste distrito.</div></div>
+      <div class="aviso a-risco"><svg class="ico"><use href="#i-triangulo"/></svg><div><strong>Dívida de condomínio por sua conta</strong>O edital não informa o valor. Peça a declaração ao síndico.</div></div>
+      <div class="aviso a-ok"><svg class="ico"><use href="#i-check"/></svg><div><strong>Perfil salvo</strong>Recalculamos 1.238 imóveis para você.</div></div>
+      <div class="card" style="padding:var(--space-2) var(--space-4)">
+        <div class="risco alto"><span class="marca-risco"><svg class="ico"><use href="#i-triangulo"/></svg></span><h4>Imóvel ocupado</h4><p>A desocupação é por sua conta e pode levar 8 meses ou mais.</p><div class="cits"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 7</button><a class="caption" href="#">O que é imissão na posse</a></div></div>
+        <div class="risco medio"><span class="marca-risco"><svg class="ico"><use href="#i-alerta"/></svg></span><h4>O antigo dono ainda pode recomprar</h4><p>Até o 2º leilão, o devedor tem preferência pelo valor da dívida.</p><div class="cits"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Matrícula p. 2</button></div></div></div>
+      <div style="display:flex;gap:8px"><span class="toast">Favorito salvo <a href="#">Desfazer</a></span><span class="toast">Ajuste desfeito</span></div>
+      <div style="display:flex;gap:var(--space-4);align-items:flex-start;flex-wrap:wrap">
+        <div class="folha" style="width:300px"><p style="margin-bottom:12px;font-weight:700">Ajustar reforma</p><button class="opcao"><div><strong>Leve</strong><span>R$ 300/m²</span></div><i class="radio"></i></button><button class="opcao is-sel"><div><strong>Média</strong><span>R$ 800/m² · padrão</span></div><i class="radio"></i></button><button class="btn btn-primary btn-block" style="margin-top:16px">Recalcular</button></div>
+        <div class="card" style="padding:var(--space-5);width:300px"><div class="passos" style="margin-bottom:16px"><i class="feito"></i><i class="feito"></i><i></i><i></i></div><div class="etapa feita"><span class="ponto"><svg class="ico ico-sm"><use href="#i-check"/></svg></span>Arquivo recebido</div><div class="etapa agora"><span class="ponto">2</span>Lendo o edital, página 12 de 31</div><div class="etapa"><span class="ponto">3</span>Conferindo cada informação</div><div class="etapa"><span class="ponto">4</span>Calculando custos e riscos</div></div></div>
+    </div></section>
+
+  <section class="peca"><div class="legenda"><h2>Navegação</h2><p>Celular: barra inferior com 4 destinos; o ativo vira pílula preta. Desktop: os mesmos no topo, ao lado do logo. Painel interno: barra lateral de 240 px.</p></div>
+    <div style="display:grid;gap:var(--space-4);max-width:640px">
+      <div class="card" style="overflow:hidden;width:375px"><nav class="nav-inf" style="position:static"><a class="nav-item is-sel"><svg class="ico"><use href="#i-casa"/></svg>Início</a><a class="nav-item"><svg class="ico"><use href="#i-upload"/></svg>Analisar</a><a class="nav-item"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a><a class="nav-item"><svg class="ico"><use href="#i-usuario"/></svg>Conta</a></nav></div>
+      <div class="card" style="overflow:hidden"><header class="topo" style="position:static;background:#fff"><span class="logo"><i></i>leilões</span><nav class="nav-topo" style="display:flex"><a class="is-sel">Início</a><a>Analisar edital</a><a>Favoritos</a><a>Conta</a></nav></header></div>
+      <table class="mx"><tr><th>Normal</th><th>Hover</th><th>Foco</th><th>Selecionado</th><th>Desativado</th></tr><tr><td><a class="nav-item" style="width:84px"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a></td><td><a class="nav-item is-hover" style="width:84px"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a></td><td><a class="nav-item is-focus" style="width:84px"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a></td><td><a class="nav-item is-sel" style="width:84px"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a></td><td class="na">n/a</td></tr></table></div></section>
+
+  <section class="peca"><div class="legenda"><h2>Índice</h2><p>Atualizado junto com cada peça.</p></div>
+    <table class="mx idx"><tr><th>Peça</th><th>Estados em</th><th>Código</th><th>Status</th></tr>
+      <tr><td>Botão e botão redondo</td><td>Botão</td><td><code>ui/button.tsx</code></td><td>só design</td></tr>
+      <tr><td>Campo, dinheiro, grande, busca</td><td>Campo e busca</td><td><code>ui/input.tsx · app/campo-dinheiro.tsx · app/busca.tsx</code></td><td>só design</td></tr>
+      <tr><td>Selo e página do documento</td><td>Selo</td><td><code>app/selo.tsx · app/citacao.tsx</code></td><td>só design</td></tr>
+      <tr><td>Card de imóvel (vertical e horizontal) e foto</td><td>Card de imóvel</td><td><code>app/card-imovel.tsx · app/foto-imovel.tsx</code></td><td>só design</td></tr>
+      <tr><td>Custos e trecho</td><td>Custos</td><td><code>app/custos.tsx · app/trecho.tsx</code></td><td>só design</td></tr>
+      <tr><td>Abas, seções, filtro, atalho</td><td>Abas, seções…</td><td><code>ui/tabs.tsx · ui/toggle.tsx · app/atalho.tsx</code></td><td>só design</td></tr>
+      <tr><td>Opção grande</td><td>Opção grande</td><td><code>app/opcao.tsx</code></td><td>só design</td></tr>
+      <tr><td>Aviso, risco, toast, folha, diálogo, etapas, esqueleto</td><td>Aviso, risco e retorno</td><td><code>ui/alert · ui/sonner · ui/drawer · ui/dialog · ui/skeleton · app/risco.tsx</code></td><td>só design</td></tr>
+      <tr><td>Navegação</td><td>Navegação</td><td><code>app/navegacao.tsx</code></td><td>só design</td></tr>
+      <tr><td>Tabela densa</td><td>tela Comparar (fatia 4)</td><td><code>ui/table.tsx</code></td><td>só design</td></tr>
+    </table></section>
+</main>
+</body>
+</html>

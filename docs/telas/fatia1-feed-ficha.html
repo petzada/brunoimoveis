@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatia 1 · Feed e ficha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css"><link rel="stylesheet" href="quadro.css">
+<style>
+  .feed-cab h2 { font-size: 24px; line-height: 30px; letter-spacing: -0.02em; }
+  .lista { display: grid; gap: 16px; }
+  .h-foto { position: relative; height: 300px; }
+  .h-foto .foto { height: 100%; border-radius: 0; }
+  .h-foto .sobre-foto { top: 48px; }
+  .folha-ficha { position: relative; margin-top: -28px; background: var(--color-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: var(--space-5) var(--space-4); }
+  .folha-ficha > * + * { margin-top: var(--space-4); }
+  .caract { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+  .caract div { display: grid; justify-items: center; gap: 4px; padding: var(--space-3) 0; font-size: 11px; font-weight: 600; color: var(--color-text-muted); text-align: center; }
+  .caract div + div { border-left: 1px solid var(--color-border); }
+  .caract .ico { color: var(--color-text); }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: 0; }
+  .nums div { background: var(--color-fill-1); border-radius: var(--radius-md); padding: var(--space-3); }
+  .nums dt { font-size: 11px; color: var(--color-text-muted); font-weight: 600; }
+  .nums dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .nums .chave { background: var(--color-primary); color: #fff; }
+  .nums .chave dt { color: var(--color-on-dark-muted); }
+  .nums .pend dd { color: var(--color-text-muted); font-size: 15px; font-weight: 600; }
+  .barra-acao { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-5); background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-divider); flex: none; }
+  .barra-acao small { display: block; font-size: 11px; color: var(--color-text-muted); font-weight: 600; }
+  .barra-acao strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .titulo-ficha { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .titulo-ficha h2 { font-size: 22px; line-height: 28px; }
+  .titulo-ficha .imovel-local { font-size: 13px; margin-top: 4px; line-height: 18px; }
+  .rel { display: grid; gap: 8px; }
+  .data-leilao { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--color-border); }
+  .data-leilao .cal { width: 44px; height: 48px; border-radius: 10px; background: var(--color-primary-soft); display: grid; place-items: center; text-align: center; line-height: 1.1; color: var(--color-primary-text); }
+  .data-leilao .cal b { font-size: 18px; display: block; } .data-leilao .cal span { font-size: 10px; font-weight: 600; }
+  .data-leilao p { font-size: 13px; line-height: 18px; color: var(--color-text-muted); } .data-leilao p b { color: var(--color-text); font-size: 14px; }
+  .mais { display: flex; justify-content: center; padding: 8px 0 24px; }
+  .mapa-mini { height: 180px; border-radius: var(--radius-lg); }
+  .ancora { position: absolute; right: 16px; bottom: 84px; }
+  /* desktop */
+  .dfeed { display: grid; grid-template-columns: 1fr 440px; gap: 24px; padding: 8px 32px 32px; }
+  .dfeed .grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .dfeed .mapa-d { position: relative; border-radius: var(--radius-xl); height: 760px; }
+  .dficha { display: grid; grid-template-columns: 1fr 380px; gap: 32px; padding: 8px 32px 40px; align-items: start; }
+  .galeria { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 200px 200px; gap: 8px; }
+  .galeria .foto { height: 100%; }
+  .galeria .foto:first-child { grid-row: span 2; }
+  .lateral { position: sticky; top: 0; padding: 20px; display: grid; gap: 16px; }
+</style>
+</head>
+<body>
+<script src="icones.js"></script>
+<script>
+  // gera os cards de imóvel do quadro (só para não repetir marcação)
+  const I = n => `<svg class="ico"><use href="#i-${n}"/></svg>`;
+  const SEL = { cabe: ['s-cabe','check','Cabe'], apertado: ['s-apertado','alerta','Apertado'], naocabe: ['s-naocabe','menos','Não cabe'], pend: ['s-pendente','relogio','Analisando'] };
+  function card(o) {
+    const s = SEL[o.r];
+    const foto = o.f === 'mapa' ? `<div class="foto foto-mapa"><span class="foto-legenda">Sem foto · ${o.bairro}</span>` : o.f === 'nada' ? `<div class="foto" style="background:var(--color-fill-2);display:grid;place-items:center;color:var(--color-text-muted)"><span class="foto-legenda">Sem foto e sem endereço exato</span>` : `<div class="foto foto-${o.f}">`;
+    return `<a class="card imovel" href="#">${foto}<div class="sobre-foto"><span class="selo selo-sm ${s[0]}">${I(s[1])}${s[2]}</span><button class="redondo${o.fav?' is-on':''}">${I('coracao')}</button></div></div>
+      <div class="imovel-corpo"><div class="imovel-preco"><strong>${o.p}</strong><span>${o.m||''}</span></div>
+      <p class="imovel-titulo">${o.t}</p><p class="imovel-local">${I('pin')}${o.bairro}, São Paulo</p>
+      ${o.motivo?`<p class="imovel-motivo ${o.mc||''}">${I(o.mi||'info')}${o.motivo}</p>`:`<div class="imovel-meta">${o.meta?meta(...o.meta.split(",")):''}<span style="margin-left:auto">${o.d}</span></div>`}</div></a>`;
+  }
+  const meta = (q,b,v,a) => `<span>${I('cama')}${q}</span><span>${I('banho')}${b}</span><span>${I('carro')}${v}</span><span>${a} m²</span>`;
+  addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-card]').forEach(el => el.outerHTML = card(JSON.parse(el.dataset.card.replace(/'/g,'"')))));
+  addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-meta]').forEach(el => { const [q,b,v,a] = el.dataset.meta.split(','); el.outerHTML = meta(q,b,v,a); }));
+</script>
+<main class="quadro">
+  <h1>Fatia 1 · Feed e ficha</h1>
+  <p class="intro">Base nova (branco e preto, títulos leves, fotos livres da Unsplash no lugar das fotos dos anúncios). O feed abre no mapa, como no Brickwise; a lista fica a um toque. O feed responde "o que cabe no meu bolso", com a folga primeiro; a ficha mostra quanto você precisa ter, de onde vem cada custo e o que pode dar errado.
+    </p>
+
+  <!-- ===================== FEED ===================== -->
+  <section class="grupo"><h2>Feed · /inicio</h2><p>Abre no mapa com fotos nos pinos e o card do imóvel tocado; a folha de baixo leva à lista. Estados: mapa, lista, carregando, nenhum "cabe" (mostra os 3 mais próximos), análise pendente, sem endereço exato, fim da lista.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">Mapa <span>· vista inicial</span></p><div class="cel"><div class="rol"><div class="foto-mapa mapa-sp" style="position:absolute;inset:0;background-size:auto 130%"></div>
+        <div class="status" style="position:relative"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad" style="position:relative"><div class="busca" style="background:#fff;box-shadow:var(--shadow)"><svg class="ico"><use href="#i-busca"/></svg>Buscar bairro<span class="ajustes"><svg class="ico"><use href="#i-ajuste"/></svg></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba" style="background:#fff">Apertado <span class="cont">11</span></button><button class="aba" style="background:#fff">Não cabe</button></div></div>
+        <span class="pin-foto foto-d" style="left:36px;top:210px"></span><span class="pin-preco" style="left:30px;top:258px">R$ 38 mil</span>
+        <span class="pin-foto foto-e" style="left:270px;top:180px"></span><span class="pin-preco" style="left:262px;top:228px">R$ 33 mil</span>
+        <span class="pin-cont" style="left:160px;top:300px">6</span><span class="pin-foto foto-g" style="left:290px;top:330px"></span>
+        <div class="card flutua imovel" style="position:absolute;left:16px;right:16px;bottom:96px;padding:8px"><div class="imovel-h" style="display:grid"><div class="foto foto-a" style="height:96px"><div class="sobre-foto" style="top:6px;left:6px"><span class="selo selo-sm s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span></div></div><div class="imovel-corpo"><p class="imovel-titulo" style="font-size:15px;margin:0">Apartamento, 2 quartos</p><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Vila Mariana</p><div class="imovel-preco" style="margin-top:6px"><strong style="font-size:16px">Precisa ter R$ 41 mil</strong></div><p class="caption muted">margem 27% · 2º leilão 18/12</p></div></div></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 16px 18px;box-shadow:var(--shadow-strong)"><div style="width:40px;height:4px;border-radius:2px;background:var(--color-fill-2);margin:0 auto 10px"></div><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:500;font-size:17px">23 imóveis cabem</b><a class="small" href="#" style="display:inline-flex;gap:4px;align-items:center"><svg class="ico ico-sm"><use href="#i-lista"/></svg>Ver lista</a></div></div>
+        </div>
+        <nav class="nav-inf"><a class="nav-item is-sel"><svg class="ico"><use href="#i-casa"/></svg>Início</a><a class="nav-item"><svg class="ico"><use href="#i-upload"/></svg>Analisar</a><a class="nav-item"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a><a class="nav-item"><svg class="ico"><use href="#i-usuario"/></svg>Conta</a></nav></div></div>
+
+      <div class="est"><p class="rot">Lista</p><div class="cel"><div class="rol"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><button class="redondo"><svg class="ico"><use href="#i-sino"/></svg></button></header>
+        <div class="pad">
+          <div class="feed-cab"><h2>23 imóveis cabem<br>no seu bolso</h2><p class="small muted" style="margin-top:4px">Revender · R$ 50 mil · São Paulo · <a href="#">Editar</a></p></div>
+          <div class="busca"><svg class="ico"><use href="#i-busca"/></svg>Buscar bairro<span class="ajustes"><svg class="ico"><use href="#i-ajuste"/></svg></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba">Apertado <span class="cont">11</span></button><button class="aba">Não cabe <span class="cont">1.204</span></button></div>
+          <div class="sec"><h3 style="font-size:16px;font-weight:500">Mais folga primeiro</h3><a href="#" class="small" style="display:inline-flex;gap:4px;align-items:center"><svg class="ico ico-sm"><use href="#i-mapa"/></svg>Mapa</a></div>
+          <div class="lista"><div data-card="{'f':'a','r':'cabe','p':'Precisa ter R$ 41 mil','m':'margem 27%','t':'Apartamento, 2 quartos','bairro':'Vila Mariana','d':'2º leilão · 18/12','meta':'2,1,1,68'}"></div>
+          <div data-card="{'f':'b','r':'cabe','p':'Precisa ter R$ 46 mil','m':'margem 31%','t':'Casa, 2 quartos','bairro':'Jaçanã','d':'Venda direta','fav':1}"></div></div>
+        </div></div>
+        <nav class="nav-inf"><a class="nav-item is-sel"><svg class="ico"><use href="#i-casa"/></svg>Início</a><a class="nav-item"><svg class="ico"><use href="#i-upload"/></svg>Analisar</a><a class="nav-item"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a><a class="nav-item"><svg class="ico"><use href="#i-usuario"/></svg>Conta</a></nav></div></div>
+
+      <div class="est"><p class="rot">Carregando</p><div class="cel"><div class="rol"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><button class="redondo"><svg class="ico"><use href="#i-sino"/></svg></button></header>
+        <div class="pad">
+          <div class="feed-cab"><div class="esq" style="height:26px;width:80%"></div><div class="esq" style="height:26px;width:55%;margin-top:8px"></div><div class="esq" style="height:14px;width:70%;margin-top:12px"></div></div>
+          <div class="busca"><svg class="ico"><use href="#i-busca"/></svg>Buscar bairro<span class="ajustes"><svg class="ico"><use href="#i-ajuste"/></svg></span></div>
+          <div class="abas"><button class="aba is-sel">Cabe <span class="esq" style="width:18px;height:12px;display:inline-block;opacity:.4"></span></button><button class="aba">Apertado <span class="esq" style="width:18px;height:12px;display:inline-block"></span></button><button class="aba">Não cabe</button></div>
+          <div class="lista">
+            <div class="card" style="padding:12px"><div class="esq" style="height:168px;border-radius:12px"></div><div class="esq" style="height:18px;width:60%;margin-top:14px"></div><div class="esq" style="height:14px;width:45%;margin-top:8px"></div><div class="esq" style="height:12px;width:80%;margin-top:14px"></div></div>
+            <div class="card" style="padding:12px"><div class="esq" style="height:168px;border-radius:12px"></div><div class="esq" style="height:18px;width:60%;margin-top:14px"></div></div></div>
+        </div></div>
+        <nav class="nav-inf"><a class="nav-item is-sel"><svg class="ico"><use href="#i-casa"/></svg>Início</a><a class="nav-item"><svg class="ico"><use href="#i-upload"/></svg>Analisar</a><a class="nav-item"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a><a class="nav-item"><svg class="ico"><use href="#i-usuario"/></svg>Conta</a></nav></div></div>
+
+      <div class="est"><p class="rot">Nenhum cabe <span>· 3 mais próximos</span></p><div class="cel"><div class="rol"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><button class="redondo"><svg class="ico"><use href="#i-sino"/></svg></button></header>
+        <div class="pad">
+          <div class="feed-cab"><h2>Nenhum imóvel cabe<br>com R$ 15 mil hoje</h2><p class="small muted" style="margin-top:4px">Revender · R$ 15 mil · São Paulo · <a href="#">Editar</a></p></div>
+          <div class="aviso a-info"><svg class="ico"><use href="#i-info"/></svg><div><strong>Os 3 mais perto do seu bolso</strong>Com mais R$ 12 mil, o primeiro já caberia. Novos leilões entram toda semana e avisamos você.</div></div>
+          <div class="lista"><div data-card="{'f':'c','r':'apertado','p':'Precisa ter R$ 27 mil','m':'faltam R$ 12 mil','t':'Apartamento, 1 quarto','bairro':'Santana','motivo':'Faltam R$ 12 mil para o custo total','mc':'','mi':'alerta'}"></div>
+          <div data-card="{'f':'mapa','r':'naocabe','p':'Precisa ter R$ 31 mil','m':'faltam R$ 16 mil','t':'Casa, 2 quartos','bairro':'Itaquera','d':'1º leilão · 09/01'}"></div></div>
+        </div></div>
+        <nav class="nav-inf"><a class="nav-item is-sel"><svg class="ico"><use href="#i-casa"/></svg>Início</a><a class="nav-item"><svg class="ico"><use href="#i-upload"/></svg>Analisar</a><a class="nav-item"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a><a class="nav-item"><svg class="ico"><use href="#i-usuario"/></svg>Conta</a></nav></div></div>
+
+      <div class="est"><p class="rot">Pendente · sem endereço · fim</p><div class="cel"><div class="rol"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad" style="padding-top:8px">
+          <div class="lista"><div data-card="{'f':'a','r':'pend','p':'Precisa ter cerca de R$ 38 mil','m':'sem o edital','t':'Apartamento, 2 quartos','bairro':'Mooca','motivo':'Lendo o edital. O valor usa custos médios até terminar.','mi':'relogio'}"></div>
+          <div data-card="{'f':'nada','r':'cabe','p':'Precisa ter R$ 35 mil','m':'margem 22%','t':'Apartamento, 1 quarto','bairro':'Bela Vista','motivo':'O edital não traz o número; fica fora do mapa.','mi':'pin'}"></div></div>
+          <p class="small muted centro">Você viu os 23 que cabem.</p>
+          <div class="mais" style="padding-top:0"><button class="btn btn-secondary">Ver os 11 apertados</button></div>
+        </div></div>
+        <nav class="nav-inf"><a class="nav-item is-sel"><svg class="ico"><use href="#i-casa"/></svg>Início</a><a class="nav-item"><svg class="ico"><use href="#i-upload"/></svg>Analisar</a><a class="nav-item"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a><a class="nav-item"><svg class="ico"><use href="#i-usuario"/></svg>Conta</a></nav></div></div>
+
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · lista ao lado do mapa</p>
+      <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/inicio</span></div>
+        <header class="topo" style="position:static;padding:0 32px;height:72px"><span class="logo"><i></i>leilões</span><nav class="nav-topo" style="display:flex"><a class="is-sel">Início</a><a>Analisar edital</a><a>Favoritos</a><a>Conta</a></nav><button class="redondo"><svg class="ico"><use href="#i-sino"/></svg></button></header>
+        <div class="dfeed"><div style="display:grid;gap:16px;align-content:start">
+          <div style="display:flex;justify-content:space-between;align-items:end;gap:16px"><div class="feed-cab"><h2 style="font-size:32px;line-height:38px;font-weight:500">23 imóveis cabem no seu bolso</h2><p class="small muted" style="margin-top:4px">Revender · R$ 50 mil · São Paulo · <a href="#">Editar perfil</a></p></div></div>
+          <div style="display:flex;gap:12px;align-items:center"><div class="busca" style="flex:1"><svg class="ico"><use href="#i-busca"/></svg>Buscar bairro</div><div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba">Apertado <span class="cont">11</span></button><button class="aba">Não cabe <span class="cont">1.204</span></button></div></div>
+          <div style="display:flex;gap:8px"><button class="chip">Apartamento</button><button class="chip">Casa</button><button class="chip">Aceita financiamento</button><button class="chip">Desocupado</button><span class="small muted" style="margin-left:auto;align-self:center">Ordem: mais folga primeiro</span></div>
+          <div class="grade"><div data-card="{'f':'a','r':'cabe','p':'Precisa ter R$ 41 mil','m':'margem 27%','t':'Apartamento, 2 quartos','bairro':'Vila Mariana','d':'2º leilão · 18/12','meta':'2,1,1,68'}"></div>
+            <div data-card="{'f':'b','r':'cabe','p':'Precisa ter R$ 46 mil','m':'margem 31%','t':'Casa, 2 quartos','bairro':'Jaçanã','d':'Venda direta','meta':'2,1,1,80','fav':1}"></div>
+            <div data-card="{'f':'c','r':'cabe','p':'Precisa ter R$ 33 mil','m':'margem 22%','t':'Apartamento, 1 quarto','bairro':'Santana','d':'1º leilão · 07/01','meta':'1,1,0,42'}"></div>
+            <div data-card="{'f':'mapa','r':'cabe','p':'Precisa ter R$ 49 mil','m':'margem 18%','t':'Casa, 3 quartos','bairro':'Itaquera','motivo':'Ocupado: a desocupação pode levar 8 meses.','mc':'risco','mi':'triangulo'}"></div></div>
+        </div>
+        <div class="foto foto-mapa mapa-sp mapa-d" style="background-size:auto 110%"><span class="pin-foto foto-e" style="left:60px;top:180px"></span><span class="pin-foto foto-d" style="left:300px;top:130px"></span><span class="pin-foto foto-f" style="left:120px;top:520px"></span><span class="pin-cont" style="left:250px;top:620px">7</span><div class="card flutua imovel" style="position:absolute;left:110px;top:270px;width:230px;padding:8px"><div class="foto foto-a" style="height:110px"></div><div class="imovel-corpo" style="padding:8px 4px 2px"><p class="imovel-titulo" style="font-size:14px;margin:0">Apto 2 quartos · Vila Mariana</p><div class="imovel-preco"><strong style="font-size:15px">R$ 41 mil</strong><span style="color:var(--color-cabe-text);font-weight:600">margem 27%</span></div></div></div></div></div>
+      </div></div>
+  </section>
+
+  <!-- ===================== FICHA ===================== -->
+  <section class="grupo"><h2>Ficha · /imovel/[id]</h2><p>Topo com foto e os números do seu bolso; seções Resumo, Custos, Riscos, Documentos, Pergunte. Estados: normal, custos com trecho aberto, seu ajuste com desfazer, riscos (com e sem risco alto), análise pendente, sem edital, valor de mercado pela avaliação, encerrado, endereço longo.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">Resumo <span>· normal</span></p><div class="cel branco"><div class="rol">
+        <div class="h-foto"><div class="foto foto-b"></div><div class="sobre-foto"><button class="redondo"><svg class="ico"><use href="#i-esquerda"/></svg></button><span style="display:flex;gap:8px"><button class="redondo"><svg class="ico"><use href="#i-compartilhar"/></svg></button><button class="redondo is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></span></div><span class="contador-foto" style="bottom:40px">1/6</span></div>
+        <div class="folha-ficha">
+          <div class="titulo-ficha"><div><h2>Casa, 2 quartos</h2><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Jaçanã, São Paulo · SP</p></div><span class="selo s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span></div>
+          <div class="caract"><div><svg class="ico"><use href="#i-cama"/></svg>2 quartos</div><div><svg class="ico"><use href="#i-banho"/></svg>1 banheiro</div><div><svg class="ico"><use href="#i-regua"/></svg>80 m²</div><div><svg class="ico"><use href="#i-carro"/></svg>1 vaga</div></div>
+          <dl class="nums"><div class="chave"><dt>Você precisa ter</dt><dd>R$ 46 mil</dd></div><div><dt>Margem estimada</dt><dd>31%</dd></div><div><dt>Lance mínimo</dt><dd>R$ 198 mil</dd></div><div><dt>Lance máx. p/ sua margem</dt><dd>R$ 231 mil</dd></div></dl>
+          <div class="aviso a-risco"><svg class="ico"><use href="#i-triangulo"/></svg><div><strong>1 risco alto: imóvel ocupado</strong>A desocupação é por sua conta. <a href="#" style="color:inherit;text-decoration:underline">Ver riscos</a></div></div>
+          <div class="aviso a-info"><svg class="ico"><use href="#i-info"/></svg><div>Análise automática; não substitui advogado. Confira o edital oficial antes de dar lance.</div></div>
+        </div></div>
+        <div class="barra-acao"><div><small>Venda direta Caixa · até 22/12</small><strong>R$ 198.000</strong></div><button class="btn btn-primary">Ver no edital</button></div></div></div>
+
+      <div class="est"><p class="rot">Custos <span>· trecho aberto</span></p><div class="cel branco"><div class="rol"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="topo" style="position:static;background:#fff"><button class="redondo cinza"><svg class="ico"><use href="#i-esquerda"/></svg></button><span class="titulo-tela">Casa, 2 quartos</span><button class="redondo cinza is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></header>
+        <div class="secoes" style="padding:0 16px"><button class="secao">Resumo</button><button class="secao is-sel">Custos</button><button class="secao">Riscos</button><button class="secao">Documentos</button><button class="secao">Pergunte</button></div>
+        <div class="pad" style="padding-top:4px"><ul class="extrato">
+          <li class="custo"><span class="custo-rotulo">Lance mínimo</span><span class="custo-valor">R$ 198.000</span><div class="custo-origem"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 3</button></div></li>
+          <li class="custo is-aberto"><span class="custo-rotulo">Comissão do leiloeiro, 5%</span><span class="custo-valor">R$ 9.900</span><div class="custo-origem"><button class="selo selo-sm s-cit is-aberto"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</button></div>
+            <div class="trecho">"…o arrematante pagará ao leiloeiro a comissão de <mark>5% (cinco por cento)</mark> sobre o valor do arremate…"<div class="trecho-fonte"><span>Edital nº 0061/2026</span><a href="#">Abrir página 4</a></div></div></li>
+          <li class="custo"><span class="custo-rotulo">ITBI, 3%</span><span class="custo-valor">R$ 5.940</span><div class="custo-origem"><span class="selo selo-sm s-neutro">Regra de SP</span></div></li>
+          <li class="custo"><span class="custo-rotulo">Reforma média, 80 m²</span><span class="custo-valor">R$ 64.000</span><div class="custo-origem"><span class="selo selo-sm s-neutro"><svg class="ico"><use href="#i-info"/></svg>Premissa</span><a class="caption" href="#">Ajustar</a></div></li>
+          <li class="custo"><span class="custo-rotulo">IPTU atrasado</span><span class="custo-valor vazio">não informado</span><div class="custo-origem"><span class="selo selo-sm s-neutro">O edital não fala</span></div></li>
+          <li class="custo"><span class="custo-rotulo">Condomínio atrasado</span><span class="custo-valor">R$ 4.200</span><div class="custo-origem"><span class="selo selo-sm s-medio"><svg class="ico"><use href="#i-alerta"/></svg>Não verificado</span></div></li></ul>
+          <div class="custo-total"><span>Custo total estimado</span><strong>R$ 282.040</strong></div></div></div></div></div>
+
+      <div class="est"><p class="rot">Custos <span>· seu ajuste + desfazer</span></p><div class="cel branco"><div class="rol"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="topo" style="position:static;background:#fff"><button class="redondo cinza"><svg class="ico"><use href="#i-esquerda"/></svg></button><span class="titulo-tela">Casa, 2 quartos</span><button class="redondo cinza is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></header>
+        <div class="secoes" style="padding:0 16px"><button class="secao">Resumo</button><button class="secao is-sel">Custos</button><button class="secao">Riscos</button><button class="secao">Documentos</button></div>
+        <div class="pad" style="padding-top:12px"><div class="aviso a-neutro"><svg class="ico"><use href="#i-lapis"/></svg><div><strong>Conta com 1 ajuste seu</strong>O resultado e os números mudaram só para você. <a href="#">Voltar ao padrão</a></div></div>
+          <ul class="extrato">
+          <li class="custo"><span class="custo-rotulo">Lance mínimo</span><span class="custo-valor">R$ 198.000</span><div class="custo-origem"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 3</button></div></li>
+          <li class="custo"><span class="custo-rotulo">Reforma leve, 80 m²</span><span class="custo-valor">R$ 24.000</span><div class="custo-origem"><span class="selo selo-sm s-ajuste"><svg class="ico"><use href="#i-lapis"/></svg>Seu ajuste</span><span class="caption muted">era R$ 64.000</span><a class="caption" href="#">Desfazer</a></div></li>
+          <li class="custo"><span class="custo-rotulo">ITBI, 3%</span><span class="custo-valor">R$ 5.940</span><div class="custo-origem"><span class="selo selo-sm s-neutro">Regra de SP</span></div></li></ul>
+          <div class="custo-total"><span>Custo total estimado</span><strong>R$ 242.040</strong></div></div>
+        <div class="sobre" style="background:#1b1c1740"><div class="folha"><p style="margin-bottom:12px;font-weight:700">Ajustar reforma</p><button class="opcao is-sel"><div><strong>Leve</strong><span>R$ 300/m² · pintura e piso</span></div><i class="radio"></i></button><button class="opcao"><div><strong>Média</strong><span>R$ 800/m² · padrão</span></div><i class="radio"></i></button><button class="opcao"><div><strong>Pesada</strong><span>R$ 1.500/m² · elétrica e hidráulica</span></div><i class="radio"></i></button><button class="btn btn-primary btn-block" style="margin-top:16px">Recalcular</button></div></div>
+        </div><div class="toast-pos" style="bottom:24px;display:none"></div></div></div>
+
+      <div class="est"><p class="rot">Riscos</p><div class="cel branco"><div class="rol"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="topo" style="position:static;background:#fff"><button class="redondo cinza"><svg class="ico"><use href="#i-esquerda"/></svg></button><span class="titulo-tela">Casa, 2 quartos</span><button class="redondo cinza is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></header>
+        <div class="secoes" style="padding:0 16px"><button class="secao">Resumo</button><button class="secao">Custos</button><button class="secao is-sel">Riscos</button><button class="secao">Documentos</button></div>
+        <div class="pad" style="padding-top:8px">
+          <div class="risco alto"><span class="marca-risco"><svg class="ico"><use href="#i-triangulo"/></svg></span><h4>Imóvel ocupado</h4><p>Quem mora lá precisa sair, e a desocupação é por sua conta. Costuma levar de 4 a 12 meses.</p><div class="cits"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 7</button><a class="caption" href="#">O que é imissão na posse</a></div></div>
+          <div class="risco medio"><span class="marca-risco"><svg class="ico"><use href="#i-alerta"/></svg></span><h4>Dívida de condomínio por sua conta</h4><p>O edital diz que o comprador paga. O valor ainda não foi confirmado.</p><div class="cits"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 5</button></div></div>
+          <div class="risco baixo"><span class="marca-risco"><svg class="ico"><use href="#i-info"/></svg></span><h4>Venda sem garantia de metragem</h4><p>A área pode ser diferente da anunciada. Comum em leilão.</p><div class="cits"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 2</button></div></div>
+          <div class="aviso a-ok" style="margin-top:16px"><svg class="ico"><use href="#i-escudo"/></svg><div><strong>Quando não há risco alto</strong>O topo da seção mostra "Nenhum risco alto encontrado" e lista só os médios e baixos.</div></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">Análise pendente</p><div class="cel branco"><div class="rol">
+        <div class="h-foto" style="height:240px"><div class="foto foto-a"></div><div class="sobre-foto"><button class="redondo"><svg class="ico"><use href="#i-esquerda"/></svg></button><button class="redondo"><svg class="ico"><use href="#i-coracao"/></svg></button></div></div>
+        <div class="folha-ficha">
+          <div class="titulo-ficha"><div><h2>Apartamento, 2 quartos</h2><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Mooca, São Paulo · SP</p></div><span class="selo s-pendente"><svg class="ico"><use href="#i-relogio"/></svg>Analisando</span></div>
+          <dl class="nums"><div class="chave"><dt>Precisa ter, estimado</dt><dd>~R$ 38 mil</dd></div><div class="pend"><dt>Margem</dt><dd>depois da leitura</dd></div></dl>
+          <div class="card" style="padding:16px;box-shadow:none;border:1px solid var(--color-border)"><div class="passos" style="margin-bottom:12px"><i class="feito"></i><i class="feito"></i><i></i><i></i></div>
+            <div class="etapa feita"><span class="ponto"><svg class="ico ico-sm"><use href="#i-check"/></svg></span>Edital baixado</div><div class="etapa agora"><span class="ponto">2</span>Lendo o edital, página 12 de 31</div><div class="etapa"><span class="ponto">3</span>Conferindo cada número</div><div class="etapa"><span class="ponto">4</span>Calculando custos e riscos</div>
+            <p class="caption muted" style="margin-top:8px">Leva uns 2 minutos. Pode sair da tela; avisamos quando terminar.</p></div>
+          <div class="aviso a-neutro"><svg class="ico"><use href="#i-info"/></svg><div>Até terminar, a estimativa usa custos médios de SP, sem dívidas nem riscos do edital.</div></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">Sem edital</p><div class="cel branco"><div class="rol">
+        <div class="h-foto" style="height:240px"><div class="foto foto-mapa"><span class="foto-legenda" style="bottom:40px">Sem foto · Penha</span></div><div class="sobre-foto"><button class="redondo"><svg class="ico"><use href="#i-esquerda"/></svg></button><button class="redondo"><svg class="ico"><use href="#i-coracao"/></svg></button></div></div>
+        <div class="folha-ficha">
+          <div class="titulo-ficha"><div><h2>Casa, 3 quartos</h2><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Penha, São Paulo · SP</p></div><span class="selo s-apertado"><svg class="ico"><use href="#i-alerta"/></svg>Apertado</span></div>
+          <dl class="nums"><div class="chave"><dt>Precisa ter, estimado</dt><dd>~R$ 52 mil</dd></div><div><dt>Lance mínimo</dt><dd>R$ 241 mil</dd></div></dl>
+          <div class="card" style="padding:20px;box-shadow:none;background:var(--color-fill-1);text-align:center;display:grid;gap:10px;justify-items:center">
+            <div class="vazio-ilu" style="width:64px;height:64px"><svg class="ico" style="width:28px;height:28px"><use href="#i-doc"/></svg></div>
+            <strong>O leiloeiro não publicou o edital</strong><p class="small muted">Sem ele, não dá para ler dívidas, ocupação nem regras. Se você tem o PDF, a gente analisa.</p>
+            <button class="btn btn-primary btn-block"><svg class="ico"><use href="#i-upload"/></svg>Subir o edital</button><a class="small" href="#">Avisar quando sair</a></div>
+          <div class="aviso a-info"><svg class="ico"><use href="#i-info"/></svg><div>Análise automática; não substitui advogado. Confira o edital oficial antes de dar lance.</div></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">Encerrado · avaliação · endereço longo</p><div class="cel branco"><div class="rol">
+        <div class="h-foto" style="height:240px"><div class="foto foto-c" style="filter:grayscale(1);opacity:.6"></div><div class="sobre-foto"><button class="redondo"><svg class="ico"><use href="#i-esquerda"/></svg></button><button class="redondo is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></div></div>
+        <div class="folha-ficha">
+          <div class="aviso a-neutro"><svg class="ico"><use href="#i-x"/></svg><div><strong>Leilão encerrado em 05/12/2026</strong>Os números ficam aqui como registro. Veja <a href="#">imóveis parecidos que cabem</a>.</div></div>
+          <div class="titulo-ficha"><div><h2>Apartamento, 3 quartos</h2><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Rua Doutor Antônio Bento de Almeida Prado Filho, 1.240, apto 132, bloco B · Jardim São Luís, São Paulo</p></div></div>
+          <dl class="nums"><div><dt>Precisava ter</dt><dd>R$ 58 mil</dd></div><div><dt>Margem estimada</dt><dd>14%</dd></div></dl>
+          <div class="aviso a-atencao"><svg class="ico"><use href="#i-alerta"/></svg><div><strong>Valor de mercado pela avaliação do banco</strong>Ainda não há vendas suficientes neste distrito para comparar. A margem pode estar otimista.</div></div>
+        </div></div>
+        <div class="barra-acao"><div><small>Encerrado</small><strong style="color:var(--color-text-muted)">R$ 287.000</strong></div><button class="btn btn-secondary">Ver parecidos</button></div></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · resumo</p>
+      <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/imovel/jacana-casa-2q</span></div>
+        <header class="topo" style="position:static;padding:0 32px;height:72px"><span class="logo"><i></i>leilões</span><nav class="nav-topo" style="display:flex"><a class="is-sel">Início</a><a>Analisar edital</a><a>Favoritos</a><a>Conta</a></nav><button class="redondo"><svg class="ico"><use href="#i-sino"/></svg></button></header>
+        <div class="dficha"><div style="display:grid;gap:20px">
+          <a class="small" href="#" style="display:inline-flex;gap:6px;align-items:center"><svg class="ico ico-sm"><use href="#i-esquerda"/></svg>Voltar para os 23 que cabem</a>
+          <div class="galeria"><div class="foto foto-b"></div><div class="foto foto-a"></div><div class="foto foto-mapa"></div></div>
+          <div class="titulo-ficha"><div><h2 style="font-size:30px;line-height:36px">Casa, 2 quartos</h2><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Jaçanã, São Paulo · SP</p></div><span style="display:flex;gap:8px"><button class="redondo cinza"><svg class="ico"><use href="#i-compartilhar"/></svg></button><button class="redondo cinza is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></span></div>
+          <div class="caract"><div><svg class="ico"><use href="#i-cama"/></svg>2 quartos</div><div><svg class="ico"><use href="#i-banho"/></svg>1 banheiro</div><div><svg class="ico"><use href="#i-regua"/></svg>80 m²</div><div><svg class="ico"><use href="#i-carro"/></svg>1 vaga</div></div>
+          <div class="secoes"><button class="secao is-sel">Resumo</button><button class="secao">Custos</button><button class="secao">Riscos</button><button class="secao">Documentos</button><button class="secao">Pergunte</button></div>
+          <div class="risco alto"><span class="marca-risco"><svg class="ico"><use href="#i-triangulo"/></svg></span><h4>Imóvel ocupado</h4><p>Quem mora lá precisa sair, e a desocupação é por sua conta. Costuma levar de 4 a 12 meses.</p><div class="cits"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 7</button></div></div>
+        </div>
+        <aside class="card lateral"><div style="display:flex;justify-content:space-between;align-items:center"><span class="selo s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe no seu bolso</span><span class="caption muted">Revender · R$ 50 mil</span></div>
+          <dl class="nums"><div class="chave"><dt>Você precisa ter</dt><dd>R$ 46 mil</dd></div><div><dt>Margem estimada</dt><dd>31%</dd></div><div><dt>Lance mínimo</dt><dd>R$ 198 mil</dd></div><div><dt>Lance máx. p/ margem</dt><dd>R$ 231 mil</dd></div></dl>
+          <div class="data-leilao"><span class="cal"><span>DEZ</span><b>22</b></span><p><b>Venda direta Caixa</b><br>Propostas até 22/12, 18h</p></div>
+          <div class="custo-total" style="margin:0"><span>Custo total estimado</span><strong>R$ 282.040</strong></div>
+          <button class="btn btn-primary btn-block">Ver no edital</button>
+          <p class="caption muted">Análise automática; não substitui advogado. Confira o edital oficial antes de dar lance.</p></aside></div>
+      </div></div>
+  </section>
+</main>
+</body>
+</html>

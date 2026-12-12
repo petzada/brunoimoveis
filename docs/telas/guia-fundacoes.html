@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base visual · App de leilões</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css">
+<style>
+  main { max-width: 1240px; margin: 0 auto; padding: var(--space-12) var(--space-6) var(--space-16); }
+  .cab h1 { font-size: 44px; line-height: 50px; letter-spacing: -0.035em; font-weight: 500; margin-bottom: var(--space-3); }
+  .cab p { max-width: 760px; color: var(--color-text-muted); }
+  .faixa { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: var(--space-5); margin: var(--space-10) 0 var(--space-12); }
+  .painel { background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-6); }
+  .painel h2 { font-size: var(--text-title-sm); margin-bottom: var(--space-4); }
+  .cores { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+  .cor i { display: block; height: 56px; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--color-border); }
+  .cor b { display: block; font-size: var(--text-caption); margin-top: 6px; }
+  .cor span { font-size: 11px; color: var(--color-text-muted); }
+  .tipo > div { padding: 6px 0; border-bottom: 1px solid var(--color-divider); display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+  .tipo small { color: var(--color-text-muted); font-size: 11px; white-space: nowrap; }
+  .linha { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--space-3); }
+  .telas { display: grid; grid-template-columns: repeat(3, 375px); gap: var(--space-8); justify-content: center; }
+  .rot { font-size: var(--text-small); font-weight: 700; margin-bottom: var(--space-3); }
+  .rot span { color: var(--color-text-muted); font-weight: 500; }
+  .tela { width: 375px; height: 812px; background: var(--color-bg); border-radius: 36px; overflow: hidden; box-shadow: 0 0 0 8px #111111, var(--shadow-strong); display: flex; flex-direction: column; position: relative; }
+  .rol { flex: 1; overflow: hidden; }
+  .status { height: 40px; display: flex; justify-content: space-between; align-items: center; padding: 0 var(--space-6); font-size: 13px; font-weight: 700; }
+  .pad { padding: 0 var(--space-4); }
+  .pad > * + * { margin-top: var(--space-4); }
+  .tela .nav-inf { position: static; }
+  .sec { display: flex; justify-content: space-between; align-items: center; }
+  .sec h3 { font-size: var(--text-title-sm); }
+  .h-foto { position: relative; height: 300px; }
+  .h-foto .foto { height: 100%; border-radius: 0; }
+  .folha-ficha { position: relative; margin-top: -28px; background: var(--color-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: var(--space-5) var(--space-4); }
+  .folha-ficha > * + * { margin-top: var(--space-4); }
+  .caract { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+  .caract div { display: grid; justify-items: center; gap: 4px; padding: var(--space-3) 0; font-size: 11px; font-weight: 600; color: var(--color-text-muted); }
+  .caract div + div { border-left: 1px solid var(--color-border); }
+  .caract .ico { color: var(--color-text); }
+  .numeros-ficha { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .numeros-ficha div { background: var(--color-fill-1); border-radius: var(--radius-md); padding: var(--space-3); }
+  .numeros-ficha dt { font-size: 11px; color: var(--color-text-muted); font-weight: 600; }
+  .numeros-ficha dd { margin: 4px 0 0; font-size: 20px; font-weight: 700; }
+  .numeros-ficha .chave { background: var(--color-primary); color: #fff; }
+  .numeros-ficha .chave dt { color: var(--color-on-dark-muted); }
+  .barra-acao { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-5); background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-divider); }
+  .barra-acao small { display: block; font-size: 11px; color: var(--color-text-muted); font-weight: 600; }
+  .barra-acao strong { font-size: 20px; }
+  .branco { background: var(--color-surface); }
+</style>
+</head>
+<body>
+<script src="icones.js"></script>
+<main>
+  <div class="cab"><h1>Base visual · app de leilões</h1>
+    <p>Estrutura e formas do Hommie (cards com foto no topo, busca cinza, pílulas, barra inferior com item ativo cheio) com o branco e preto e os títulos grandes e leves das referências de landing (Brickwise, Morada). Uma fonte só, Geist. Foto grande quando houver; sem foto, o mapa do bairro ocupa o mesmo espaço.</p></div>
+
+  <div class="faixa">
+    <div class="painel"><h2>Cores</h2><div class="cores">
+      <div class="cor"><i style="background:var(--color-primary)"></i><b>primary</b><span>#111111 · preto</span></div>
+      <div class="cor"><i style="background:var(--color-bg)"></i><b>bg</b><span>#ffffff</span></div>
+      <div class="cor"><i style="background:var(--color-fill-1)"></i><b>fill-1</b><span>#f4f4f4</span></div>
+      <div class="cor"><i style="background:var(--color-primary-soft)"></i><b>primary-soft</b><span>#f0f0f0</span></div>
+      <div class="cor"><i style="background:var(--color-cabe)"></i><b>cabe</b><span>#2f8a4f</span></div>
+      <div class="cor"><i style="background:var(--color-apertado)"></i><b>apertado</b><span>#d08414</span></div>
+      <div class="cor"><i style="background:var(--color-naocabe)"></i><b>não cabe</b><span>#777777</span></div>
+      <div class="cor"><i style="background:var(--color-danger)"></i><b>risco alto</b><span>#d4432c</span></div>
+    </div></div>
+    <div class="painel tipo"><h2>Tipografia · Geist</h2>
+      <div><span style="font-size:30px;line-height:36px;font-weight:500;letter-spacing:-0.03em">R$ 41 mil</span><small>display 32 · 500</small></div>
+      <div><span style="font-size:24px;line-height:30px;font-weight:500;letter-spacing:-0.02em">Cabe no seu bolso</span><small>título 24 · 500</small></div>
+      <div><span style="font-size:18px;font-weight:600">Apartamento, 2 quartos</span><small>bloco 18 · 600</small></div>
+      <div><span>Sobram R$ 9 mil do seu limite</span><small>corpo 16 · 400</small></div>
+      <div><span class="small muted">Vila Mariana, São Paulo · 68 m²</span><small>apoio 14</small></div>
+      <div style="border:0"><span class="caption muted">2º leilão · 18/12/2026</span><small>legenda 12</small></div>
+    </div>
+    <div class="painel"><h2>Formas</h2>
+      <div class="linha"><button class="btn btn-primary">Ver imóveis</button><button class="btn btn-secondary">Ajustar</button></div>
+      <div class="linha"><button class="chip is-sel">Cabe 23</button><button class="chip">Apertado 11</button><button class="chip">Casa</button></div>
+      <div class="linha"><span class="selo s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span><span class="selo s-apertado"><svg class="ico"><use href="#i-alerta"/></svg>Apertado</span><span class="selo s-naocabe"><svg class="ico"><use href="#i-menos"/></svg>Não cabe</span></div>
+      <div class="linha"><span class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</span><span class="selo selo-sm s-alto"><svg class="ico"><use href="#i-triangulo"/></svg>Risco alto</span><button class="redondo cinza"><svg class="ico"><use href="#i-coracao"/></svg></button></div>
+      <div class="busca"><svg class="ico"><use href="#i-busca"/></svg>Buscar bairro<span class="ajustes"><svg class="ico"><use href="#i-ajuste"/></svg></span></div>
+      <p class="caption muted" style="margin-top:var(--space-3)">Cantos: campo 12 · card 16 · folha 24 · botão e filtro em pílula.</p>
+    </div>
+  </div>
+
+  <div class="telas">
+    <!-- FEED -->
+    <div><p class="rot">Feed <span>· /inicio</span></p><div class="tela"><div class="rol">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><button class="redondo"><svg class="ico"><use href="#i-sino"/></svg></button></header>
+      <div class="pad">
+        <div><h2 style="font-size:26px;line-height:32px">23 imóveis cabem<br>no seu bolso</h2><p class="small muted" style="margin-top:4px">Revender · R$ 50 mil · São Paulo · <a href="#">Editar</a></p></div>
+        <div class="busca"><svg class="ico"><use href="#i-busca"/></svg>Buscar bairro<span class="ajustes"><svg class="ico"><use href="#i-ajuste"/></svg></span></div>
+        <div class="abas"><button class="aba is-sel">Cabe <span class="cont">23</span></button><button class="aba">Apertado <span class="cont">11</span></button><button class="aba">Não cabe <span class="cont">1.204</span></button></div>
+        <div class="sec"><h3>Mais folga primeiro</h3><a href="#" class="small" style="display:inline-flex;gap:4px;align-items:center"><svg class="ico ico-sm"><use href="#i-mapa"/></svg>Mapa</a></div>
+        <a class="card imovel" href="#"><div class="foto foto-a"><div class="sobre-foto"><span class="selo selo-sm s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span><button class="redondo"><svg class="ico"><use href="#i-coracao"/></svg></button></div></div>
+          <div class="imovel-corpo"><div class="imovel-preco"><strong>Precisa ter R$ 41 mil</strong><span>margem 27%</span></div>
+            <p class="imovel-titulo">Apartamento, 2 quartos</p><p class="imovel-local"><svg class="ico"><use href="#i-pin"/></svg>Vila Mariana, São Paulo</p>
+            <div class="imovel-meta"><span><svg class="ico"><use href="#i-cama"/></svg>2</span><span><svg class="ico"><use href="#i-banho"/></svg>1</span><span><svg class="ico"><use href="#i-carro"/></svg>1</span><span>68 m²</span><span style="margin-left:auto">2º leilão · 18/12</span></div></div></a>
+        <a class="card imovel" href="#"><div class="foto foto-mapa"><span class="foto-legenda">Sem foto · Santana</span><div class="sobre-foto"><span class="selo selo-sm s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span><button class="redondo"><svg class="ico"><use href="#i-coracao"/></svg></button></div></div></a>
+      </div></div>
+      <nav class="nav-inf"><a class="nav-item is-sel"><svg class="ico"><use href="#i-casa"/></svg>Início</a><a class="nav-item"><svg class="ico"><use href="#i-upload"/></svg>Analisar</a><a class="nav-item"><svg class="ico"><use href="#i-coracao"/></svg>Favoritos</a><a class="nav-item"><svg class="ico"><use href="#i-usuario"/></svg>Conta</a></nav></div></div>
+
+    <!-- FICHA TOPO -->
+    <div><p class="rot">Ficha <span>· topo</span></p><div class="tela branco"><div class="rol">
+      <div class="h-foto"><div class="foto foto-b"></div>
+        <div class="sobre-foto" style="top:48px"><button class="redondo"><svg class="ico"><use href="#i-esquerda"/></svg></button><span style="display:flex;gap:8px"><button class="redondo"><svg class="ico"><use href="#i-compartilhar"/></svg></button><button class="redondo is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></span></div>
+        <span class="contador-foto" style="bottom:40px">1/6</span></div>
+      <div class="folha-ficha">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="font-size:22px;line-height:28px">Casa, 2 quartos</h2><p class="imovel-local" style="font-size:13px;margin-top:4px"><svg class="ico"><use href="#i-pin"/></svg>Jaçanã, São Paulo · SP</p></div><span class="selo s-cabe"><svg class="ico"><use href="#i-check"/></svg>Cabe</span></div>
+        <div class="caract"><div><svg class="ico"><use href="#i-cama"/></svg>2 quartos</div><div><svg class="ico"><use href="#i-banho"/></svg>1 banheiro</div><div><svg class="ico"><use href="#i-regua"/></svg>80 m²</div><div><svg class="ico"><use href="#i-carro"/></svg>1 vaga</div></div>
+        <dl class="numeros-ficha" style="margin:0"><div class="chave"><dt>Você precisa ter</dt><dd>R$ 46 mil</dd></div><div><dt>Margem estimada</dt><dd>31%</dd></div><div><dt>Lance mínimo</dt><dd>R$ 198 mil</dd></div><div><dt>Lance máximo p/ sua margem</dt><dd>R$ 231 mil</dd></div></dl>
+        <div class="aviso a-risco"><svg class="ico"><use href="#i-triangulo"/></svg><div><strong>Imóvel ocupado</strong>A desocupação é por sua conta e pode levar 8 meses.</div></div>
+        <div class="aviso a-info"><svg class="ico"><use href="#i-info"/></svg><div>Leitura automática; não substitui advogado. Confira o edital antes de dar lance.</div></div>
+      </div></div>
+      <div class="barra-acao"><div><small>Venda direta Caixa</small><strong>R$ 198.000</strong></div><button class="btn btn-primary">Ver no edital</button></div></div></div>
+
+    <!-- FICHA CUSTOS -->
+    <div><p class="rot">Ficha <span>· custos e riscos (rolada)</span></p><div class="tela branco"><div class="rol">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <header class="topo branco" style="position:static"><button class="redondo cinza"><svg class="ico"><use href="#i-esquerda"/></svg></button><span class="titulo-tela">Casa, 2 quartos</span><button class="redondo cinza is-on"><svg class="ico"><use href="#i-coracao"/></svg></button></header>
+      <div class="secoes" style="padding:0 16px"><button class="secao">Resumo</button><button class="secao is-sel">Custos</button><button class="secao">Riscos</button><button class="secao">Documentos</button></div>
+      <div class="pad" style="padding-top:8px">
+        <ul class="extrato">
+          <li class="custo"><span class="custo-rotulo">Lance mínimo</span><span class="custo-valor">R$ 198.000</span><div class="custo-origem"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 3</button></div></li>
+          <li class="custo is-aberto"><span class="custo-rotulo">Comissão do leiloeiro, 5%</span><span class="custo-valor">R$ 9.900</span><div class="custo-origem"><button class="selo selo-sm s-cit is-aberto"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 4</button></div>
+            <div class="trecho">"…o arrematante pagará ao leiloeiro a comissão de <mark>5% (cinco por cento)</mark> sobre o valor do arremate…"<div class="trecho-fonte"><span>Edital nº 0061/2026</span><span>página 4 de 31</span></div></div></li>
+          <li class="custo"><span class="custo-rotulo">ITBI, 3%</span><span class="custo-valor">R$ 5.940</span><div class="custo-origem"><span class="selo selo-sm s-neutro">Regra de SP</span></div></li>
+          <li class="custo"><span class="custo-rotulo">Reforma média, 80 m²</span><span class="custo-valor">R$ 64.000</span><div class="custo-origem"><span class="selo selo-sm s-neutro"><svg class="ico"><use href="#i-info"/></svg>Premissa</span><a class="caption" href="#">Ajustar</a></div></li>
+          <li class="custo"><span class="custo-rotulo">IPTU atrasado</span><span class="custo-valor vazio">não informado</span><div class="custo-origem"><span class="selo selo-sm s-medio"><svg class="ico"><use href="#i-alerta"/></svg>Não verificado</span></div></li>
+        </ul>
+        <div class="custo-total"><span>Custo total estimado</span><strong>R$ 277.840</strong></div>
+        <h3 style="font-size:18px">Riscos encontrados</h3>
+        <div><div class="risco alto"><span class="marca-risco"><svg class="ico"><use href="#i-triangulo"/></svg></span><h4>Imóvel ocupado</h4><p>Quem mora lá precisa sair; a desocupação é por sua conta.</p><div class="cits"><button class="selo selo-sm s-cit"><svg class="ico"><use href="#i-doc"/></svg>Edital p. 7</button></div></div></div>
+      </div></div></div></div>
+  </div>
+</main>
+</body>
+</html>

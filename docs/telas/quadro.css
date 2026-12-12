@@ -1,0 +1,31 @@
+/* Só para apresentar mockups (molduras de celular e desktop, legendas). Não é parte do produto. */
+.quadro { padding: 48px 40px 80px; }
+.quadro > h1 { font-size: 36px; line-height: 42px; letter-spacing: -0.03em; margin-bottom: 8px; }
+.quadro > .intro { max-width: 820px; color: var(--color-text-muted); margin-bottom: 40px; }
+.grupo { margin-bottom: 64px; }
+.grupo > h2 { font-size: 22px; margin-bottom: 4px; }
+.grupo > p { color: var(--color-text-muted); font-size: 14px; margin-bottom: 24px; max-width: 820px; }
+.fila { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+.est { width: 375px; }
+.est > .rot { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.est > .rot span { color: var(--color-text-muted); font-weight: 500; }
+.cel { width: 375px; height: 812px; background: var(--color-bg); border-radius: 36px; overflow: hidden; box-shadow: 0 0 0 8px #1b1c17, var(--shadow);
+       display: flex; flex-direction: column; position: relative; }
+.cel.branco { background: var(--color-surface); }
+.cel .rol { flex: 1; overflow: hidden; position: relative; }
+.cel .nav-inf { position: static; }
+.status { height: 40px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; font-size: 13px; font-weight: 700; }
+.pad { padding: 0 16px; }
+.pad > * + * { margin-top: 16px; }
+.desk { width: 1280px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #1b1c1726, var(--shadow); background: var(--color-bg); }
+.desk .barra-nav { height: 36px; background: #ececec; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.desk .barra-nav i { width: 11px; height: 11px; border-radius: 50%; background: #cfcfcf; }
+.desk .barra-nav span { margin-left: 16px; height: 22px; flex: 0 0 420px; border-radius: 6px; background: #f8f8f8; font-size: 12px; display: flex; align-items: center; padding: 0 10px; color: var(--color-text-muted); }
+.sobre { position: absolute; inset: 0; background: var(--color-overlay); display: flex; align-items: flex-end; }
+.sobre .folha { width: 100%; }
+.toast-pos { position: absolute; left: 16px; right: 16px; bottom: 84px; display: flex; justify-content: center; }
+.sec { display: flex; justify-content: space-between; align-items: center; }
+.sec h3 { font-size: 18px; }
+.vazio-ilu { width: 120px; height: 120px; border-radius: 50%; background: var(--color-primary-soft); display: grid; place-items: center; margin: 0 auto; color: var(--color-primary); }
+.vazio-ilu .ico { width: 48px; height: 48px; stroke-width: 1.5; }
+.centro { text-align: center; }
