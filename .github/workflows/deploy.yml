@@ -1,9 +1,10 @@
 name: deploy
 
 # Publicação em produção, SÓ manual (`gh workflow run deploy.yml --ref main`) e só a partir da fatia 6
-# (AGENTS.md regra 9). Adaptado do Garimpo (D20), sem nenhum recurso dele: os IDs do D1 e do R2 de
-# produção entram no wrangler.jsonc na fatia 6. Ordem: migrations, motor, web, segredos, conferência
-# do /saude com o commit. Reverter: reverter.yml.
+# (AGENTS.md regra 9). Adaptado do Garimpo (D20), sem nenhum recurso dele. Passo a passo para o
+# fundador (recursos na Cloudflare, IDs, environment `producao`, segredos): docs/deploy-producao.md.
+# Ordem: conferências (main, IDs, segredos obrigatórios), testes, builds, migrations, motor, web,
+# segredos, conferência do /saude com o commit. Reverter: reverter.yml.
 on:
   workflow_dispatch:
 
@@ -15,11 +16,14 @@ permissions:
   contents: read
 
 env:
-  # Segredos comuns aos dois Workers (operacao.md §2). Os opcionais podem faltar: ficam de fora com aviso.
-  SEGREDOS_COMUNS: MILLIONSEND_API_KEY TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID
+  # Segredos comuns aos dois Workers (operacao.md §2; lista comentada em docs/deploy-producao.md §5).
+  # Obrigatórios: sem eles o M0 não funciona (login, perfis cifrados, análise, e-mail, alertas,
+  # processos e o papel de fundador para convidar). Os opcionais podem faltar: ficam de fora com aviso.
+  SEGREDOS_COMUNS: >-
+    MILLIONSEND_API_KEY TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID CHAVE_CIFRA_PERFIL CHAVE_CIFRA_PII
+    ANTHROPIC_API_KEY DATAJUD_API_KEY EMAILS_FUNDADORES
   SEGREDOS_OPCIONAIS: >-
-    ANTHROPIC_API_KEY OPENROUTER_API_KEY OPENCAGE_API_KEY DATAJUD_API_KEY CHAVE_CIFRA_PERFIL
-    CHAVE_CIFRA_PII SENTRY_DSN EMAILS_FUNDADORES WHATSMIAU_API_KEY WOOVI_APP_ID ABACATEPAY_API_KEY
+    OPENROUTER_API_KEY OPENCAGE_API_KEY SENTRY_DSN WHATSMIAU_API_KEY WOOVI_APP_ID ABACATEPAY_API_KEY
 
 jobs:
   deploy:
@@ -42,8 +46,54 @@ jobs:
       - name: IDs de produção preenchidos
         run: |
           if grep -q '00000000-0000-0000-0000-000000000000' wrangler.jsonc motor/wrangler.jsonc; then
-            echo "::error::wrangler.jsonc ainda tem o ID fictício do D1 (preencher na fatia 6)."; exit 1
+            echo "::error::wrangler.jsonc ainda tem o ID fictício do D1: crie o D1 'leiloes' e preencha o database_id nos dois wrangler.jsonc (docs/deploy-producao.md §2)."; exit 1
           fi
+
+      # Antes de instalar, testar e compilar: falta de segredo obrigatório para aqui, com a lista. O
+      # passo nunca mostra valores (só os nomes que estão vazios).
+      - name: Segredos obrigatórios cadastrados
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          MILLIONSEND_API_KEY: ${{ secrets.MILLIONSEND_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CHAVE_CIFRA_PERFIL: ${{ secrets.CHAVE_CIFRA_PERFIL }}
+          CHAVE_CIFRA_PII: ${{ secrets.CHAVE_CIFRA_PII }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DATAJUD_API_KEY: ${{ secrets.DATAJUD_API_KEY }}
+          EMAILS_FUNDADORES: ${{ secrets.EMAILS_FUNDADORES }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENCAGE_API_KEY: ${{ secrets.OPENCAGE_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          faltando=""
+          for nome in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID BETTER_AUTH_SECRET $SEGREDOS_COMUNS; do
+            [ -n "${!nome}" ] || faltando="$faltando $nome"
+          done
+          if [ -n "$faltando" ]; then
+            echo "::error::Segredos obrigatórios ausentes no environment 'producao':$faltando (docs/deploy-producao.md §5)."
+            exit 1
+          fi
+          # Chaves de cifra: base64 de 32 bytes (AES-256-GCM). Valor errado só quebraria depois, em produção.
+          for nome in CHAVE_CIFRA_PERFIL CHAVE_CIFRA_PII; do
+            bytes=$(printf '%s' "${!nome}" | base64 -d 2>/dev/null | wc -c)
+            if [ "$bytes" != "32" ]; then
+              echo "::error::$nome precisa ser base64 de 32 bytes (openssl rand -base64 32)."; exit 1
+            fi
+          done
+          if [ ${#BETTER_AUTH_SECRET} -lt 32 ]; then
+            echo "::error::BETTER_AUTH_SECRET precisa ter pelo menos 32 caracteres (openssl rand -hex 32)."; exit 1
+          fi
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
+            echo "::warning::Sem GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET: só o login por link mágico funciona."
+          fi
+          for nome in OPENROUTER_API_KEY OPENCAGE_API_KEY SENTRY_DSN; do
+            [ -n "${!nome}" ] || echo "::warning::$nome não cadastrado (opcional; ver docs/deploy-producao.md §5)."
+          done
 
       - uses: ./.github/actions/preparar
 
