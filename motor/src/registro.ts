@@ -58,6 +58,12 @@ export const ROTINAS: readonly Rotina[] = [
     descricao: 'a cada 30 min: lotes da Batch API',
   },
   {
+    modulo: 'enriquecimento',
+    aCadaMinutos: DIA,
+    deslocamento: 6 * HORA + 30,
+    descricao: '06:30: revalida processos no DataJud (7 dias) dos imóveis ativos',
+  },
+  {
     modulo: 'alertas',
     aCadaMinutos: DIA,
     deslocamento: 8 * HORA,

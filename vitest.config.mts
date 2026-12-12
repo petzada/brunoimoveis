@@ -71,6 +71,11 @@ export default defineConfig(async () => {
                   ANTHROPIC_API_KEY: 'simulador',
                   OPENROUTER_BASE_URL: 'https://simulador.teste/openrouter/api/v1',
                   OPENROUTER_API_KEY: 'simulador',
+                  // Fatia 3: DataJud e OpenCage, também pelo `fetch` de `simuladorEmMemoria()`.
+                  DATAJUD_BASE_URL: 'https://simulador.teste/datajud',
+                  DATAJUD_API_KEY: 'simulador',
+                  OPENCAGE_BASE_URL: 'https://simulador.teste/opencage/geocode/v1',
+                  OPENCAGE_API_KEY: 'simulador',
                   // Chave sintética (32 bytes em base64), só para os testes (mapa de PII cifrado, B1).
                   CHAVE_CIFRA_PII: 'cGlpLXRlc3RlLXBpaS10ZXN0ZS1waWktdGVzdGUtMzI=',
                 },
