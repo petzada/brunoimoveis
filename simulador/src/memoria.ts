@@ -1,6 +1,7 @@
 // Simulador em memória, para os testes (AGENTS.md regra 8): o mesmo `tratar` do Worker local, com o
 // estado num `Map`, sem rede. Serve a qualquer cliente que aceite um `fetch` (SDK da Anthropic, SDK
-// da OpenAI apontado para o OpenRouter, nossos clientes de e-mail e Telegram).
+// da OpenAI apontado para o OpenRouter, nossos clientes de e-mail e Telegram, e os clientes do
+// DataJud e do OpenCage da fatia 3: `simuladorEmMemoria({ roteiros: { datajud: [...] } })`).
 //
 //   const sim = simuladorEmMemoria({
 //     roteiros: { anthropic: [{ quando: { contem: 'matrícula' }, resposta: { blocos: [
@@ -21,6 +22,7 @@
 import {
   gravarRoteiros,
   lerRoteiros,
+  ROTEIROS_VAZIOS,
   tratar,
   type AmbienteDoSimulador,
   type KvSimples,
@@ -54,7 +56,7 @@ export function simuladorEmMemoria(
   }
   const env: AmbienteDoSimulador = { ESTADO: kv, CHAVE_DO_SIMULADOR: opcoes.chave ?? 'simulador' }
   if (opcoes.roteiros) {
-    dados.set('roteiros', JSON.stringify({ anthropic: [], openrouter: [], ...opcoes.roteiros }))
+    dados.set('roteiros', JSON.stringify({ ...ROTEIROS_VAZIOS, ...opcoes.roteiros }))
   }
   const recebidos: PedidoRecebido[] = []
 
