@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import { criarTelegram } from '../../shared/alertas-equipe'
 import { provedorDeEmailDoAmbiente } from '../../shared/email'
-import { emailDoLinkMagico } from '../../shared/email/link-magico'
+import { garantirRastreioDesligadoDaMillionSend } from '../../shared/email/millionsend'
+import type { EmailParaEnviar } from '../../shared/contratos/email'
 import { criarProvedorWhatsmiau } from '../../shared/whatsapp'
 import { cabecalhosDeDescadastro } from '../../shared/contratos/notificacoes'
 import { gravarRoteiros, tratar, type AmbienteDoSimulador, type KvSimples } from './simulador'
@@ -18,6 +19,11 @@ function ambiente(): AmbienteDoSimulador {
 }
 
 const BASE = 'http://simulador.local'
+
+/** E-mail só com texto, como o do link mágico (o conteúdo não importa ao simulador). */
+function emailDeTeste(para: string, link: string): EmailParaEnviar {
+  return { para, assunto: 'Seu link para entrar', texto: `Use o link: ${link}` }
+}
 
 function buscarNo(env: AmbienteDoSimulador): typeof fetch {
   return (async (entrada: RequestInfo | URL, init?: RequestInit) =>
@@ -36,7 +42,7 @@ describe('simulador local', () => {
       { fetch: buscarNo(env) },
     )
     const link = 'http://localhost:3000/api/auth/magic-link/verify?token=abc'
-    const { idNoProvedor } = await provedor.enviar(emailDoLinkMagico('Ana@exemplo.invalid', link))
+    const { idNoProvedor } = await provedor.enviar(emailDeTeste('Ana@exemplo.invalid', link))
     expect(idNoProvedor).toBeTruthy()
 
     const ultimo = await tratar(
@@ -113,9 +119,7 @@ describe('simulador local', () => {
       },
       { fetch: buscarNo(ambiente()) },
     )
-    await expect(
-      provedor.enviar(emailDoLinkMagico('a@exemplo.invalid', 'x')),
-    ).rejects.toMatchObject({
+    await expect(provedor.enviar(emailDeTeste('a@exemplo.invalid', 'x'))).rejects.toMatchObject({
       codigo: 'recusado',
     })
   })
@@ -141,5 +145,47 @@ describe('simulador local', () => {
     const painel = await (await tratar(new Request(`${BASE}/`), env)).text()
     expect(painel).toContain('&lt;b&gt;alerta&lt;/b&gt;')
     expect(painel).toContain('whatsapp para 5511999990000')
+  })
+
+  it('rastreio de abertura e clique: a manutenção desliga no domínio e o e-mail sai sem rastreio', async () => {
+    const env = ambiente()
+    const fetchDoSimulador = buscarNo(env)
+    const config = { apiKey: 'simulador', baseUrl: `${BASE}/millionsend`, fetch: fetchDoSimulador }
+    const remetente = 'Leilões <leiloes@exemplo.invalid>'
+
+    // Domínio que ainda não está na conta.
+    expect(await garantirRastreioDesligadoDaMillionSend(config, remetente)).toBe('dominio_ausente')
+
+    // Alguém ligou o rastreio no painel da MillionSend.
+    const criado = await fetchDoSimulador(`${BASE}/millionsend/domains`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer simulador' },
+      body: JSON.stringify({ name: 'exemplo.invalid', open_tracking: true, click_tracking: true }),
+    })
+    expect(criado.status).toBe(201)
+    const provedor = provedorDeEmailDoAmbiente(
+      {
+        MILLIONSEND_API_KEY: 'simulador',
+        EMAIL_REMETENTE: remetente,
+        MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
+      },
+      { fetch: fetchDoSimulador },
+    )
+    await provedor.enviar(emailDeTeste('a@exemplo.invalid', 'x'))
+    const lerUltimo = async () =>
+      (await (
+        await tratar(new Request(`${BASE}/millionsend/ultimo?para=a@exemplo.invalid`), env)
+      ).json()) as { rastreio: { abertura: boolean; clique: boolean } }
+    expect((await lerUltimo()).rastreio).toEqual({ abertura: true, clique: true })
+
+    expect(await garantirRastreioDesligadoDaMillionSend(config, remetente)).toBe('desligado')
+    expect(await garantirRastreioDesligadoDaMillionSend(config, remetente)).toBe('ja_desligado')
+    await provedor.enviar(emailDeTeste('a@exemplo.invalid', 'y'))
+    expect((await lerUltimo()).rastreio).toEqual({ abertura: false, clique: false })
+
+    // Chave errada: a API recusa e a função lança (a manutenção registra e segue).
+    await expect(
+      garantirRastreioDesligadoDaMillionSend({ ...config, apiKey: 'errada' }, remetente),
+    ).rejects.toThrow(/403/)
   })
 })

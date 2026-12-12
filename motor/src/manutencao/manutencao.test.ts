@@ -14,6 +14,10 @@ import { doUsuario, entreUsuarios, global } from '../../../shared/db/dono'
 import { documento, imovel, imovelFoto, usuario } from '../../../shared/db/schema'
 import { bancoDeTeste, criarUsuarioDeTeste } from '../../../shared/db/testes/isolamento'
 import { registrarUpload } from '../../../shared/db/uploads'
+import type { MensagemSaida } from '../../../shared/contratos/portas'
+import { destinoAtualDoAlerta } from '../../../shared/notificacoes/alertas'
+import { mensagemDeContaApagada } from '../../../shared/notificacoes/conta'
+import { enviarNotificacao } from '../../../shared/notificacoes/envio'
 import { simuladorEmMemoria } from '../../../simulador/src/memoria'
 import type { EmailRecebido } from '../../../simulador/src/simulador'
 import { MODULOS } from '../registro'
@@ -25,11 +29,27 @@ const DIA = 86_400_000
 let sequencia = 0
 const shaUnico = () => (++sequencia).toString(16).padStart(64, 'e')
 
+/** Fila `notificar` falsa: guarda o que entrou (com o atraso) para o teste entregar. */
+function filaFalsa(falhar = false) {
+  const enviadas: { mensagem: MensagemSaida; delaySeconds?: number }[] = []
+  return {
+    enviadas,
+    send: vi.fn(async (mensagem: MensagemSaida, opcoes?: { delaySeconds?: number }) => {
+      if (falhar) throw new Error('fila fora do ar')
+      enviadas.push({ mensagem, delaySeconds: opcoes?.delaySeconds })
+    }),
+    sendBatch: vi.fn(),
+  }
+}
+
 function montagem(ARQUIVOS = env.ARQUIVOS) {
   const sim = simuladorEmMemoria()
+  const fila = filaFalsa()
   const ambiente = {
     ...env,
     ARQUIVOS,
+    FILA_NOTIFICAR: fila,
+    URL_BASE: 'http://localhost:3000',
     MILLIONSEND_API_KEY: 'simulador',
     EMAIL_REMETENTE: 'Leilões <leiloes@exemplo.invalid>',
     MILLIONSEND_BASE_URL: 'https://simulador.teste/millionsend',
@@ -41,7 +61,22 @@ function montagem(ARQUIVOS = env.ARQUIVOS) {
       }
     ).data
   const rodar = (agora = AGORA) => rodarManutencao(ambiente, agora, { fetch: sim.fetch })
-  return { sim, ambiente, emails, rodar }
+  /** O consumidor da fila `notificar` do motor (mesma conferência do destino e mesmo envio). */
+  const entregar = async () => {
+    const resultados: string[] = []
+    for (const { mensagem } of fila.enviadas.splice(0)) {
+      const destino = await destinoAtualDoAlerta(ambiente.DB, mensagem)
+      if (!destino) {
+        resultados.push('descartado')
+        continue
+      }
+      resultados.push(
+        await enviarNotificacao(ambiente, { ...mensagem, destino }, { fetch: sim.fetch }),
+      )
+    }
+    return resultados
+  }
+  return { sim, ambiente, emails, rodar, fila, entregar }
 }
 
 /** Grava o PDF (e o texto) do sha256 no R2, como a análise faria. */
@@ -211,10 +246,18 @@ describe('contas marcadas para exclusão', () => {
     await apagarConta(d1, sai, new Date(AGORA.getTime() - 2 * DIA))
     await apagarConta(d1, fica, new Date(AGORA.getTime() - 60 * 60_000))
 
-    const { rodar, emails } = montagem()
+    const { rodar, emails, fila, entregar } = montagem()
     const resumo = await rodar()
 
     expect(resumo.contas).toBe(1)
+    // A confirmação entrou na fila antes de a linha sumir, com atraso; sem e-mail ainda.
+    expect(fila.enviadas).toHaveLength(1)
+    expect(fila.enviadas[0]).toMatchObject({
+      mensagem: { modelo: 'conta_apagada', dados: { destinoTipo: 'conta_apagada' } },
+      delaySeconds: 120,
+    })
+    expect(await emails()).toHaveLength(0)
+    expect(await entregar()).toEqual(['enviado'])
     const restantes = await entreUsuarios(d1, 'teste: conferir contas').selecionar(usuario)
     expect(restantes.map((u) => u.id)).not.toContain(sai)
     expect(restantes.map((u) => u.id)).toContain(fica)
@@ -226,19 +269,53 @@ describe('contas marcadas para exclusão', () => {
       assunto: 'Sua conta foi apagada',
       chaveDeIdempotencia: `conta_apagada:${sai}`,
     })
+    // O texto da G cita o contato (o endereço do remetente, até o fundador preencher o encarregado).
+    expect(recebidos[0]!.texto).toContain('leiloes@exemplo.invalid')
 
     // Rodar de novo não acha mais nada.
     expect((await rodar()).contas).toBe(0)
   })
 
-  it('sem e-mail configurado, a conta sai mesmo assim', async () => {
+  it('fila fora e sem MillionSend configurada: a conta sai mesmo assim', async () => {
     const d1 = bancoDeTeste()
     const sai = await criarUsuarioDeTeste(d1)
     await apagarConta(d1, sai, new Date(AGORA.getTime() - 2 * DIA))
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const resumo = await rodarManutencao({ ...env } as unknown as AmbienteDoMotor, AGORA)
-    expect(resumo).toMatchObject({ contas: 1, emailsNaoEnviados: 1, falhas: [] })
+    const resumo = await rodarManutencao(
+      { ...env, FILA_NOTIFICAR: filaFalsa(true) } as unknown as AmbienteDoMotor,
+      AGORA,
+    )
+    expect(resumo).toMatchObject({
+      contas: 1,
+      emailsNaoEnviados: 1,
+      rastreio: 'sem_configuracao',
+      falhas: [],
+    })
+  })
+
+  it('entrou de novo depois de a confirmação entrar na fila: a exclusão cancela e nada sai', async () => {
+    const d1 = bancoDeTeste()
+    const volta = await criarUsuarioDeTeste(d1)
+    await apagarConta(d1, volta, new Date(AGORA.getTime() - 2 * DIA))
+    const { ambiente, fila, entregar, emails } = montagem()
+    // A fila guarda o aviso, mas a conta continua (como se o login tivesse cancelado no meio).
+    const email = (await doUsuario(d1, volta).eu())!.email
+    await ambiente.FILA_NOTIFICAR.send(mensagemDeContaApagada({ usuarioId: volta, email }).mensagem)
+    expect(fila.enviadas).toHaveLength(1)
+    expect(await entregar()).toEqual(['descartado'])
+    expect(await emails()).toHaveLength(0)
+  })
+
+  it('rastreio da MillionSend: liga no painel, a manutenção desliga', async () => {
+    const { rodar, sim } = montagem()
+    await sim.fetch('https://simulador.teste/millionsend/domains', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer simulador' },
+      body: JSON.stringify({ name: 'exemplo.invalid', open_tracking: true, click_tracking: false }),
+    })
+    expect((await rodar()).rastreio).toBe('desligado')
+    expect((await rodar()).rastreio).toBe('ja_desligado')
   })
 })
 
@@ -256,12 +333,13 @@ describe('falhas', () => {
         throw new Error('R2 fora do ar')
       }),
     } as unknown as typeof env.ARQUIVOS
-    const { ambiente, sim, emails } = montagem(quebrado)
+    const { ambiente, sim, emails, entregar } = montagem(quebrado)
 
     const resumo = await rodarManutencao(ambiente, AGORA, { fetch: sim.fetch })
     expect(resumo.falhas).toContain('uploads')
     // A etapa das contas rodou (a conta saiu do D1 e o aviso saiu), mesmo com o R2 falhando.
     expect(await doUsuario(d1, sai).eu()).toBeNull()
+    expect(await entregar()).toEqual(['enviado'])
     expect(await emails()).toHaveLength(1)
 
     // A rotina do motor lança quando alguma etapa falhou (o registro leva ao Sentry).

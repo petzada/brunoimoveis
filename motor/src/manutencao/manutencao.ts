@@ -2,8 +2,10 @@
 // 1. Uploads vencidos (90 dias): análises, conversa e documento no D1; o PDF e o texto no R2.
 // 2. PDFs do catálogo vencidos (imóvel encerrado há mais de 1 ano, sem edital recente).
 // 3. Fotos 90 dias depois do último leilão: objeto do R2 apagado, a linha fica com o link de origem.
-// 4. Contas marcadas por `apagarConta()` com o prazo vencido: tudo do usuário sai (cascata), os
-//    arquivos dos uploads dele saem do R2 e vai um e-mail de confirmação.
+// 4. Contas marcadas por `apagarConta()` com o prazo vencido: o e-mail de confirmação entra na fila
+//    `notificar` (antes de apagar, enquanto o endereço existe; o envio só sai depois de a conta sumir,
+//    `destinoAtualDoAlerta`), tudo do usuário sai (cascata) e os arquivos dos uploads saem do R2.
+// 5. Rastreio de abertura e clique da MillionSend desligado no domínio do remetente (pedido #87).
 //
 // O R2 é endereçado pelo conteúdo (`pdfs/{sha256}.pdf`, `textos/{sha256}.json`) e o mesmo arquivo pode
 // ser de vários donos (dois usuários, ou um upload que repete um edital do catálogo). Ordem segura:
@@ -16,7 +18,6 @@
 // `PAGINAS_POR_ETAPA` (o resto fica para o dia seguinte). Erro numa etapa é registrado e não impede
 // as outras. Os logs nunca levam e-mail, nome ou chave de arquivo de usuário.
 import type { AmbienteComum } from '../../../shared/contratos/ambiente'
-import { ErroDoEmail } from '../../../shared/contratos/email'
 import { MAXIMO_DE_ITENS_POR_MANUTENCAO } from '../../../shared/contratos/retencao'
 import { doUsuario } from '../../../shared/db/dono'
 import {
@@ -31,19 +32,24 @@ import {
   uploadsVencidos,
   type ArquivosDoDocumento,
 } from '../../../shared/db/manutencao'
-import { provedorDeEmailDoAmbiente } from '../../../shared/email'
-import { emailDeContaApagada } from '../../../shared/email/modelos'
+import { garantirRastreioDesligadoDaMillionSend } from '../../../shared/email/millionsend'
+import { mensagemDeContaApagada } from '../../../shared/notificacoes/conta'
 
 export type AmbienteDaManutencao = Pick<
   AmbienteComum,
-  'DB' | 'ARQUIVOS' | 'MILLIONSEND_API_KEY' | 'EMAIL_REMETENTE' | 'MILLIONSEND_BASE_URL'
+  | 'DB'
+  | 'ARQUIVOS'
+  | 'FILA_NOTIFICAR'
+  | 'MILLIONSEND_API_KEY'
+  | 'EMAIL_REMETENTE'
+  | 'MILLIONSEND_BASE_URL'
 >
 
 /** Páginas por etapa numa execução (5 × 200 = 1.000 itens; a rotina tem 5 min de CPU). */
 export const PAGINAS_POR_ETAPA = 5
 
 export interface OpcoesDaManutencao {
-  /** `fetch` do e-mail de conta apagada (testes usam o simulador). */
+  /** `fetch` da API da MillionSend (conferência do rastreio; testes usam o simulador). */
   fetch?: typeof fetch
   /** Itens por página (testes usam páginas pequenas). */
   porPagina?: number
@@ -58,8 +64,10 @@ export interface ResumoDaManutencao {
   objetosApagados: number
   /** Objetos que ficaram porque outro dono (ou o catálogo) ainda usa o mesmo conteúdo. */
   objetosMantidos: number
-  /** E-mails de conta apagada que não saíram (sem configuração ou provedor fora). */
+  /** E-mails de conta apagada que não entraram na fila (a fila falhou; a conta foi apagada assim mesmo). */
   emailsNaoEnviados: number
+  /** Rastreio da MillionSend no domínio do remetente (`garantirRastreioDesligadoDaMillionSend`). */
+  rastreio: string
   /** Etapas que falharam (as outras rodaram). */
   falhas: string[]
 }
@@ -158,20 +166,18 @@ async function etapaFotos(
   }
 }
 
+/** Põe o e-mail de conta apagada na fila. Falha não segura a exclusão (é LGPD; o aviso é cortesia). */
 async function avisarContaApagada(
   ambiente: AmbienteDaManutencao,
   usuarioId: string,
   email: string,
-  opcoes: OpcoesDaManutencao,
 ): Promise<boolean> {
   try {
-    const provedor = provedorDeEmailDoAmbiente(ambiente, { fetch: opcoes.fetch })
-    await provedor.enviar(await emailDeContaApagada(email, `conta_apagada:${usuarioId}`))
+    const { mensagem, atrasoS } = mensagemDeContaApagada({ usuarioId, email })
+    await ambiente.FILA_NOTIFICAR.send(mensagem, { delaySeconds: atrasoS })
     return true
   } catch (erro) {
-    // Melhor esforço: a conta já foi apagada e o endereço não fica guardado para tentar de novo.
-    const codigo = erro instanceof ErroDoEmail ? erro.codigo : 'erro'
-    console.error('manutenção: e-mail de conta apagada não saiu', { codigo })
+    console.error('manutenção: e-mail de conta apagada não entrou na fila', { erro: texto(erro) })
     return false
   }
 }
@@ -181,26 +187,55 @@ async function etapaContas(
   agora: Date,
   porPagina: number,
   resumo: ResumoDaManutencao,
-  opcoes: OpcoesDaManutencao,
 ): Promise<void> {
   for (let pagina = 0; pagina < PAGINAS_POR_ETAPA; pagina++) {
     const contas = await contasParaApagar(ambiente.DB, agora, { limite: porPagina })
     if (contas.length === 0) return
     let apagadasNaPagina = 0
     for (const { usuarioId } of contas) {
-      // O e-mail é lido antes (depois a linha não existe) e só vive nesta execução.
+      // O e-mail é lido antes (depois a linha não existe) e vai para a fila antes de apagar; o
+      // consumidor só envia se a conta tiver sumido (entrar de novo no meio cancela o pedido).
       const email = (await doUsuario(ambiente.DB, usuarioId).eu())?.email ?? null
+      const enfileirado = email ? await avisarContaApagada(ambiente, usuarioId, email) : false
       const { apagada, documentos } = await apagarContaMarcada(ambiente.DB, usuarioId, agora)
       if (!apagada) continue
       apagadasNaPagina += 1
       resumo.contas += 1
-      // A confirmação sai antes do R2: uma falha no R2 não deixa a pessoa sem o aviso.
-      if (email && !(await avisarContaApagada(ambiente, usuarioId, email, opcoes))) {
-        resumo.emailsNaoEnviados += 1
-      }
+      if (email && !enfileirado) resumo.emailsNaoEnviados += 1
       await apagarArquivosSemDono(ambiente, documentos, resumo)
     }
     if (contas.length < porPagina || apagadasNaPagina === 0) return
+  }
+}
+
+/**
+ * Rastreio de abertura e clique desligado no domínio do remetente (pedido #87: "e-mail sem rastreador
+ * de terceiros"). A API de envio da MillionSend não tem campo por e-mail; o rastreio é do domínio
+ * (`open_tracking`/`click_tracking`, desligados por padrão). Confere todo dia e desliga se alguém
+ * ligou no painel. Sem chave (local sem simulador) não confere; chave sem permissão de domínio é
+ * registrada no resumo, sem falhar a manutenção.
+ */
+async function etapaRastreio(
+  ambiente: AmbienteDaManutencao,
+  resumo: ResumoDaManutencao,
+  opcoes: OpcoesDaManutencao,
+): Promise<void> {
+  if (!ambiente.MILLIONSEND_API_KEY || !ambiente.EMAIL_REMETENTE) {
+    resumo.rastreio = 'sem_configuracao'
+    return
+  }
+  try {
+    resumo.rastreio = await garantirRastreioDesligadoDaMillionSend(
+      {
+        apiKey: ambiente.MILLIONSEND_API_KEY,
+        baseUrl: ambiente.MILLIONSEND_BASE_URL,
+        fetch: opcoes.fetch,
+      },
+      ambiente.EMAIL_REMETENTE,
+    )
+  } catch (erro) {
+    console.error('manutenção: rastreio da MillionSend não conferido', { erro: texto(erro) })
+    resumo.rastreio = 'erro'
   }
 }
 
@@ -219,13 +254,15 @@ export async function rodarManutencao(
     objetosApagados: 0,
     objetosMantidos: 0,
     emailsNaoEnviados: 0,
+    rastreio: 'nao_conferido',
     falhas: [],
   }
   const etapas: [string, () => Promise<void>][] = [
     ['uploads', () => etapaUploads(ambiente, agora, porPagina, resumo)],
     ['catalogo', () => etapaCatalogo(ambiente, agora, porPagina, resumo)],
     ['fotos', () => etapaFotos(ambiente, agora, porPagina, resumo)],
-    ['contas', () => etapaContas(ambiente, agora, porPagina, resumo, opcoes)],
+    ['contas', () => etapaContas(ambiente, agora, porPagina, resumo)],
+    ['rastreio', () => etapaRastreio(ambiente, resumo, opcoes)],
   ]
   for (const [nome, etapa] of etapas) {
     try {
