@@ -6,7 +6,7 @@ import { calcular, type Calculo } from './financeiro'
 
 /** Passo da busca: R$ 100 em centavos. */
 export const PASSO_LANCE = 10_000
-const MAX_DOBRAS = 40
+const MAX_DOBRAS = 20
 
 export const MOTIVO_MORAR =
   'O lance máximo é calculado para quem quer revender (margem) ou alugar (rendimento).'

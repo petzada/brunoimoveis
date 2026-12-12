@@ -37,8 +37,8 @@ export function faixaDinheiro(
     return { resultado: 'cabe', pontos, limite, teto }
   }
   if (necessario <= teto) {
-    const pontos = teto > limite ? (50 * (teto - necessario)) / (teto - limite) : 0
-    return { resultado: 'apertado', pontos, limite, teto }
+    // Aqui teto > limite (senão `necessario` já teria caído no "cabe").
+    return { resultado: 'apertado', pontos: (50 * (teto - necessario)) / (teto - limite), limite, teto }
   }
   return { resultado: 'nao_cabe', pontos: 0, limite, teto }
 }

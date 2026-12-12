@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { calcular } from './financeiro'
+import { lanceMaximo } from './index'
+import { MOTIVO_MORAR, PASSO_LANCE } from './lance-maximo'
+import { fazerEntrada, type Sobre } from './testes/fabricas'
+
+const margem = (sobre: Sobre, lance: number) =>
+  calcular(fazerEntrada(sobre), lance).resultado.margemLiquida ?? Number.NaN
+const rendimento = (sobre: Sobre, lance: number) =>
+  calcular(fazerEntrada(sobre), lance).resultado.yieldLiquidoAnual ?? Number.NaN
+
+describe('lance máximo para a margem-alvo (C4)', () => {
+  it('revender: maior múltiplo de R$ 100 que ainda dá a margem', () => {
+    const sobre: Sobre = { ajustes: { valorMercadoCentavos: 45_000_000 } }
+    const { lanceCentavos } = lanceMaximo(fazerEntrada(sobre))
+    expect(lanceCentavos).not.toBeNull()
+    const lance = lanceCentavos as number
+    expect(lance % PASSO_LANCE).toBe(0)
+    expect(lance).toBeGreaterThan(20_000_000)
+    expect(margem(sobre, lance)).toBeGreaterThanOrEqual(0.2)
+    expect(margem(sobre, lance + PASSO_LANCE)).toBeLessThan(0.2)
+  })
+
+  it('o lance do usuário não muda o lance máximo', () => {
+    const sobre: Sobre = { ajustes: { valorMercadoCentavos: 45_000_000 } }
+    const comAjuste: Sobre = { ajustes: { valorMercadoCentavos: 45_000_000, lanceCentavos: 1 } }
+    expect(lanceMaximo(fazerEntrada(comAjuste))).toEqual(lanceMaximo(fazerEntrada(sobre)))
+  })
+
+  it('margem-alvo maior dá lance máximo menor', () => {
+    const base: Sobre = { ajustes: { valorMercadoCentavos: 45_000_000 } }
+    const a = lanceMaximo(fazerEntrada({ ...base, perfil: { margemAlvo: 0.1 } })).lanceCentavos
+    const b = lanceMaximo(fazerEntrada({ ...base, perfil: { margemAlvo: 0.3 } })).lanceCentavos
+    expect(a).toBeGreaterThan(b as number)
+  })
+
+  it('se só o lance mínimo atinge a margem, devolve o próprio mínimo', () => {
+    // Mínimo fora do passo de R$ 100; a margem fica no alvo só até um pouco acima dele.
+    const sobre: Sobre = {
+      imovel: { precoCentavos: 20_000_050 },
+      ajustes: { valorMercadoCentavos: 34_200_000 },
+    }
+    const alvo = margem(sobre, 20_000_050)
+    const r = lanceMaximo(fazerEntrada({ ...sobre, perfil: { margemAlvo: alvo } }))
+    expect(r.lanceCentavos).toBe(20_000_050)
+  })
+
+  it('nem o lance mínimo atinge a margem', () => {
+    expect(lanceMaximo(fazerEntrada())).toEqual({
+      lanceCentavos: null,
+      motivo: 'Nem o lance mínimo atinge sua margem.',
+    })
+  })
+
+  it('sem valor de mercado, sem preço, ou objetivo morar: sem lance máximo, com motivo', () => {
+    expect(lanceMaximo(fazerEntrada({ imovel: { avaliacaoCentavos: undefined } }))).toEqual({
+      lanceCentavos: null,
+      motivo: 'Sem valor de mercado para calcular a margem.',
+    })
+    expect(
+      lanceMaximo(fazerEntrada({ imovel: { avaliacaoCentavos: undefined, precoCentavos: undefined } })),
+    ).toEqual({ lanceCentavos: null, motivo: 'Sem lance mínimo nem avaliação para calcular.' })
+    expect(lanceMaximo(fazerEntrada({ perfil: { objetivo: 'morar' } }))).toEqual({
+      lanceCentavos: null,
+      motivo: MOTIVO_MORAR,
+    })
+  })
+
+  it('alugar: usa o rendimento-alvo do perfil ou o padrão', () => {
+    const sobre: Sobre = {
+      perfil: { objetivo: 'alugar' },
+      ajustes: { aluguelMensalCentavos: 300_000 },
+    }
+    const padrao = lanceMaximo(fazerEntrada(sobre)).lanceCentavos as number
+    expect(rendimento(sobre, padrao)).toBeGreaterThanOrEqual(0.06)
+    expect(rendimento(sobre, padrao + PASSO_LANCE)).toBeLessThan(0.06)
+    const exigente = lanceMaximo(
+      fazerEntrada({ ...sobre, perfil: { objetivo: 'alugar', yieldAlvo: 0.08 } }),
+    ).lanceCentavos as number
+    expect(exigente).toBeLessThan(padrao)
+    expect(
+      lanceMaximo(fazerEntrada({ ...sobre, perfil: { objetivo: 'alugar', yieldAlvo: 0.5 } })),
+    ).toEqual({ lanceCentavos: null, motivo: 'Nem o lance mínimo atinge seu rendimento-alvo.' })
+    expect(lanceMaximo(fazerEntrada({ perfil: { objetivo: 'alugar' } }))).toEqual({
+      lanceCentavos: null,
+      motivo: 'Sem aluguel de referência para calcular o rendimento.',
+    })
+  })
+
+  it('alvo que nunca deixa de ser atingido para no limite de dobras', () => {
+    // Margem-alvo negativa absurda: qualquer lance atinge; a busca para e devolve um múltiplo do passo.
+    const r = lanceMaximo(
+      fazerEntrada({ ajustes: { valorMercadoCentavos: 45_000_000 }, perfil: { margemAlvo: -1e9 } }),
+    )
+    expect(r.lanceCentavos).not.toBeNull()
+    expect((r.lanceCentavos as number) % PASSO_LANCE).toBe(0)
+  })
+})
