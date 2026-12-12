@@ -61,7 +61,6 @@ const ORIGEM_DE_CONFERENCIA = 'https://destino.invalid'
  * URL, continuar na mesma origem (revisão de segurança Z.4).
  */
 export function destinoSeguro(volta: string | null | undefined): string {
-  // eslint-disable-next-line no-control-regex
   if (!volta || !volta.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(volta)) {
     return ROTA_INICIAL
   }
