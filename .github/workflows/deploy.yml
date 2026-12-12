@@ -111,6 +111,25 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler d1 migrations apply leiloes --remote
 
+      # Segredo esquecido no painel sobrevive ao deploy: `AMBIENTE`, `IA_REAL` ou `*_BASE_URL` (do
+      # simulador) num Worker de produção desviaria e-mails, alertas e IA (revisão de segurança Z.4).
+      # Worker que ainda não existe (primeiro deploy) não tem segredo nenhum.
+      - name: Nenhuma variável do ambiente local nos Workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for worker in leiloes-motor leiloes-web; do
+            if ! lista=$(pnpm exec wrangler secret list --name "$worker" --format json 2>"$RUNNER_TEMP/erro.txt"); then
+              if grep -qiE '10007|does not exist|not found' "$RUNNER_TEMP/erro.txt"; then
+                lista='[]'
+              else
+                cat "$RUNNER_TEMP/erro.txt"; exit 1
+              fi
+            fi
+            printf '%s' "$lista" | node scripts/variaveis-proibidas.mjs "$worker"
+          done
+
       - name: Publicar o motor
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

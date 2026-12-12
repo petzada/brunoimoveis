@@ -43,6 +43,11 @@ jobs:
           if [ -n "$VERSAO" ] && [ "$ALVO" = "ambos" ]; then
             echo "::error::Versão exata vale para um Worker só: escolha motor ou web."; exit 1
           fi
+          # A versão vai sem aspas para o `wrangler rollback` (vazia = a anterior): só um id de
+          # versão passa, nunca outra opção (`--name outro-worker`).
+          if [ -n "$VERSAO" ] && ! printf '%s' "$VERSAO" | grep -qE '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+            echo "::error::Versão inválida: use o id de 'wrangler deployments list'."; exit 1
+          fi
 
       - name: Credenciais da Cloudflare cadastradas
         env:
