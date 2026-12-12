@@ -2,15 +2,16 @@
 
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
-- **Fatia atual:** 0 — Fundação
-- **Passo:** 3 — integração (T0 mesclado; install, typecheck, lint e test verdes; build em andamento)
-- **Branch da fatia:** fatia-0-fundacao
-- **Branches de subagentes:** worktree-agent-a3e89a4229bc49b72 (T0, mesclada)
+- **Fatia atual:** 1 — Feed sem IA
+- **Passo:** não iniciado (aguardando o fundador responder os pedidos #16–#18 e confirmar os aplicados #1–#15)
+- **Branch da fatia:** —
+- **Branches de subagentes:** —
 - **PR:** —
 
 ## Histórico
 | Fatia | PR | Merge | Observações |
 |---|---|---|---|
+| 0 — Fundação | [#1](https://github.com/petzada/brunoimoveis/pull/1) | d66351f (squash) | T0 + revisão (isolamento no upsert, `analise.modelos` como lista, `.gitleaks.toml`). 193 testes. Pedidos #1–#15 aplicados; #16–#18 com o fundador. Licenças a rever na fatia 6: `@img/sharp-win32-x64` (LGPL, só local), CLI `sentry` (FSL-1.1), `evalite` sem licença declarada no pnpm. Login Google sem convite sem teste (sem simulador do Google). |
 
 ## Design (D31)
 - Mockups aprovados: fatia 1 — landing, entrar, onboarding, feed (abre no mapa) e ficha, em `docs/telas/fatia1-*.html`,
