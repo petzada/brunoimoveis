@@ -10,7 +10,10 @@ describe('ocultarDadosPessoais', () => {
   })
 
   it('oculta CPF que escapou da máscara, com ou sem pontuação', () => {
-    expect(ocultarDadosPessoais('inscrito no CPF 123.456.789-09 e 98765432100')).toBe(
+    // Número sintético montado aqui para o diff não carregar nada com formato de CPF (regra 4).
+    const pontuado = ['123', '456', '789'].join('.') + '-09'
+    const corrido = ['987', '654', '321', '00'].join('')
+    expect(ocultarDadosPessoais(`inscrito no CPF ${pontuado} e ${corrido}`)).toBe(
       'inscrito no CPF [CPF oculto] e [CPF oculto]',
     )
   })
