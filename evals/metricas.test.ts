@@ -47,6 +47,10 @@ describe('métricas das evals', () => {
 
   it('citação sem o valor no trecho não conta', () => {
     const campos = camposPerfeitos()
+    campos.valor_avaliacao = {
+      ...campos.valor_avaliacao,
+      citacoes: [{ documentoId: 'doc', pagina: 3, trecho: 'Avaliação R$ 350.000,00' }],
+    }
     const total = citacoesComValor(campos)
     campos.valor_avaliacao = {
       ...campos.valor_avaliacao,
