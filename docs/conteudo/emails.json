@@ -11,7 +11,7 @@
     "alerta": [
       "Você recebe este e-mail porque os alertas estão ligados na sua conta.",
       "Mudar a frequência ou os canais: {{urlConta}}",
-      "Não quer mais receber alertas? Descadastre-se em um clique: {{urlDescadastro}}"
+      "Não quer mais receber alertas? Descadastre-se pelo link: {{urlDescadastro}}"
     ],
     "transacional": [
       "Este e-mail é sobre a sua conta. Como tratamos seus dados: {{urlPrivacidade}}"
@@ -204,7 +204,7 @@
         "Olá,",
         "Como você pediu, apagamos a sua conta e os dados ligados a ela: perfis, favoritos, ajustes, conversas do chat, editais enviados e preferências de alerta.",
         "Guardamos só o registro de que este e-mail entrou na lista de espera ou recebeu convite (data e versão do aceite). Para remover também esse registro, escreva para {{emailContato}}.",
-        "Este é o último e-mail que enviamos para este endereço. Se quiser voltar, é só entrar na lista de espera de novo."
+        "Este é o último e-mail que enviamos para este endereço. Se quiser voltar, tente entrar de novo com este e-mail; se não der, escreva para {{emailContato}}."
       ],
       "botao": null,
       "depoisDoBotao": [],
