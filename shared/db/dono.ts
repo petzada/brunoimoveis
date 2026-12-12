@@ -17,7 +17,7 @@
 // `.limit()`, `.returning()`, `.onConflictDoNothing()`, usar `await` ou juntar várias em `lote()`
 // (atômico no D1). O filtro de dono já está aplicado.
 import type { D1Database } from '@cloudflare/workers-types'
-import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { SelectedFields, SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { abrirBanco, type Banco } from './banco'
@@ -212,15 +212,56 @@ export class EscopoDoUsuario {
 
   /** Compatibilidades dos perfis do usuário. */
   compatibilidades(onde?: SQL) {
+    return this.banco
+      .select()
+      .from(compatibilidade)
+      .where(this.dosMeusPerfis(onde))
+      .$dynamic() as unknown as ConsultaDeLinhas<typeof compatibilidade>
+  }
+
+  /** Filtro "compatibilidade de um perfil deste usuário" (+ `onde`). */
+  private dosMeusPerfis(onde?: SQL): SQL {
     const meusPerfis = this.banco
       .select({ id: perfilFinanceiro.id })
       .from(perfilFinanceiro)
       .where(eq(perfilFinanceiro.usuarioId, this.usuarioId))
-    return this.banco
-      .select()
+    return juntar(inArray(compatibilidade.perfilId, meusPerfis), onde)
+  }
+
+  /** Quantas compatibilidades dos perfis do usuário há em cada resultado (abas do feed). */
+  async contarCompatibilidades(
+    onde?: SQL,
+  ): Promise<Record<'cabe' | 'apertado' | 'nao_cabe', number>> {
+    const contagens = { cabe: 0, apertado: 0, nao_cabe: 0 }
+    const linhas = await this.banco
+      .select({ resultado: compatibilidade.resultado, total: count() })
       .from(compatibilidade)
-      .where(juntar(inArray(compatibilidade.perfilId, meusPerfis), onde))
-      .$dynamic() as unknown as ConsultaDeLinhas<typeof compatibilidade>
+      .where(this.dosMeusPerfis(onde))
+      .groupBy(compatibilidade.resultado)
+    for (const { resultado, total } of linhas) {
+      if (resultado in contagens) contagens[resultado as keyof typeof contagens] = total
+    }
+    return contagens
+  }
+
+  /**
+   * Uma página das compatibilidades do usuário, ordenada no SQL: `folga` = menor dinheiro necessário
+   * primeiro (`financeiro.dinheiroNecessarioCentavos`), depois a maior nota; `nota` = maior nota
+   * primeiro, depois o menor dinheiro necessário. O id do imóvel desempata (paginação estável).
+   */
+  paginaDeCompatibilidades(
+    onde: SQL | undefined,
+    pagina: { ordem: 'folga' | 'nota'; limite: number; deslocamento?: number },
+  ) {
+    const necessario = sql`json_extract(${compatibilidade.financeiro}, '$.dinheiroNecessarioCentavos')`
+    const ordem =
+      pagina.ordem === 'nota'
+        ? [desc(compatibilidade.nota), asc(necessario), asc(compatibilidade.imovelId)]
+        : [asc(necessario), desc(compatibilidade.nota), asc(compatibilidade.imovelId)]
+    return this.compatibilidades(onde)
+      .orderBy(...ordem)
+      .limit(pagina.limite)
+      .offset(pagina.deslocamento ?? 0)
   }
 
   lote(consultas: Lote) {
@@ -354,8 +395,10 @@ export class EscopoEntreUsuarios {
    * guarda o anterior em `resultado_anterior` e o instante em `resultado_mudou_em`; no primeiro
    * cálculo, `resultado_anterior` fica nulo e `resultado_mudou_em` = `calculada_em`.
    *
-   * `soSeMudou`: só reescreve a linha existente se o resultado ou a nota mudaram (notificacoes.md
-   * §1: evita escrita à toa). Os demais campos (motivos, financeiro) ficam como estavam.
+   * `soSeMudou`: só reescreve a linha existente se o resultado, a nota, os motivos ou o financeiro
+   * mudaram (notificacoes.md §1: evita escrita à toa). Comparar só resultado e nota deixaria o feed
+   * com custos velhos quando o preço muda e a nota não (pedido serial #31). Motivos e financeiro são
+   * JSON gerado pelas regras na mesma ordem de chaves, então a comparação do texto basta.
    */
   gravarCompatibilidades(linhas: CompatibilidadeCalculada[], opcoes: { soSeMudou?: boolean } = {}) {
     const agora = new Date().toISOString()
@@ -379,7 +422,7 @@ export class EscopoEntreUsuarios {
           resultadoMudouEm: sql`case when ${mudouResultado} then excluded.calculada_em else compatibilidade.resultado_mudou_em end`,
         } as never,
         setWhere: opcoes.soSeMudou
-          ? sql`${mudouResultado} or compatibilidade.nota is not excluded.nota`
+          ? sql`${mudouResultado} or compatibilidade.nota is not excluded.nota or compatibilidade.motivos is not excluded.motivos or compatibilidade.financeiro is not excluded.financeiro`
           : undefined,
       })
   }
