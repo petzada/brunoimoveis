@@ -1,13 +1,17 @@
 // Tratadores das rotas de API da frente I2 (contratos.md §7). Os `route.ts` só embrulham estes com
 // `comUsuario` (sessão + mesma origem). Os testes chamam daqui, com a sessão de um usuário sintético.
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { ajustesUsuarioSchema } from '@shared/contratos/regras'
 import { LIMITES } from '@shared/assinatura'
 import { planoEfetivo } from '@shared/cotas'
 import { entradaPerfilSchema } from '../perfil-entrada'
 import { carregarFeed, filtrosDaUrl } from './feed'
+import { global } from '@shared/db/dono'
+import { imovel } from '@shared/db/schema'
 import { carregarFicha, salvarAjustes } from './ficha'
 import { ErroDoApp, json, lerCorpo, responder, type ContextoComId, type SessaoDoApp } from './http'
+import { carregarLeitura, carregarPagina } from './leitura'
 import {
   apagarPerfil,
   criarPerfil,
@@ -95,4 +99,33 @@ export const ajustesRota: Tratador<ContextoComId> = (requisicao, sessao, { param
     const perfil = await perfilDoPedido(sessao, requisicao)
     await salvarAjustes(sessao, id, ajustes)
     return json(await carregarFicha(sessao, id, perfil))
+  })
+
+async function exigirImovel(sessao: SessaoDoApp, id: string): Promise<void> {
+  const existe = await global(sessao.ambiente.DB).primeiro(imovel, eq(imovel.id, id))
+  if (!existe) throw new ErroDoApp(404, 'Não encontramos esse imóvel.')
+}
+
+/** Documentos do catálogo ligados ao imóvel (aba Documentos), com quantas citações cada um tem. */
+export const documentosRota: Tratador<ContextoComId> = (_requisicao, sessao, { params }) =>
+  responder(async () => {
+    const { id } = await params
+    await exigirImovel(sessao, id)
+    const leitura = await carregarLeitura(sessao.ambiente.DB, id)
+    return json({ estado: leitura.estado, documentos: leitura.documentos })
+  })
+
+export type ContextoDaPagina = {
+  params: Promise<{ id: string; documentoId: string; pagina: string }>
+}
+
+/**
+ * Uma página de um documento do imóvel: texto mascarado do R2, trechos citados e itens que citam.
+ * Documento de upload (de qualquer usuário) ou de outro imóvel → 404.
+ */
+export const paginaRota: Tratador<ContextoDaPagina> = (_requisicao, sessao, { params }) =>
+  responder(async () => {
+    const { id, documentoId, pagina } = await params
+    const numero = /^\d{1,4}$/.test(pagina) ? Number(pagina) : Number.NaN
+    return json(await carregarPagina(sessao.ambiente, id, documentoId, numero))
   })

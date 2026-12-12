@@ -7,7 +7,7 @@ import { z } from 'zod'
 /** O pedaço da sessão que os tratadores usam (o `Sessao` de src/lib/sessao.ts satisfaz). */
 export interface SessaoDoApp {
   usuarioId: string
-  ambiente: Pick<AmbienteComum, 'DB' | 'CHAVE_CIFRA_PERFIL' | 'FILA_COMPATIBILIDADE'>
+  ambiente: Pick<AmbienteComum, 'DB' | 'ARQUIVOS' | 'CHAVE_CIFRA_PERFIL' | 'FILA_COMPATIBILIDADE'>
 }
 
 export type ContextoComId = { params: Promise<{ id: string }> }
