@@ -73,10 +73,11 @@ function financeiro(necessario: number, margem: number) {
   })
 }
 
+// Ids no formato de `novoId('imv')` (ULID): a API de favoritos valida o formato (`ehIdCom`).
 const IMOVEIS = [
-  { id: 'imv_e2e_jacana', tipo: 'casa', bairro: 'Jaçanã', quartos: 2 },
-  { id: 'imv_e2e_vila', tipo: 'apartamento', bairro: 'Vila Mariana', quartos: 2 },
-  { id: 'imv_e2e_penha', tipo: 'casa', bairro: 'Penha', quartos: 3 },
+  { id: 'imv_E2E00000000000000000JACANA', tipo: 'casa', bairro: 'Jaçanã', quartos: 2 },
+  { id: 'imv_E2E00000000000000000VMARNA', tipo: 'apartamento', bairro: 'Vila Mariana', quartos: 2 },
+  { id: 'imv_E2E000000000000000000PENHA', tipo: 'casa', bairro: 'Penha', quartos: 3 },
 ]
 
 async function entrar(page: Page) {
@@ -94,8 +95,8 @@ test.beforeAll(() => {
     [
       `delete from perfil_financeiro where usuario_id in (select id from usuario where email = ${aspas(FUNDADOR_E2E)});`,
       `delete from favorito where usuario_id in (select id from usuario where email = ${aspas(FUNDADOR_E2E)});`,
-      `delete from imovel_fts where imovel_id like 'imv_e2e_%';`,
-      `delete from imovel where id like 'imv_e2e_%';`,
+      `delete from imovel_fts where imovel_id like 'imv_E2E%';`,
+      `delete from imovel where id like 'imv_E2E%';`,
       ...IMOVEIS.map(
         (i, n) =>
           `insert into imovel_fts (imovel_id, endereco, bairro, cidade, descricao) values (${aspas(i.id)}, ${aspas(`Rua Sintética, ${n + 1}`)}, ${aspas(i.bairro)}, 'São Paulo', null);`,
@@ -138,9 +139,15 @@ test('onboarding → feed → ficha → ajuste de reforma', async ({ page }) => 
   const motivo = (texto: string) => aspas(JSON.stringify([{ codigo: 'folga', texto, peso: 1 }]))
   sql(
     [
-      ['imv_e2e_jacana', 'cabe', 4_600_000, 0.31, 'Sobra R$ 4 mil do seu dinheiro'],
-      ['imv_e2e_vila', 'cabe', 4_100_000, 0.27, 'Sobra R$ 9 mil do seu dinheiro'],
-      ['imv_e2e_penha', 'apertado', 5_200_000, 0.18, 'Faltam R$ 7 mil para o custo total'],
+      ['imv_E2E00000000000000000JACANA', 'cabe', 4_600_000, 0.31, 'Sobra R$ 4 mil do seu dinheiro'],
+      ['imv_E2E00000000000000000VMARNA', 'cabe', 4_100_000, 0.27, 'Sobra R$ 9 mil do seu dinheiro'],
+      [
+        'imv_E2E000000000000000000PENHA',
+        'apertado',
+        5_200_000,
+        0.18,
+        'Faltam R$ 7 mil para o custo total',
+      ],
     ]
       .map(
         ([id, resultado, necessario, margem, texto]) =>
@@ -199,9 +206,9 @@ test('mapa do feed: pinos da aba, card do pino e a vista do celular', async ({ p
   test.setTimeout(120_000)
   sql(
     [
-      `update imovel set lat = -23.46, lng = -46.58 where id = 'imv_e2e_jacana';`,
-      `update imovel set lat = -23.59, lng = -46.63 where id = 'imv_e2e_vila';`,
-      `update imovel set lat = -23.52, lng = -46.54 where id = 'imv_e2e_penha';`,
+      `update imovel set lat = -23.46, lng = -46.58 where id = 'imv_E2E00000000000000000JACANA';`,
+      `update imovel set lat = -23.59, lng = -46.63 where id = 'imv_E2E00000000000000000VMARNA';`,
+      `update imovel set lat = -23.52, lng = -46.54 where id = 'imv_E2E000000000000000000PENHA';`,
     ].join('\n'),
   )
   await entrar(page)
@@ -265,7 +272,12 @@ test('coração do card e da ficha guarda e tira dos favoritos', async ({ page }
   await page.getByTestId('card-imovel').first().click()
   const daFicha = page.getByRole('button', { name: 'Tirar dos favoritos' })
   await expect(daFicha).toBeVisible()
-  await daFicha.click()
-  await expect(page.getByRole('button', { name: 'Guardar nos favoritos' })).toBeVisible()
+  // O clique antes da hidratação se perde (máquina lenta): repete até o coração trocar.
+  await expect(async () => {
+    if (await daFicha.isVisible()) await daFicha.click()
+    await expect(page.getByRole('button', { name: 'Guardar nos favoritos' })).toBeVisible({
+      timeout: 2_000,
+    })
+  }).toPass({ timeout: 60_000 })
   await expect.poll(totalDeFavoritos).toBe(0)
 })
