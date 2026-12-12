@@ -56,6 +56,8 @@ export interface Calculo {
 
 export const AVISO_AVALIACAO =
   'Valor de mercado pela avaliação do banco: ainda não há vendas suficientes no distrito para comparar, e a avaliação costuma ser otimista.'
+export const AVISO_AVALIACAO_SEM_AREA =
+  'Valor de mercado pela avaliação do banco: sem a área do imóvel não dá para usar as vendas do distrito, e a avaliação costuma ser otimista.'
 export const AVISO_CONDOMINIO =
   'A dívida de condomínio é por sua conta e o valor não foi informado.'
 export const AVISO_IR =
@@ -78,7 +80,7 @@ function origemDe(...origens: Origem[]): Origem {
 /** Lance mínimo da praça atual (regras.md §2), sem o ajuste do usuário. */
 function lanceMinimo(
   e: EntradaRegras,
-): ValorComOrigem<number> & { rotulo: string; aviso?: string } {
+): ValorComOrigem<number> & { rotulo: string; aviso?: string; dataNaoVerificada?: ChaveCampo } {
   const data1 = campoOuCsv(e, 'data_leilao_1', e.imovel.dataLeilao1)
   const quando = data1 ? Date.parse(data1.valor) : Number.NaN
   const primeiraPassou = Number.isFinite(quando) && quando <= e.agora.getTime()
@@ -88,7 +90,9 @@ function lanceMinimo(
   if (minimo) {
     const rotulo =
       minimo.origem === 'edital' && segunda ? 'Lance mínimo do 2º leilão' : 'Lance mínimo'
-    return { ...minimo, rotulo }
+    // A data do 1º leilão escolhe a praça: se ela está `nao_verificado`, o lance também depende de
+    // um campo não verificado (regras.md §1 e §9).
+    return { ...minimo, rotulo, dataNaoVerificada: data1?.naoVerificado }
   }
   const aval = avaliacao(e)
   if (aval) {
@@ -141,6 +145,9 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
     lance = { valor: e.ajustes.lanceCentavos, origem: 'usuario', rotulo: 'Seu lance' }
   } else {
     lance = usar(minimo) as typeof minimo
+    if (minimo.dataNaoVerificada && !naoVerificados.includes(minimo.dataNaoVerificada)) {
+      naoVerificados.push(minimo.dataNaoVerificada)
+    }
     if (minimo.aviso) avisar(minimo.aviso)
   }
   const L = lance.valor
@@ -452,7 +459,7 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
   } else if (aval) {
     resultado.valorMercadoCentavos = aval.valor
     resultado.valorMercadoOrigem = 'avaliacao'
-    avisar(AVISO_AVALIACAO)
+    avisar(e.mercado.medianaMercadoM2Centavos && !ar ? AVISO_AVALIACAO_SEM_AREA : AVISO_AVALIACAO)
   }
   if (e.mercado.medianaArrematacaoM2Centavos && ar) {
     resultado.medianaArrematacaoComparadaCentavos = Math.round(

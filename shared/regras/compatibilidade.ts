@@ -91,8 +91,15 @@ function riscos(e: EntradaRegras, c: Calculo): RiscoContado[] {
   const lista: RiscoContado[] = []
   const textoOcupado = `Ocupado: desocupação pode levar ${c.mesesDesocupacao} meses`
   const textoProprio = (codigo: string) => (codigo === 'ocupado' ? textoOcupado : undefined)
+  // A ocupação que vale (ajuste > campo) desmente o risco de ocupação da análise: com o ajuste
+  // "desocupado", o risco `ocupado` do edital não conta nem vira motivo (regras.md §1, precedência).
+  const contradito = (codigo: string) =>
+    (codigo === 'ocupado' && c.ocupacao.valor !== 'ocupado') ||
+    (codigo === 'ocupacao_nao_informada' && c.ocupacao.valor !== 'nao_informado')
   for (const r of e.analise?.riscos ?? []) {
-    if (r.nivel === 'baixo' || lista.some((x) => x.codigo === r.codigo)) continue
+    if (r.nivel === 'baixo' || contradito(r.codigo) || lista.some((x) => x.codigo === r.codigo)) {
+      continue
+    }
     lista.push({ codigo: r.codigo, nivel: r.nivel, texto: textoProprio(r.codigo) ?? r.titulo })
   }
   const derivados: RiscoContado[] = [...c.riscosDerivados]
@@ -181,18 +188,20 @@ export function avaliar(e: EntradaRegras): Compatibilidade {
   const faixa = faixaDinheiro(e, necessario)
   const pesoDinheiro = num(e, 'peso_dinheiro')
   const disponivel = perfil.dinheiroDisponivelCentavos
-  motivos.push({
-    codigo: `dinheiro_${faixa.resultado}`,
-    texto:
-      faixa.resultado === 'cabe'
-        ? `Cabe com ${reaisCurto(faixa.limite - necessario)} de folga`
-        : faixa.resultado === 'apertado'
-          ? necessario <= disponivel
-            ? `Apertado: usa ${reaisCurto(necessario - faixa.limite)} da sua reserva`
-            : `Apertado: passa ${reaisCurto(necessario - disponivel)} do seu dinheiro`
-          : `Faltam ${reaisCurto(necessario - faixa.limite)} para caber`,
-    peso: pesoDinheiro,
-  })
+  // Imóvel excluído: "Cabe com R$ X de folga" contradiria o `nao_cabe` na tela.
+  if (!excluido || faixa.resultado !== 'cabe')
+    motivos.push({
+      codigo: `dinheiro_${faixa.resultado}`,
+      texto:
+        faixa.resultado === 'cabe'
+          ? `Cabe com ${reaisCurto(faixa.limite - necessario)} de folga`
+          : faixa.resultado === 'apertado'
+            ? necessario <= disponivel
+              ? `Apertado: usa ${reaisCurto(necessario - faixa.limite)} da sua reserva`
+              : `Apertado: passa ${reaisCurto(necessario - disponivel)} do seu dinheiro`
+            : `Faltam ${reaisCurto(necessario - faixa.limite)} para caber`,
+      peso: pesoDinheiro,
+    })
 
   // 3. Nota.
   const lista = riscos(e, calc)
@@ -247,7 +256,11 @@ export function avaliar(e: EntradaRegras): Compatibilidade {
       peso: num(e, 'penalidade_risco_medio'),
     })
   }
-  if (calc.ocupacao.valor === 'nao_informado' && calc.mesesDesocupacao > 0) {
+  if (
+    calc.ocupacao.valor === 'nao_informado' &&
+    calc.mesesDesocupacao > 0 &&
+    !lista.some((r) => r.codigo === 'ocupacao_nao_informada')
+  ) {
     motivos.push({
       codigo: 'ocupacao_nao_informada',
       texto: `Ocupação não informada: contamos ${calc.mesesDesocupacao} meses de desocupação`,

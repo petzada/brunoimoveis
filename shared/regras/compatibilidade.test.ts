@@ -107,8 +107,8 @@ describe('compatibilidade e nota (C5)', () => {
     const perfil = { aceitaOcupado: false }
     const verificado = compat({ perfil, analise: fazerAnalise({ ocupacao: campo('ocupado') }) })
     expect(verificado.resultado).toBe('nao_cabe')
-    expect(codigos(verificado)).toEqual(['ocupado_nao_aceito', 'dinheiro_cabe', 'ocupado'])
-    expect(verificado.motivos[2].texto).toBe('Ocupado: desocupação pode levar 8 meses')
+    expect(codigos(verificado)).toEqual(['ocupado_nao_aceito', 'ocupado', 'retorno'])
+    expect(verificado.motivos[1].texto).toBe('Ocupado: desocupação pode levar 8 meses')
     const ajuste = compat({ perfil, ajustes: { ocupado: true } })
     expect(ajuste.resultado).toBe('nao_cabe')
     const naoVerificado = compat({
@@ -239,5 +239,46 @@ describe('compatibilidade e nota (C5)', () => {
       ]
       for (const texto of textos) expect(texto).not.toMatch(proibidas)
     }
+  })
+})
+
+describe('correções da revisão do PR #2', () => {
+  it('ajuste "desocupado" desmente o risco `ocupado` da análise (não pesa nem vira motivo)', () => {
+    const analise = fazerAnalise({ ocupacao: campo('ocupado') }, [risco('ocupado', 'alto')])
+    const com = compat({ analise, ajustes: { ocupado: false } })
+    expect(codigos(com)).not.toContain('ocupado')
+    expect(com.motivos.map((m) => m.texto).join(' ')).not.toMatch(/desocupação pode levar 0/)
+    const semRisco = compat({
+      analise: fazerAnalise({ ocupacao: campo('ocupado') }),
+      ajustes: { ocupado: false },
+    })
+    expect(com.nota).toBe(semRisco.nota)
+  })
+
+  it('o risco `ocupacao_nao_informada` da análise não aparece duas vezes nos motivos', () => {
+    const c = compat({ analise: fazerAnalise({}, [risco('ocupacao_nao_informada', 'medio')]) })
+    expect(codigos(c).filter((x) => x === 'ocupacao_nao_informada')).toHaveLength(1)
+  })
+
+  it('imóvel excluído não mostra "Cabe com R$ … de folga"', () => {
+    const c = compat({ perfil: { cidades: [{ uf: 'SP', cidade: 'Campinas' }] } })
+    expect(c.resultado).toBe('nao_cabe')
+    expect(codigos(c)).not.toContain('dinheiro_cabe')
+  })
+
+  it('data do 1º leilão `nao_verificado` que escolhe a praça entra como não verificada', () => {
+    const campos = {
+      data_leilao_1: campo('2026-12-01T10:00:00Z', 'nao_verificado'),
+      lance_minimo_1: campo(30_000_000),
+      lance_minimo_2: campo(18_000_000),
+    }
+    const naoVerificada = compat({ analise: fazerAnalise(campos) })
+    const verificada = compat({
+      analise: fazerAnalise({ ...campos, data_leilao_1: campo('2026-12-01T10:00:00Z') }),
+    })
+    expect(naoVerificada.financeiro.avisos.length).toBeGreaterThan(
+      verificada.financeiro.avisos.length,
+    )
+    expect(naoVerificada.nota).toBeLessThan(verificada.nota)
   })
 })

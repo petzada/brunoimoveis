@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { resultadoFinanceiroSchema } from '../contratos/regras'
-import { AVISO_AVALIACAO, AVISO_CONDOMINIO, AVISO_IR, calcular } from './financeiro'
+import {
+  AVISO_AVALIACAO,
+  AVISO_AVALIACAO_SEM_AREA,
+  AVISO_CONDOMINIO,
+  AVISO_IR,
+  calcular,
+} from './financeiro'
 import { parcelaSac, somaJurosSac, somaParcelasSac, taxaMensal } from './financiamento'
 import { calcularFinanceiro } from './index'
 import { campo, fazerAnalise, fazerEntrada, item, type Sobre } from './testes/fabricas'
@@ -415,5 +421,19 @@ describe('retorno por objetivo (C3)', () => {
     expect(semLance.lanceMaximoCentavos).toBeUndefined()
     expect(semLance.lanceMaximoMotivo).toBe('Nem o lance mínimo atinge sua margem.')
     expect(r.lanceMaximoMotivo).toBeUndefined()
+  })
+})
+
+describe('aviso do valor de mercado sem área (revisão do PR #2)', () => {
+  it('com mediana do distrito mas sem área, o aviso diz que falta a área', () => {
+    const r = calcular(
+      fazerEntrada({
+        imovel: { areaPrivativaM2: undefined, areaTotalM2: undefined },
+        mercado: { medianaMercadoM2Centavos: 1_000_000 },
+      }),
+    ).resultado
+    expect(r.valorMercadoOrigem).toBe('avaliacao')
+    expect(r.avisos).toContain(AVISO_AVALIACAO_SEM_AREA)
+    expect(r.avisos).not.toContain(AVISO_AVALIACAO)
   })
 })
