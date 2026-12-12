@@ -1,17 +1,27 @@
-// Frente C (regras.md). Stub do T0 com as assinaturas de contratos.md §3: a frente C troca os corpos
-// sem mudar as assinaturas. Funções puras: nada de banco, rede ou relógio (a hora vem em `agora`).
+// Frente C (regras.md): funções puras e determinísticas com as assinaturas de contratos.md §3.
+// Nada de banco, rede ou relógio (a hora vem em `agora`). Valores em centavos; frações como 0.05.
 import type { Compatibilidade, EntradaRegras, ResultadoFinanceiro } from '../contratos/regras'
+import { avaliar } from './compatibilidade'
+import { calcular } from './financeiro'
+import { buscarLanceMaximo } from './lance-maximo'
 
-export function calcularFinanceiro(_e: EntradaRegras): ResultadoFinanceiro {
-  throw new Error('não implementado')
+/** Custos de aquisição e posse, dinheiro necessário, retorno e lance máximo (regras.md §2–§7). */
+export function calcularFinanceiro(e: EntradaRegras): ResultadoFinanceiro {
+  const base = calcular(e)
+  const lance = buscarLanceMaximo(e, base)
+  return lance.lanceCentavos === null
+    ? base.resultado
+    : { ...base.resultado, lanceMaximoCentavos: lance.lanceCentavos }
 }
 
-export function avaliarCompatibilidade(_e: EntradaRegras): Compatibilidade {
-  throw new Error('não implementado')
+/** Cabe/Apertado/Não cabe, nota 0–100 e motivos (regras.md §8). */
+export function avaliarCompatibilidade(e: EntradaRegras): Compatibilidade {
+  return avaliar(e)
 }
 
-export function lanceMaximo(_e: EntradaRegras): { lanceCentavos: number | null; motivo?: string } {
-  throw new Error('não implementado')
+/** Maior lance (passo de R$ 100) que ainda atinge a margem ou o rendimento-alvo (regras.md §7). */
+export function lanceMaximo(e: EntradaRegras): { lanceCentavos: number | null; motivo?: string } {
+  return buscarLanceMaximo(e)
 }
 
 /** Hash FNV-1a de 32 bits: estável entre execuções, sem depender de crypto. */
