@@ -53,7 +53,9 @@ describe('/entrar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Receber link' }))
 
     expect(await screen.findByRole('heading', { name: 'Confira seu e-mail' })).toHaveFocus()
-    expect(screen.getByRole('status')).toHaveTextContent('Mandamos um link para ana@gmail.com. Ele vale por 15 minutos.')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Mandamos um link para ana@gmail.com. Ele vale por 15 minutos.',
+    )
     expect(screen.getByRole('link', { name: 'Abrir o Gmail' })).toHaveAttribute('target', '_blank')
     const [url, init] = fetchSimulado.mock.calls[0]!
     expect(url).toBe('/api/auth/sign-in/magic-link')
@@ -81,7 +83,9 @@ describe('/entrar', () => {
     await userEvent.type(screen.getByLabelText('E-mail'), 'ana@gmail.com')
     await userEvent.click(screen.getByRole('button', { name: 'Receber link' }))
 
-    expect(await screen.findByRole('heading', { name: 'Ainda não abrimos para você' })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Ainda não abrimos para você' }),
+    ).toBeVisible()
     expect(screen.getByText('ana@gmail.com')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Entrar na lista de espera' }))
     expect(sessionStorage.getItem('leiloes:lista:email')).toBe('ana@gmail.com')

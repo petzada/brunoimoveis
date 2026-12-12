@@ -99,8 +99,8 @@ export function ListaEspera() {
             Você está na lista
           </h2>
           <p>
-            Mandamos uma confirmação para <b className={s.forte}>{estado.email}</b>. O convite
-            chega por lá quando a sua vaga abrir.
+            Mandamos uma confirmação para <b className={s.forte}>{estado.email}</b>. O convite chega
+            por lá quando a sua vaga abrir.
           </p>
           <div className={`${s.card} ${s.cartaoEnquanto}`}>
             <p className={s.small}>
@@ -109,7 +109,11 @@ export function ListaEspera() {
             <p className={`${s.small} ${s.muted}`} style={{ marginTop: 4 }}>
               Veja no glossário o que é imissão na posse, ITBI e direito de preferência.
             </p>
-            <Link className={`${s.small} ${s.link}`} href="/glossario" style={{ display: 'inline-block', marginTop: 8 }}>
+            <Link
+              className={`${s.small} ${s.link}`}
+              href="/glossario"
+              style={{ display: 'inline-block', marginTop: 8 }}
+            >
               Abrir glossário
             </Link>
           </div>

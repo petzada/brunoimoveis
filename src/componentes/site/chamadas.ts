@@ -105,7 +105,9 @@ export async function entrarComGoogle(volta: string): Promise<RespostaGoogle> {
     })
     if (!resposta.ok) return { tipo: 'falhou' }
     const corpo = await lerJson(resposta)
-    return typeof corpo.url === 'string' ? { tipo: 'redirecionar', url: corpo.url } : { tipo: 'falhou' }
+    return typeof corpo.url === 'string'
+      ? { tipo: 'redirecionar', url: corpo.url }
+      : { tipo: 'falhou' }
   } catch {
     return { tipo: 'falhou' }
   }

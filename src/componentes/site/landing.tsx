@@ -2,7 +2,16 @@
 // foto dentro da frase, barra que faz a conta, mapa de SP com fotos nos pinos e o card do
 // resultado, faixa de números ao vivo, "por que confiar" e a lista de espera.
 // O mapa e os cards são ilustração (fotos livres, imóvel de exemplo): ficam fora da leitura de tela.
-import { Bath, BedDouble, Check, ChevronRight, CircleAlert, MapPin, Ruler, ShieldCheck } from 'lucide-react'
+import {
+  Bath,
+  BedDouble,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  MapPin,
+  Ruler,
+  ShieldCheck,
+} from 'lucide-react'
 import Link from 'next/link'
 import { BarraConta } from './barra-conta'
 import { contagem, tempoDesde } from './formatos'
@@ -34,7 +43,11 @@ const PINOS_CEL: [Imagem, number, number][] = [
 
 function Pinos({ pinos }: { pinos: [Imagem, number, number][] }) {
   return pinos.map(([foto, esquerda, topo], i) => (
-    <span key={i} className={s.pinFoto} style={{ ...fundo(foto), left: `${esquerda}%`, top: topo }} />
+    <span
+      key={i}
+      className={s.pinFoto}
+      style={{ ...fundo(foto), left: `${esquerda}%`, top: topo }}
+    />
   ))
 }
 
@@ -79,7 +92,14 @@ function MapaDesk() {
               <Bath {...ICONE} />1
             </span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: 12,
+            }}
+          >
             <div className={s.imovelPreco}>
               <strong>R$ 46 mil</strong>
               <span className={s.margemCabe}>margem 31%</span>
@@ -119,14 +139,43 @@ function MapaCel() {
 function Numeros({ numeros }: { numeros: NumerosDaLanding | null }) {
   const itens: [string, React.ReactNode][] = []
   if (numeros && numeros.imoveisSp > 0) {
-    itens.push([contagem(numeros.imoveisSp), <>imóveis em leilão<br />em SP hoje</>])
+    itens.push([
+      contagem(numeros.imoveisSp),
+      <>
+        imóveis em leilão
+        <br />
+        em SP hoje
+      </>,
+    ])
   }
   if (numeros && numeros.fontes > 0) {
-    itens.push([contagem(numeros.fontes), <>bancos e leiloeiros<br />acompanhados</>])
+    itens.push([
+      contagem(numeros.fontes),
+      <>
+        bancos e leiloeiros
+        <br />
+        acompanhados
+      </>,
+    ])
   }
-  itens.push(['R$ 0', <>para entrar<br />na lista</>])
+  itens.push([
+    'R$ 0',
+    <>
+      para entrar
+      <br />
+      na lista
+    </>,
+  ])
   const desde = numeros?.ultimaColetaEm ? tempoDesde(numeros.ultimaColetaEm) : null
-  if (desde) itens.push([desde, <>desde a última<br />atualização</>])
+  if (desde)
+    itens.push([
+      desde,
+      <>
+        desde a última
+        <br />
+        atualização
+      </>,
+    ])
   return (
     <dl className={s.numeros} style={{ '--colunas': itens.length } as React.CSSProperties}>
       {itens.map(([valor, rotulo], i) => (
@@ -250,8 +299,8 @@ export function Landing({ numeros }: { numeros: NumerosDaLanding | null }) {
             ) : null}
             <h1>
               Imóveis de leilão que{' '}
-              <span className={s.fotoPalavra} style={fundo(FOTOS.casaPalavra)} aria-hidden />{' '}
-              cabem no seu bolso
+              <span className={s.fotoPalavra} style={fundo(FOTOS.casaPalavra)} aria-hidden /> cabem
+              no seu bolso
             </h1>
             <p className={s.heroiTexto}>
               <span className={s.textoCel}>

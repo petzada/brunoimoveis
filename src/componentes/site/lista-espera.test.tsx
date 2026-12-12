@@ -35,7 +35,9 @@ describe('lista de espera', () => {
 
   it('vazio: título com o valor da barra e o formulário', () => {
     montar()
-    expect(screen.getByRole('heading', { name: 'Veja quais imóveis cabem com R$ 50 mil' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'Veja quais imóveis cabem com R$ 50 mil' }),
+    ).toBeVisible()
     expect(screen.getByLabelText('Seu e-mail')).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Entrar na lista' })).toBeEnabled()
   })
@@ -56,7 +58,10 @@ describe('lista de espera', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Entrar na lista' }))
     expect(await screen.findByRole('heading', { name: 'Você está na lista' })).toBeVisible()
     expect(screen.getByText('ana@gmail.com')).toBeVisible()
-    expect(fetchSimulado).toHaveBeenCalledWith('/api/lista-espera', expect.objectContaining({ method: 'POST' }))
+    expect(fetchSimulado).toHaveBeenCalledWith(
+      '/api/lista-espera',
+      expect.objectContaining({ method: 'POST' }),
+    )
     const corpo = JSON.parse(fetchSimulado.mock.calls[0]![1].body as string)
     expect(corpo).toEqual({ email: 'ana@gmail.com', aceiteVersao: VERSAO_ACEITE_LISTA })
 
@@ -97,7 +102,9 @@ describe('lista de espera', () => {
 
     fetchSimulado.mockReturnValueOnce(resposta(500, {}))
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Algo falhou do nosso lado'))
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Algo falhou do nosso lado'),
+    )
   })
 
   it('a barra do topo muda o valor do título e valida o valor', async () => {
@@ -110,7 +117,9 @@ describe('lista de espera', () => {
     await userEvent.type(valor, '120000')
     expect(valor).toHaveValue('R$ 120.000')
     await userEvent.click(screen.getByRole('button', { name: 'Ver o que cabe' }))
-    expect(screen.getByRole('heading', { name: 'Veja quais imóveis cabem com R$ 120 mil' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'Veja quais imóveis cabem com R$ 120 mil' }),
+    ).toBeVisible()
     expect(screen.getByLabelText('Seu e-mail')).toHaveFocus()
 
     await userEvent.clear(valor)

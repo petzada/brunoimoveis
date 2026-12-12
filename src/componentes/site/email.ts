@@ -26,7 +26,9 @@ export function validarEmail(texto: string): ResultadoEmail {
   if (!/\.[a-z]{2,}$/.test(dominio)) {
     return { ok: false, mensagem: 'Parece que falta o final, como .com' }
   }
-  if (!/^[^@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email)) {
+  if (
+    !/^[^@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email)
+  ) {
     return { ok: false, mensagem: 'Confira o e-mail; ele parece incompleto' }
   }
   return { ok: true, email }

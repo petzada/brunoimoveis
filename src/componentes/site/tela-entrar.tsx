@@ -39,7 +39,9 @@ const AVISO_LINK: Aviso = {
   texto: 'Algo falhou ao abrir o link. Peça um novo; ele chega em instantes.',
 }
 
-function avisoDaFalha(resposta: Exclude<RespostaLink, { tipo: 'enviado' | 'sem_convite' }>): Estado {
+function avisoDaFalha(
+  resposta: Exclude<RespostaLink, { tipo: 'enviado' | 'sem_convite' }>,
+): Estado {
   switch (resposta.tipo) {
     case 'email_invalido':
       return { tipo: 'formulario', erroCampo: 'Confira o e-mail; ele parece incompleto' }
@@ -75,7 +77,12 @@ function estadoDoInicial(inicial: EstadoInicialEntrar): Estado {
     case 'formulario':
       return {
         tipo: 'formulario',
-        aviso: inicial.aviso === 'google' ? AVISO_GOOGLE : inicial.aviso === 'link' ? AVISO_LINK : undefined,
+        aviso:
+          inicial.aviso === 'google'
+            ? AVISO_GOOGLE
+            : inicial.aviso === 'link'
+              ? AVISO_LINK
+              : undefined,
       }
     case 'expirado':
       return { tipo: 'expirado', email: null }
@@ -112,9 +119,15 @@ export function TelaEntrar({
   // pediu link neste aparelho; e a URL perde o `?error=` para um recarregar não repetir o erro.
   useEffect(() => {
     const guardado = ultimoEmail()
-    if (guardado && inicial.tipo !== 'formulario' && !(inicial.tipo === 'sem_convite' && inicial.via === 'google')) {
+    if (
+      guardado &&
+      inicial.tipo !== 'formulario' &&
+      !(inicial.tipo === 'sem_convite' && inicial.via === 'google')
+    ) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- o localStorage só existe no navegador
-      setEstado((atual) => ('email' in atual && atual.email === null ? { ...atual, email: guardado } : atual))
+      setEstado((atual) =>
+        'email' in atual && atual.email === null ? { ...atual, email: guardado } : atual,
+      )
     }
     const url = new URL(window.location.href)
     if (url.searchParams.has('error') || url.searchParams.has('via')) {
@@ -213,7 +226,8 @@ export function TelaEntrar({
             Confira seu e-mail
           </h1>
           <p role="status">
-            Mandamos um link para <b className={s.forte}>{estado.email}</b>. Ele vale por 15 minutos.
+            Mandamos um link para <b className={s.forte}>{estado.email}</b>. Ele vale por 15
+            minutos.
           </p>
           {caixa ? (
             <a

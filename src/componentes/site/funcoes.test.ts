@@ -63,7 +63,9 @@ describe('estadoInicialEntrar', () => {
     expect(estadoInicialEntrar({})).toEqual({ tipo: 'formulario' })
   })
   it('link vencido ou já usado vira "link expirado"', () => {
-    expect(estadoInicialEntrar({ error: 'INVALID_TOKEN', via: 'link' })).toEqual({ tipo: 'expirado' })
+    expect(estadoInicialEntrar({ error: 'INVALID_TOKEN', via: 'link' })).toEqual({
+      tipo: 'expirado',
+    })
     expect(estadoInicialEntrar({ error: 'INVALID_TOKEN' })).toEqual({ tipo: 'expirado' })
   })
   it('sem convite, pelo link ou pelo Google', () => {
