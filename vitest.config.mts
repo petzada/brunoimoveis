@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url'
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { BINDING_DA_FILA, FILA_NA_CLOUDFLARE, NOMES_DAS_FILAS } from './shared/contratos/filas'
 
 const raiz = (caminho: string) => fileURLToPath(new URL(caminho, import.meta.url))
 const alias = { '@shared': raiz('./shared'), '@': raiz('./src') }
@@ -22,8 +21,12 @@ export const TESTES_LOCAIS = ['**/*.local.test.ts']
 
 export default defineConfig(async () => {
   const migrations = await readD1Migrations(raiz('./shared/db/migrations'))
+  // Os mesmos produtores de `shared/contratos/filas.ts` (BINDING_DA_FILA → FILA_NA_CLOUDFLARE).
+  // Escritos aqui porque a config não importa TypeScript; o teste do /saude falha se faltar um.
   const filas = Object.fromEntries(
-    NOMES_DAS_FILAS.map((fila) => [BINDING_DA_FILA[fila], { queueName: FILA_NA_CLOUDFLARE[fila] }]),
+    ['coleta', 'documentos', 'analise', 'lote-analise', 'enriquecer', 'geocodificar', 'compatibilidade', 'notificar'].map(
+      (fila) => [`FILA_${fila.replace('-', '_').toUpperCase()}`, { queueName: `leiloes-${fila}` }],
+    ),
   )
 
   return {
