@@ -116,14 +116,26 @@ export async function baixarEdital(
   const robotsPermite = async (url: URL): Promise<boolean> => {
     let regras = robotsPorOrigem.get(url.origin)
     if (!regras) {
-      const resposta = await pedir(`${url.origin}/robots.txt`, 'text/plain,*/*;q=0.5')
-      // RFC 9309: 2xx lê; 4xx (e redirecionamento, que não seguimos) = sem robots; 5xx = bloqueado.
-      regras =
-        resposta.status >= 300 && resposta.status < 400
-          ? { permitir: [], bloquear: [] }
-          : resposta.ok
-            ? lerRobots(await textoCurto(resposta, MAXIMO_DO_ROBOTS))
-            : await regrasDaResposta(resposta)
+      // RFC 9309 §2.3.1: 2xx lê; 4xx = sem robots; 5xx = bloqueado; redirecionamento é seguido
+      // (até 3 saltos, cada um conferido pelo `linkDeEditalSeguro`). O comum é `exemplo.com.br` →
+      // `www.exemplo.com.br`: ignorar o salto ignoraria o `Disallow` do site.
+      let endereco: URL | null = new URL('/robots.txt', url.origin)
+      let resposta = await pedir(endereco.href, 'text/plain,*/*;q=0.5')
+      for (let saltos = 0; resposta.status >= 300 && resposta.status < 400; saltos++) {
+        const destino = resposta.headers.get('location') ?? ''
+        await resposta.body?.cancel()
+        try {
+          endereco = destino ? linkDeEditalSeguro(new URL(destino, endereco).href) : null
+        } catch {
+          endereco = null
+        }
+        // Salto inseguro ou demais: o robots fica inacessível, e na dúvida não baixamos.
+        if (!endereco || saltos >= MAXIMO_DE_REDIRECIONAMENTOS) throw new FalhaNoDownload('robots')
+        resposta = await pedir(endereco.href, 'text/plain,*/*;q=0.5')
+      }
+      regras = resposta.ok
+        ? lerRobots(await textoCurto(resposta, MAXIMO_DO_ROBOTS))
+        : await regrasDaResposta(resposta)
       robotsPorOrigem.set(url.origin, regras)
     }
     return permitidoPeloRobots(regras, `${url.pathname}${url.search}`)

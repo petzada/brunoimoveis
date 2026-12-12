@@ -271,6 +271,22 @@ describe('POST /api/uploads (link)', () => {
       robots: {
         'https://editais.example.com/robots.txt': () => new Response('User-agent: *\nDisallow: /'),
       },
+      robotsRedirecionado: {
+        'https://editais.example.com/robots.txt': () =>
+          new Response(null, {
+            status: 301,
+            headers: { location: 'https://www.editais.example.com/robots.txt' },
+          }),
+        'https://www.editais.example.com/robots.txt': () =>
+          new Response('User-agent: *\nDisallow: /'),
+      },
+      robotsParaRedeInterna: {
+        'https://editais.example.com/robots.txt': () =>
+          new Response(null, {
+            status: 302,
+            headers: { location: 'https://127.0.0.1/robots.txt' },
+          }),
+      },
       proibido: { [LINK]: () => new Response('proibido', { status: 403 }) },
       desafio: {
         [LINK]: () =>
@@ -304,6 +320,12 @@ describe('POST /api/uploads (link)', () => {
       expect(lido.corpo.codigo, nome).toBe('link_inacessivel')
       // Uma tentativa só, sem insistir nem trocar de User-Agent.
       expect(site.pedidas.filter((url) => url === LINK).length, nome).toBeLessThanOrEqual(1)
+      // Robots proibido (direto ou depois do salto) não chega a pedir o PDF; nada vai a IP.
+      if (nome.startsWith('robots')) expect(site.pedidas, nome).not.toContain(LINK)
+      expect(
+        site.pedidas.some((url) => url.includes('127.0.0.1')),
+        nome,
+      ).toBe(false)
     }
     expect(await usadosNoUpload(usuarioId)).toBe(0)
   })
