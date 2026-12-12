@@ -8,13 +8,13 @@ import {
   ajustesUsuarioSchema,
   type AjustesUsuario,
   type Compatibilidade,
-  type DadosMercado,
   type EntradaRegras,
   type PerfilFinanceiro,
   type ResultadoCompatibilidade,
   type ResultadoFinanceiro,
 } from '@shared/contratos/regras'
 import { analiseDoImovel } from '@shared/db/analises'
+import { processosDoImovel } from '@shared/db/processos'
 import { ajustesDasLinhas, imovelDaLinha, linhasDosAjustes } from '@shared/db/conversores'
 import { doUsuario, global } from '@shared/db/dono'
 import { carregarPremissas } from '@shared/db/premissas'
@@ -25,6 +25,13 @@ import { rastrear } from '@shared/rastreio'
 import { etapaDoLeilao, nomeDaModalidade, tituloDoImovel } from '../formato'
 import { naoEncontrado, type SessaoDoApp } from './http'
 import { carregarLeitura, type EstadoDaAnalise, type LeituraDaFicha } from './leitura'
+import {
+  dadosDeMercado,
+  mercadoDaFicha,
+  processosDaFicha,
+  type MercadoDaFicha,
+  type ProcessoDaFicha,
+} from './mercado'
 
 export type { EstadoDaAnalise } from './leitura'
 
@@ -78,6 +85,10 @@ export interface Ficha {
     origem: 'calculado' | 'gravado'
   } | null
   ajustes: AjustesUsuario
+  /** Bloco "Quanto vale na região" (fatia 3; a tela espera o mockup aprovado, D31). */
+  mercado: MercadoDaFicha
+  /** Processos citados no edital ou na matrícula, com a consulta ao DataJud (fatia 3). */
+  processos: ProcessoDaFicha[]
   /** Para a folha "Ajustar reforma": custo por m² de cada nível (centavos) e o nível padrão. */
   reforma: {
     porM2: Record<'leve' | 'media' | 'pesada', number>
@@ -113,7 +124,7 @@ export async function carregarFicha(
   const linha = await catalogo.primeiro(imovel, eq(imovel.id, imovelId))
   if (!linha) throw naoEncontrado('Não encontramos esse imóvel. Ele pode ter saído do catálogo.')
 
-  const [situacao, regra, ajustes, premissas, gravadas] = await Promise.all([
+  const [situacao, regra, ajustes, premissas, gravadas, mercado, processos] = await Promise.all([
     analiseDoImovel(DB, imovelId),
     catalogo.primeiro(regraModalidade, eq(regraModalidade.modalidade, linha.modalidade)),
     ajustesDoImovel(sessao, imovelId),
@@ -121,13 +132,14 @@ export async function carregarFicha(
     doUsuario(DB, sessao.usuarioId).compatibilidades(
       and(eq(compatibilidade.perfilId, perfil.id), eq(compatibilidade.imovelId, imovelId)),
     ),
+    dadosDeMercado(DB, linha),
+    processosDoImovel(DB, imovelId),
   ])
   const leitura = await carregarLeitura(DB, imovelId, situacao)
   const estado: EstadoDaAnalise = leitura.estado
   const analiseDoContrato = situacao.concluida
   const edital = leitura.documentos.find((doc) => doc.papel === 'edital') ?? null
-  // Valor de mercado por distrito é da frente D (fatia 3): até lá as regras usam a avaliação, com aviso.
-  const mercado: DadosMercado = {}
+  // Valor de mercado pelo ITBI do distrito (fatia 3); sem dado, as regras usam a avaliação, com aviso.
   const entrada: EntradaRegras = {
     imovel: imovelDaLinha(linha),
     analise: analiseDoContrato,
@@ -211,6 +223,8 @@ export async function carregarFicha(
     leitura,
     calculo,
     ajustes,
+    mercado: mercadoDaFicha(entrada, calculo?.financeiro ?? null, calculo?.padrao ?? null),
+    processos: processosDaFicha(processos),
     reforma: {
       porM2: {
         leve: premissas.numeros.reforma_leve_m2,

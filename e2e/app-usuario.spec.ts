@@ -190,3 +190,50 @@ test('onboarding → feed → ficha → ajuste de reforma', async ({ page }) => 
   await page.getByRole('button', { name: 'Voltar ao padrão' }).click()
   await expect(page.getByText('Conta com 1 ajuste seu')).toBeHidden()
 })
+
+// Mapa do feed (fatia 3; mockup aprovado fatia1-feed-ficha › Feed, "Mapa" e "Desktop 1280"). Usa o
+// perfil e as compatibilidades gravadas no teste anterior. Sem `MAPA_ESTILO_URL` alcançável o mapa
+// fica com o fundo liso, mas os pinos e o card funcionam do mesmo jeito.
+test('mapa do feed: pinos da aba, card do pino e a vista do celular', async ({ page }) => {
+  test.setTimeout(120_000)
+  sql(
+    [
+      `update imovel set lat = -23.46, lng = -46.58 where id = 'imv_e2e_jacana';`,
+      `update imovel set lat = -23.59, lng = -46.63 where id = 'imv_e2e_vila';`,
+      `update imovel set lat = -23.52, lng = -46.54 where id = 'imv_e2e_penha';`,
+    ].join('\n'),
+  )
+  await entrar(page)
+  await expect(page).toHaveURL(/\/inicio/)
+
+  // Desktop: lista ao lado do mapa; os pinos da aba Cabe mostram quanto precisa ter.
+  const mapa = page.getByTestId('mapa-do-feed')
+  await expect(mapa).toBeVisible()
+  await expect(page.getByTestId('card-imovel')).toHaveCount(2)
+  const pinos = mapa.getByTestId('pino')
+  await expect(pinos).toHaveCount(2)
+  await mapa.getByRole('button', { name: /precisa ter R\$ 41 mil/ }).click()
+  const card = page.getByTestId('card-do-pino')
+  await expect(card).toContainText('Apartamento, 2 quartos')
+  await expect(card).toContainText('Vila Mariana')
+  await expect(card).toContainText('Precisa ter R$ 41 mil')
+  await expect(card).toContainText('margem 27%')
+
+  // A aba Apertado troca os pinos.
+  await page.getByRole('link', { name: /^Apertado/ }).click()
+  await expect(pinos).toHaveCount(1)
+  await expect(pinos.first()).toContainText('R$ 52 mil')
+
+  // Celular: o feed abre no mapa, com a folha "Ver lista"; a lista fica a um toque.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole('link', { name: /^Cabe/ }).click()
+  await expect(page.getByText('2 imóveis cabem', { exact: true })).toBeVisible()
+  await expect(pinos).toHaveCount(2)
+  await expect(page.getByTestId('card-imovel').first()).toBeHidden()
+  await page.getByRole('link', { name: 'Ver lista' }).click()
+  await expect(page).toHaveURL(/vista=lista/)
+  await expect(page.getByTestId('card-imovel')).toHaveCount(2)
+  await expect(mapa).toBeHidden()
+  await page.getByRole('link', { name: 'Mapa', exact: true }).click()
+  await expect(pinos).toHaveCount(2)
+})

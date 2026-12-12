@@ -729,6 +729,12 @@ function Custos({
             <strong>{moeda(financeiro.aluguelMensalCentavos)}</strong>
           </div>
         )}
+        {financeiro.aluguelMensalCentavos !== undefined &&
+          contexto.ajustes.aluguelMensalCentavos === undefined &&
+          ficha.mercado.aluguel && (
+            // Crédito exigido pelo FipeZAP (mercado.md §2): só o número usado, com a fonte.
+            <p className="caption muted">{ficha.mercado.aluguel.credito}.</p>
+          )}
         {retorno && (
           <div className="resultado-linha">
             <span>{retorno.rotulo}</span>
