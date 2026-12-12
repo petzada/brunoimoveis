@@ -362,6 +362,47 @@ describe('lotes: ciclo da Batch API (pedido #56)', () => {
 })
 
 describe('limite de 100 variáveis do D1 (pedido #60)', () => {
+  /** O D1 de produção recusa instrução com mais de 100 variáveis; o local aceita. Aqui, recusa. */
+  function comLimiteDoD1(d1: D1Database): D1Database {
+    return new Proxy(d1, {
+      get(alvo, chave) {
+        if (chave === 'prepare') {
+          return (consulta: string) => {
+            const instrucao = alvo.prepare(consulta)
+            return new Proxy(instrucao, {
+              get(st, k) {
+                if (k === 'bind') {
+                  return (...valores: unknown[]) => {
+                    if (valores.length > 100) throw new Error('too many SQL variables')
+                    return st.bind(...valores)
+                  }
+                }
+                const v = Reflect.get(st, k)
+                return typeof v === 'function' ? v.bind(st) : v
+              },
+            })
+          }
+        }
+        const v = Reflect.get(alvo, chave)
+        return typeof v === 'function' ? v.bind(alvo) : v
+      },
+    })
+  }
+
+  it('analisesDoCatalogo lê um lote de 150 análises', async () => {
+    const d1 = bancoDeTeste()
+    const imovelId = await novoImovel(d1)
+    const ids: string[] = []
+    for (let i = 0; i < 150; i++) {
+      ids.push(
+        await criarAnalise(d1, null, { imovelId, documentoIds: [`d${i}`], versaoPrompt: 'v' }),
+      )
+    }
+    const lidas = await analisesDoCatalogo(comLimiteDoD1(d1), [...ids, ids[0]!])
+    expect(lidas.map((linha) => linha.id).sort()).toEqual([...ids].sort())
+    await global(d1).apagar(analise, eq(analise.imovelId, imovelId))
+  })
+
   it('registrarCustoIa grava 20 linhas de uma vez', async () => {
     const d1 = bancoDeTeste()
     const imovelId = await novoImovel(d1)

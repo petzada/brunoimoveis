@@ -172,10 +172,24 @@ export async function analiseDoImovel(d1: D1Database, imovelId: string): Promise
   }
 }
 
-/** Análises do catálogo por id (as de um lote). */
+/** Ids por `IN (...)`: o D1 aceita no máximo 100 variáveis por instrução. */
+const IDS_POR_INSTRUCAO = 90
+
+/**
+ * Análises do catálogo por id (as de um lote, até `MAXIMO_DE_PEDIDOS_POR_LOTE` = 500): em blocos,
+ * por causa do limite de 100 variáveis do D1.
+ */
 export async function analisesDoCatalogo(d1: D1Database, ids: string[]): Promise<LinhaAnalise[]> {
-  if (ids.length === 0) return []
-  return global(d1).selecionar(analise, inArray(analise.id, ids))
+  const unicos = [...new Set(ids)]
+  if (unicos.length === 0) return []
+  const escopo = global(d1)
+  const linhas: LinhaAnalise[] = []
+  for (let i = 0; i < unicos.length; i += IDS_POR_INSTRUCAO) {
+    linhas.push(
+      ...(await escopo.selecionar(analise, inArray(analise.id, unicos.slice(i, i + IDS_POR_INSTRUCAO)))),
+    )
+  }
+  return linhas
 }
 
 /**
@@ -357,6 +371,10 @@ export async function adicionarAoLote(
 ): Promise<boolean> {
   const ids = [...new Set(analiseIds)]
   if (ids.length === 0) return true
+  // `IN (...)` com os ids: o D1 aceita no máximo 100 variáveis por instrução.
+  if (ids.length > IDS_POR_INSTRUCAO) {
+    throw new Error(`adicionarAoLote aceita até ${IDS_POR_INSTRUCAO} análises por chamada`)
+  }
   const escopo = global(d1)
   const montando = and(eq(loteAnalise.id, loteId), eq(loteAnalise.status, 'montando'))!
   const [lote] = await escopo.lote([
