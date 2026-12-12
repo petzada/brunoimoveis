@@ -154,6 +154,14 @@ const IMOVEIS = [
   { id: 'imv_e2e_semedital', bairro: 'Tatuapé', modalidade: 'licitacao_aberta', analise: null },
 ]
 
+// Pedido de link mágico: no máximo 5 por minuto por IP (o `magicLink` do Better Auth, pelo
+// `x-forwarded-for`, e o `LIMITE_LOGIN`, pelo `cf-connecting-ip`). A suíte faz mais que isso em menos
+// de um minuto e o último teste do site caía em "Muitas tentativas": cada arquivo que pede link
+// além do site usa um IP de documentação (RFC 5737) próprio.
+test.use({
+  extraHTTPHeaders: { 'cf-connecting-ip': '192.0.2.20', 'x-forwarded-for': '192.0.2.20' },
+})
+
 test.beforeAll(() => {
   sql(
     [
