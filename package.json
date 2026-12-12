@@ -7,8 +7,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "dev:motor": "wrangler dev --config motor/wrangler.jsonc --port 8787 --persist-to .wrangler/state",
-    "dev:simulador": "wrangler dev --config simulador/wrangler.jsonc --port 8788 --persist-to .wrangler/state",
+    "dev:motor": "wrangler dev --local --config motor/wrangler.jsonc --port 8787 --persist-to .wrangler/state",
+    "dev:simulador": "wrangler dev --local --config simulador/wrangler.jsonc --port 8788 --persist-to .wrangler/state",
     "build": "opennextjs-cloudflare build",
     "build:motor": "wrangler deploy --config motor/wrangler.jsonc --dry-run --outdir .wrangler/motor-dist",
     "preview": "opennextjs-cloudflare preview",

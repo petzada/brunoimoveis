@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // O AGENTS.md deste repositório é mantido à mão (o `next dev` do Next 16 o reescreveria).
   agentRules: false,
+  // Nem os lembretes de atualização que o `next dev` acrescenta ao AGENTS.md.
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
