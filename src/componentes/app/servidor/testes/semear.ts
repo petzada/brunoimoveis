@@ -102,6 +102,7 @@ export function sessaoDe(usuarioId: string, d1: D1Database = env.DB) {
     usuarioId,
     ambiente: {
       DB: d1,
+      ARQUIVOS: env.ARQUIVOS,
       CHAVE_CIFRA_PERFIL: env.CHAVE_CIFRA_PERFIL,
       FILA_COMPATIBILIDADE: {
         send: vi.fn(async (mensagem: unknown) => {
