@@ -9,7 +9,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MapaBase, { Marker, type MapRef, type ViewStateChangeEvent } from 'react-map-gl/maplibre'
-import type { StyleSpecification } from 'maplibre-gl'
+import maplibregl, { type StyleSpecification } from 'maplibre-gl'
 import Supercluster, { type AnyProps, type ClusterFeature, type PointFeature } from 'supercluster'
 import type { PinDoMapa } from '@shared/contratos/mercado'
 import { complementoDoCard } from './card-imovel'
@@ -190,6 +190,9 @@ export default function MapaInterativo({
     <div className="mapa-feed" data-testid="mapa-do-feed" aria-busy={pins === null}>
       <MapaBase
         ref={mapa}
+        // Biblioteca já carregada (este arquivo só chega por import dinâmico): o mapa nasce na
+        // montagem e os pinos aparecem mesmo se o estilo demorar ou falhar.
+        mapLib={maplibregl}
         initialViewState={VISTA_INICIAL}
         mapStyle={estiloUrl || ESTILO_LISO}
         attributionControl={{ compact: true }}
