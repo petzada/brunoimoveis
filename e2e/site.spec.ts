@@ -1,6 +1,3 @@
-// PROPOSTA (pedido serial da frente I1): mover para e2e/site.spec.ts. Fica aqui porque e2e/ não é
-// caminho da frente I1. Não roda daqui (o Playwright só lê e2e/; o Vitest só *.test.*). Validado
-// localmente em e2e/ com PLAYWRIGHT_CANAL=msedge: 8 de 8 passando.
 // Site público (frente I1): landing com lista de espera e /entrar, em 375 px e 1280 px.
 // A rota da lista de espera (frente H) é simulada aqui com `page.route`, para o teste não depender
 // dela; o login usa o Better Auth de verdade com o simulador (fumaca.spec.ts cobre o link mágico).

@@ -60,6 +60,8 @@ export default defineConfig({
         EMAIL_REMETENTE: 'Leilões (e2e) <leiloes@exemplo.invalid>',
         EMAILS_FUNDADORES: FUNDADOR_E2E,
         TELEGRAM_BASE_URL: 'http://localhost:8788/telegram',
+        // Chave FICTÍCIA de 32 bytes (a mesma do vitest.config.mts): sem ela, criar perfil dá 500.
+        CHAVE_CIFRA_PERFIL: 'dGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtMzI=',
       },
     },
   ],

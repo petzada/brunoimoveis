@@ -21,15 +21,15 @@ test('área logada sem sessão manda para o login', async ({ page }) => {
 test('e-mail sem convite não recebe link (trava de convite)', async ({ page }) => {
   await page.goto('/entrar')
   await page.getByLabel('E-mail').fill('sem-convite@exemplo.invalid')
-  await page.getByRole('button', { name: 'Receber link de acesso' }).click()
-  await expect(page.getByText('ainda não tem convite')).toBeVisible()
+  await page.getByRole('button', { name: 'Receber link', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Ainda não abrimos para você' })).toBeVisible()
 })
 
 test('login por link mágico com o simulador', async ({ page, request }) => {
   await page.goto('/entrar?volta=/inicio')
   await page.getByLabel('E-mail').fill(FUNDADOR_E2E)
-  await page.getByRole('button', { name: 'Receber link de acesso' }).click()
-  await expect(page.getByRole('status')).toContainText('Link enviado')
+  await page.getByRole('button', { name: 'Receber link', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible()
 
   const email = await request.get(`${SIMULADOR}/millionsend/ultimo?para=${FUNDADOR_E2E}`)
   expect(email.status()).toBe(200)
@@ -38,8 +38,13 @@ test('login por link mágico com o simulador', async ({ page, request }) => {
   expect(link).toContain('/api/auth/magic-link/verify')
 
   await page.goto(link!)
-  await expect(page).toHaveURL(/\/inicio$/)
-  await expect(page.getByText('Sessão ativa (fundador)')).toBeVisible()
+  // Sem perfil, o /inicio manda para o onboarding (/comecar); com perfil, mostra o feed.
+  await expect(page).toHaveURL(/\/(inicio|comecar)/)
+  await expect(
+    page.getByRole('heading', {
+      name: /O que você quer fazer com o imóvel|no seu bolso|Nenhum imóvel/,
+    }),
+  ).toBeVisible()
 
   await page.goto('/interno')
   await expect(page.getByRole('heading', { name: 'Painel interno' })).toBeVisible()

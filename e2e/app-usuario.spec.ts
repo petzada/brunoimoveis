@@ -1,7 +1,5 @@
 // E2E das telas da frente I2 (login → onboarding → feed → ficha → ajuste), com dados sintéticos.
-// Vive aqui (caminho da I2) até o serial movê-lo para `e2e/` (pedido serial da fatia 1). Para rodar
-// hoje: copie para `e2e/app-usuario.spec.ts` e rode `pnpm build && pnpm e2e` com
-// `CHAVE_CIFRA_PERFIL` no ambiente (o `playwright.config.ts` ainda não passa a chave ao Worker).
+// Roda com `pnpm build && pnpm e2e`; a `CHAVE_CIFRA_PERFIL` fictícia vem do `playwright.config.ts`.
 //
 // O motor não roda no e2e: o teste grava as linhas de `compatibilidade` direto no D1 local (como o
 // job da frente H faria) depois que o onboarding cria o perfil.
