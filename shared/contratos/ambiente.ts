@@ -54,6 +54,14 @@ export interface AmbienteComum extends FilasDoAmbiente {
   /** `1` liga as APIs reais de IA no local (operacao.md §1). Em produção, sempre reais. */
   IA_REAL?: string
   /**
+   * Endereço da API da Anthropic fora da produção: o simulador local
+   * (`http://localhost:8788/anthropic`) ou, nos testes, um endereço fictício com o `fetch` do
+   * simulador em memória. Ignorado com a IA real (`enderecoDaIa` em `./ia`).
+   */
+  ANTHROPIC_BASE_URL?: string
+  /** Idem para o OpenRouter (Jev, D39): `http://localhost:8788/openrouter/api/v1` no local. */
+  OPENROUTER_BASE_URL?: string
+  /**
    * E-mails (separados por vírgula) que nascem com o papel `fundador` e passam pela trava de
    * convite. Segredo (dado pessoal: não vai para o git).
    */

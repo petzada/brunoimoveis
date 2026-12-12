@@ -34,6 +34,21 @@ export interface EntradaAnalise {
   modo: 'lote' | 'imediato' // lote = Batch API; imediato = F8
 }
 
+/**
+ * Transcrição das páginas escaneadas (analise.md §2): página com menos de 200 caracteres de texto
+ * vira transcrição. Implementação da frente B (Claude Haiku); `extrairTexto` recebe um transcritor
+ * opcional — sem ele, a página escaneada sai com o texto que o unpdf achou (`transcrita: false`).
+ * O texto transcrito ainda não está mascarado: passa por `mascararPII` como o resto.
+ */
+export interface Transcritor {
+  transcrever(entrada: {
+    /** O PDF inteiro. */
+    pdf: Uint8Array
+    /** Páginas a transcrever (1-based). */
+    paginas: number[]
+  }): Promise<{ paginas: { numero: number; texto: string }[]; custoUsd: number }>
+}
+
 export interface VerificadorCategorico {
   // Jev (D39)
   verificar(

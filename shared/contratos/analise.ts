@@ -261,6 +261,28 @@ export const analiseSchema = z.object({
   criadaEm: z.string(),
 })
 
+// Revisão de campo e lotes -------------------------------------------------------------------------
+
+/**
+ * Por que um campo foi para a fila do especialista (`campo_revisao.motivo`, analise.md §4–5). A B
+ * grava; o painel (I3) mostra em português.
+ */
+export const MOTIVOS_REVISAO = [
+  'valor_fora_do_trecho', // número, data ou R$ não aparece no trecho citado, nem depois do Sonnet
+  'sem_citacao', // valor diferente de `nao_informado` sem citação
+  'fora_do_enum', // valor categórico fora das opções
+  'divergencia_jev', // Jev discorda (ou fica abaixo do limiar) mesmo depois do Sonnet
+  'outro',
+] as const
+export type MotivoRevisao = (typeof MOTIVOS_REVISAO)[number]
+
+/** Etapa de um lote da Batch API (`lote_analise.etapa`): extração (Haiku) ou riscos e resumo (Sonnet). */
+export const ETAPAS_DO_LOTE = ['extracao', 'riscos'] as const
+export type EtapaDoLote = (typeof ETAPAS_DO_LOTE)[number]
+
+export const STATUS_LOTE = ['montando', 'enviado', 'concluido', 'falhou'] as const
+export type StatusLote = (typeof STATUS_LOTE)[number]
+
 /** Campos todos `nao_informado`, sem citação: ponto de partida do parser e dos testes. */
 export function camposVazios(origem: CampoExtraido<unknown>['origem'] = 'regra'): CamposAnalise {
   return Object.fromEntries(
