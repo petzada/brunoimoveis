@@ -104,13 +104,13 @@ function main() {
   const pasta = join(dadosLocais, 'geocodificacao', new Date().toISOString().replace(/[:.]/g, '-'))
   mkdirSync(pasta, { recursive: true })
 
-  // O D1 precisa das colunas da migration 0007 (geo_fonte, geo_fallback_em).
+  // O D1 precisa das colunas das migrations 0007 (geo_fonte, geo_fallback_em) e 0008 (geo_em).
   const colunas = consultar<{ name: string }>(
     opcoes,
     "SELECT name FROM pragma_table_info('imovel')",
   ).map((coluna) => coluna.name)
-  if (!colunas.includes('geo_fonte')) {
-    throw new Error('o D1 não tem imovel.geo_fonte: aplique as migrations (pnpm db:migrate:local)')
+  if (!colunas.includes('geo_fonte') || !colunas.includes('geo_em')) {
+    throw new Error('o D1 não tem imovel.geo_em: aplique as migrations (pnpm db:migrate:local)')
   }
 
   let imoveis = consultar<ImovelExportado>(opcoes, sqlDosImoveisSemCoordenada(opcoes.ufs))
