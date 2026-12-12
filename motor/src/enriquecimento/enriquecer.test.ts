@@ -12,7 +12,7 @@ import { global } from '../../../shared/db/dono'
 import { processosDoImovel } from '../../../shared/db/processos'
 import { analise, imovel, processoCitado } from '../../../shared/db/schema'
 import { digitoVerificadorCnj } from '../../../shared/enriquecimento/cnj'
-import { consumirEnriquecer, rotinaDeRevalidacao } from './enriquecer'
+import { consumirEnriquecer, esquecerAlertaDeChave, rotinaDeRevalidacao } from './enriquecer'
 import { modulo } from './index'
 
 const AGORA = new Date('2026-12-12T09:30:00Z')
@@ -170,6 +170,36 @@ describe('fila enriquecer (DataJud)', () => {
       agora: () => new Date(oitoDias.getTime() + DIA),
     })
     expect(depois.porSituacao).toEqual({ nao_encontrado: 1 })
+  })
+
+  it('chave recusada (401): processos ficam indisponíveis, para na primeira e alerta a equipe uma vez', async () => {
+    esquecerAlertaDeChave()
+    const { imovelId } = await imovelComProcessos([
+      { numero: cnj('8', '26', '3000001'), descricao: 'Ação 1' },
+      { numero: cnj('8', '26', '3000002'), descricao: 'Ação 2' },
+    ])
+    const { ambiente } = ambienteDeTeste()
+    const comChaveVelha = { ...ambiente, DATAJUD_API_KEY: 'chave-antiga' } as AmbienteDoMotor
+    const sim = simuladorEmMemoria()
+    const alertas: string[] = []
+    const telegram = { enviar: vi.fn(async (texto: string) => void alertas.push(texto)) }
+    const deps = { fetchDoDatajud: sim.fetch, agora: () => AGORA, log: () => {}, telegram }
+
+    const resumo = await consumirEnriquecer({ imovelId }, comChaveVelha, deps)
+    expect(resumo.consultados).toBe(1)
+    expect(resumo.porSituacao).toEqual({ tribunal_indisponivel: 1 })
+    expect(alertas).toHaveLength(1)
+    expect(alertas[0]).toContain('DataJud recusou a chave')
+    expect(alertas[0]).not.toContain('chave-antiga')
+
+    // Outra mensagem logo depois: sem alerta repetido.
+    await consumirEnriquecer({ imovelId }, comChaveVelha, deps)
+    expect(alertas).toHaveLength(1)
+
+    // Com a chave certa, os dois são consultados.
+    const certo = await consumirEnriquecer({ imovelId }, ambiente, deps)
+    expect(certo.consultados).toBe(2)
+    expect(certo.porSituacao.tribunal_indisponivel ?? 0).toBe(0)
   })
 
   it('dígito verificador errado nunca vai ao DataJud, nem em linha pendente antiga', async () => {

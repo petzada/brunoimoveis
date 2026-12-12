@@ -26,11 +26,12 @@ Variáveis não secretas (em `wrangler.jsonc`): `MAPA_ESTILO_URL` (padrão: esti
 - `/saude` com o estado de D1, R2, filas e a última coleta de cada fonte.
 - Alertas por Telegram para a equipe, via `alertarEquipe()` de `shared/alertas-equipe` (serial, T0). Quem dispara:
   coletor bloqueado ou queda de volume → frente A; DLQ com mensagens → motor (T0); custo de IA → frente B; erro de
-  pagamento → M1; rastreio de e-mail ligado → manutenção (frente H). Lista:
+  pagamento → M1; rastreio de e-mail ligado → manutenção (frente H); chave do DataJud recusada → enriquecimento (frente D). Lista:
   - coletor bloqueado ou com queda de 30%;
   - DLQ com mensagens;
   - custo de IA do dia acima de US$ 20;
   - rastreio de abertura ou clique ligado no domínio da MillionSend (ou domínio fora da conta);
+  - DataJud recusou a `DATAJUD_API_KEY` (401/403: o CNJ trocou a chave pública), no máximo uma vez a cada 6 h;
   - erro de pagamento (M1).
 - O painel interno mostra as métricas da seção 7.3 do PRD a partir de `rastreio_evento`.
 
