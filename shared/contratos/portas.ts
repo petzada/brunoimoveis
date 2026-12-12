@@ -69,6 +69,9 @@ export const MODELOS_MENSAGEM = [
   'isca_a',
   'isca_b',
   'analise_pronta',
+  // Conta (pedido #86): logo depois do `DELETE /api/conta` e quando a manutenção apaga a conta.
+  'conta_exclusao_pedida',
+  'conta_apagada',
 ] as const
 export type ModeloMensagem = (typeof MODELOS_MENSAGEM)[number]
 
@@ -79,7 +82,7 @@ export interface Notifier {
 }
 export interface MensagemSaida {
   destino: string // e-mail ou WhatsApp E.164
-  modelo: ModeloMensagem // 'resumo_diario' | 'alerta_imediato' | 'resumo_semanal' | 'login' | 'convite' | 'lista_espera' | 'isca_a' | 'isca_b' | 'analise_pronta'
+  modelo: ModeloMensagem // 'resumo_diario' | 'alerta_imediato' | 'resumo_semanal' | 'login' | 'convite' | 'lista_espera' | 'isca_a' | 'isca_b' | 'analise_pronta' | 'conta_exclusao_pedida' | 'conta_apagada'
   dados: Record<string, unknown>
   chaveIdempotencia: string
 }

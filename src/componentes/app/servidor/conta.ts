@@ -7,10 +7,11 @@
 // (pedido #17). O pedido precisa da confirmação digitada (`{ confirmacao: 'APAGAR' }`, como no
 // mockup da fatia 5): um DELETE solto, sem corpo, não apaga ninguém.
 import type { D1Database } from '@cloudflare/workers-types'
-import { z } from 'zod'
 import { apagarConta } from '@shared/conta'
 import {
+  pedidoDeApagarContaSchema,
   pedidoDeContaSchema,
+  type ContaMarcadaParaExclusao,
   type DadosDaConta,
   type PedidoDeConta,
 } from '@shared/contratos/notificacoes'
@@ -19,30 +20,6 @@ import { flagLigada } from '@shared/flags'
 import { erroComCodigo, json, lerCorpo, naoEncontrado, responder, type SessaoDoApp } from './http'
 
 type Tratador = (requisicao: Request, sessao: SessaoDoApp, contexto: unknown) => Promise<Response>
-
-/** Palavra que a pessoa digita para confirmar a exclusão (mockup da fatia 5, "digite APAGAR"). */
-export const CONFIRMACAO_DE_APAGAR = 'APAGAR'
-
-/**
- * Corpo do `DELETE /api/conta`. STUB LOCAL: o contrato (`contratos.md §7`) ainda não tem o corpo da
- * confirmação; pedido serial #83 propõe mover para `shared/contratos/notificacoes.ts`.
- */
-export const pedidoDeApagarContaSchema = z
-  .object({
-    confirmacao: z
-      .string()
-      .trim()
-      .refine((valor) => valor.toUpperCase() === CONFIRMACAO_DE_APAGAR, {
-        message: `Para confirmar, digite ${CONFIRMACAO_DE_APAGAR}.`,
-      }),
-  })
-  .strict()
-
-/** Resposta do `DELETE /api/conta`. */
-export interface ContaMarcadaParaExclusao {
-  /** ISO UTC a partir de quando a manutenção apaga a conta. */
-  apagarEm: string
-}
 
 /**
  * Cookies do Better Auth que o navegador ainda guarda depois de as sessões serem apagadas no D1. A

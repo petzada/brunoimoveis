@@ -70,6 +70,31 @@ export interface DadosDaConta {
   preferencias: PreferenciasDeAlerta
 }
 
+/** Palavra que a pessoa digita para confirmar a exclusão da conta (pedido #84). */
+export const CONFIRMACAO_DE_APAGAR = 'APAGAR'
+
+/**
+ * Corpo do `DELETE /api/conta` (pedido #84): `{ confirmacao: 'APAGAR' }`, sem diferenciar maiúsculas e
+ * com espaços nas pontas ignorados. Sem corpo ou outra palavra → 400 `pedido_invalido`.
+ */
+export const pedidoDeApagarContaSchema = z
+  .object({
+    confirmacao: z
+      .string()
+      .trim()
+      .refine((valor) => valor.toUpperCase() === CONFIRMACAO_DE_APAGAR, {
+        message: `Para confirmar, digite ${CONFIRMACAO_DE_APAGAR}.`,
+      }),
+  })
+  .strict()
+export type PedidoDeApagarConta = z.infer<typeof pedidoDeApagarContaSchema>
+
+/** Resposta do `DELETE /api/conta`. */
+export interface ContaMarcadaParaExclusao {
+  /** ISO UTC a partir de quando a manutenção apaga a conta. */
+  apagarEm: string
+}
+
 // Descadastro (`/api/descadastro?token=`) --------------------------------------------------------
 
 /**
