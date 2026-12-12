@@ -167,12 +167,15 @@ export interface Analise {
   custoUsd: number;
   status: 'pendente' | 'em_lote' | 'concluida' | 'falhou';
   criadaEm: string;
+  paginasSemTexto?: { documentoId: string; tipo: TipoDocumento; paginas: number[] }[];
+  // páginas escaneadas que ficaram sem texto (flag `transcricao_llm` desligada): a ficha avisa à
+  // parte; o resumo não leva esse aviso (integração da fatia 2, pedido #55)
 }
 ```
 
 No mesmo arquivo (preparo da fatia 2): `MOTIVOS_REVISAO` (`valor_fora_do_trecho`, `sem_citacao`, `fora_do_enum`,
-`divergencia_jev`, `outro`; o `campo_revisao.motivo`), `ETAPAS_DO_LOTE` (`extracao`, `riscos`) e `STATUS_LOTE`
-(`montando`, `enviado`, `concluido`, `falhou`).
+`divergencia_jev`, `outro`; o `campo_revisao.motivo`), `ETAPAS_DO_LOTE` (`extracao`, `riscos`), `STATUS_LOTE`
+(`montando`, `enviado`, `concluido`, `falhou`) e `MAXIMO_DE_PEDIDOS_POR_LOTE` (500, analise.md §3).
 
 ### Perfil, premissas e resultados (`shared/contratos/regras.ts`)
 
@@ -331,11 +334,17 @@ passa um falso e o motor passa o que chama o Claude Haiku. Outros contratos da f
 - `shared/contratos/arquivos.ts`: chaves do R2 (`chaveDoPdf(sha256)`, `chaveDoTexto(sha256)`,
   `chaveDaFoto(imovelId, ordem)`), `sha256DoConteudo(bytes)` e o formato do objeto `textos/{sha256}.json`:
   `TextoDoDocumento { paginas: string[]; escaneadas: number[]; mapaCifrado: string | null }` (texto já mascarado; o mapa
-  de placeholders vai cifrado com `CHAVE_CIFRA_PII`), validado por `textoDoDocumentoSchema`.
+  de placeholders vai cifrado com `CHAVE_CIFRA_PII`), validado por `textoDoDocumentoSchema`. Os placeholders são
+  `[CPF_n]`, `[RG_n]` e `[NOME_n]` (nome de pessoa física em contexto claro; pedido #67).
+- Uma extração por PDF (pedido #64): `guardarTexto`/`lerTextoGuardado` (`shared/analise/texto-guardado.ts`). Quem
+  extrai primeiro (o indexador de editais SFI da A ou a fila `analise` da B) guarda o texto mascarado em
+  `textos/{sha256}.json`; o outro reaproveita. O indexador chama `extrairTexto(pdf, {})`, sem transcritor (o edital SFI
+  tem texto nativo e só os IDs interessam).
 - `shared/contratos/ia.ts`: `enderecoDaIa(env, 'anthropic' | 'openrouter')` dá o `baseURL` do cliente (oficial com IA
   real, isto é, fora do local ou com `IA_REAL=1`; senão `ANTHROPIC_BASE_URL`/`OPENROUTER_BASE_URL`, o simulador, e lança
   se estiver vazio); `OPERACOES_DE_IA` (`transcricao`, `extracao`, `reextracao`, `jev`, `riscos`, `chat`) para o
-  `custo_ia`.
+  `custo_ia`. Os pedidos à Anthropic **não** levam `temperature` (Haiku 5.5 e Sonnet 5.5 recusam sampling fora do
+  padrão; pedido #59); o Jev (OpenRouter) usa `temperature: 0`.
 - `shared/contratos/conteudo.ts` (frente G): `TermoGlossario` e `RegraModalidade`, com os schemas dos seeds
   (`seedGlossarioSchema`, `seedRegrasModalidadeSchema`: chaves e modalidades únicas).
 
@@ -371,7 +380,7 @@ globais (catálogo); 👤 são por usuário.
 | 🌐/👤 `documento` | id, usuario_id (só upload), tipo, origem (`coleta`/`upload`), url_origem, sha256, r2_key, paginas, paginas_escaneadas, texto_r2_key, texto_status (`pendente`/`pronto`/`falhou`), criado_em, apagar_em | `sha256` único **por dono**: único (usuario_id, sha256) onde usuario_id não é nulo; único (sha256) onde usuario_id é nulo (catálogo). Dois usuários podem subir o mesmo PDF, e um upload pode repetir um edital coletado. Upsert pelos alvos `ALVO_DOCUMENTO_DO_USUARIO`/`_DO_CATALOGO` de `shared/db/dono.ts` |
 | 🌐 `imovel_documento` | imovel_id, documento_id, papel (`edital`/`matricula`/`regras_modalidade`/`outro`) | PK (imovel_id, documento_id); (documento_id) |
 | 🌐 `lote_analise` | id, batch_id_anthropic, etapa (`extracao`/`riscos`), status (`montando`/`enviado`/`concluido`/`falhou`), itens (json: analiseIds), criado_em, enviado_em, concluido_em, custo_usd, erro | (status) |
-| 🌐/👤 `analise` | id, imovel_id, usuario_id (upload), documento_ids (json), campos (json), riscos (json), resumo, versao_prompt, modelos (json), custo_usd, status, lote_id, erro (motivo da falha, sem dado pessoal), criada_em, concluida_em | (imovel_id), (status) |
+| 🌐/👤 `analise` | id, imovel_id, usuario_id (upload), documento_ids (json), campos (json), riscos (json), resumo, versao_prompt, modelos (json), custo_usd, status, lote_id, erro (motivo da falha, sem dado pessoal), criada_em, concluida_em, paginas_sem_texto (json `Analise.paginasSemTexto`; nulo = todas lidas) | (imovel_id), (status) |
 | 🌐 `campo_revisao` | id, analise_id (só análise do catálogo), campo, motivo (`MotivoRevisao`), valor_sugerido (json), valor_corrigido (json), revisado_por, revisado_em, criado_em | (revisado_em nulo); (analise_id); único (analise_id, campo) onde revisado_em é nulo |
 | 🌐 `processo_citado` | id, analise_id, numero_cnj, tribunal, classe, ultimo_movimento, ultimo_movimento_em, consultado_em | (analise_id) |
 | 🌐 `preco_m2` | id, municipio, distrito, tipo, natureza (`mercado`/`arrematacao`), mediana_centavos_m2, n, periodo_inicio, periodo_fim, fonte | único (municipio, distrito, tipo, natureza, periodo_fim) |
@@ -404,17 +413,23 @@ Migrations em expand/contract (regra do Garimpo). Texto completo dos PDFs **não
 Premissas para as regras: `carregarPremissas(d1)` em `shared/db/premissas.ts`; `imovelDaLinha` em
 `shared/db/conversores.ts` monta o `Imovel` do contrato.
 
-Camada de dados da fatia 2 (migration `0005_documentos_e_ia`). O dono é `usuarioId | null` (`null` = catálogo):
+Camada de dados da fatia 2 (migrations `0005_documentos_e_ia` e `0006_avisos_e_transcricao`: `analise.paginas_sem_texto`
+e a semente da flag `transcricao_llm`, desligada). O dono é `usuarioId | null` (`null` = catálogo):
 
 - `shared/db/documentos.ts`: `gravarDocumento` (reaproveita pelo sha256 no escopo do dono; devolve `{ documento, novo }`),
   `ligarDocumentoAoImovel` (só documento do catálogo), `documentosDoImovel`, `gravarTextoDoDocumento` e
   `marcarAnalisePedida` (atômico: `true` só na primeira vez de cada conjunto de documentos).
 - `shared/db/analises.ts`: `criarAnalise`, `analisePorId`, `gravarResultadoDaAnalise` (valida com `analiseSchema`; no
   catálogo, concluída, aponta `imovel.analise_id` no mesmo lote), `marcarAnaliseFalhou`, `analiseDoImovel` (para a
-  ficha: concluída, em andamento, última falhou), `loteMontando(etapa)`, `adicionarAoLote` (atômico; `false` se o lote
-  já foi enviado), `resumoDaFila` (painel), `registrarCustoIa`, `custoIaDoDia('AAAA-MM-DD')` e `custoIaDoImovel`.
-- `shared/db/revisoes.ts`: `abrirRevisoes` (só catálogo; idempotente por campo aberto), `revisoesAbertas` (com o campo
-  atual e o imóvel; cursor pelo id) e `corrigirCampo` (fecha a revisão e grava o campo como `corrigido`/`especialista`
+  ficha: concluída, em andamento, última falhou), `loteMontando(etapa)` (um lote `montando` com menos de 500 itens, ou
+  um novo), `adicionarAoLote` (atômico; `false` se o lote já foi enviado), `lotesPendentes`, `lotePorId`,
+  `marcarLoteEnviado` (`false` se outro já enviou), `concluirLote`, `analisesDoCatalogo(ids)`, `analiseExistente`
+  (mesmo conjunto rodando ou concluído na mesma versão), `contextoDoImovel` (dados públicos do CSV), `resumoDaFila`,
+  `lotesRecentes` e `analisesQueFalharam` (painel), `registrarCustoIa` (em blocos de 8 linhas: limite de 100 variáveis
+  do D1), `custoIaDoDia('AAAA-MM-DD')` e `custoIaDoImovel`. Em `documentos.ts`, também `documentosPorIds(dono, ids)`.
+- `shared/db/revisoes.ts`: `abrirRevisoes` (só catálogo; idempotente por campo aberto; em blocos), `revisoesAbertas`
+  (com o campo atual e o imóvel; cursor pelo id), `revisaoPorId` e `totalDeRevisoesFechadas` (painel; só catálogo) e
+  `corrigirCampo` (fecha a revisão e grava o campo como `corrigido`/`especialista`
   no mesmo lote; quem chama enfileira `compatibilidade` com o `imovelId` devolvido).
 
 ### R2
@@ -432,7 +447,7 @@ Camada de dados da fatia 2 (migration `0005_documentos_e_ia`). O dono é `usuari
 |---|---|---|
 | `coleta` | `{ fonte: FonteId }` | cron 05:00 → coletor da fonte |
 | `documentos` | `{ imovelId, tipo, url }` | coletor (A) → baixa o PDF no R2, cria `documento` + `imovel_documento`; quando **todos** os documentos esperados do imóvel existem, enfileira `analise` **uma vez** por imóvel (frente A) |
-| `analise` | `{ imovelId \| null, documentoIds, modo }` | documentos / upload F8 → frente B: extrai o texto de cada documento ainda `pendente` (grava `textos/`, `paginas`, `texto_status`) e analisa (lote ou imediato) |
+| `analise` | `{ imovelId \| null, documentoIds, modo, usuarioId? }` | documentos / upload F8 → frente B: extrai o texto de cada documento ainda `pendente` (grava `textos/`, `paginas`, `texto_status`; reaproveita `textos/{sha256}.json` se já existir) e analisa (lote ou imediato). `usuarioId` é o dono no upload: obrigatório quando `imovelId` é nulo (pedido #58) |
 | `lote_analise` | `{ loteId }` | cron a cada 30 min → envia e coleta lotes da Batch API |
 | `enriquecer` | `{ imovelId }` | análise concluída → frente D: DataJud e dados de mercado |
 | `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada depois do lote offline → frente A: fallback OpenCage |
@@ -454,6 +469,9 @@ Toda mensagem tem `tentativas` com backoff exponencial e uma fila de mensagens m
 Os consumidores de `coleta`, `documentos` e `lote_analise` rodam com `max_concurrency: 1` (`motor/wrangler.jsonc`): uma
 fonte não é coletada duas vezes ao mesmo tempo, o rate limit por domínio vale por execução e um lote não é enviado duas
 vezes.
+
+O motor roda com `limits.cpu_ms: 300000` (5 min por invocação; pedido #61): o indexador de editais SFI extrai até 20
+editais de ~120 páginas por coleta e a fila `analise` extrai matrícula e edital.
 
 ---
 
@@ -479,6 +497,8 @@ da conta), `perfil_criado`, `perfil_editado`,
 | `/api/mapa` | GET | usuário | `?perfil=&bbox=` → pontos leves (id, lat, lng, resultado, preço) |
 | `/api/imoveis/:id` | GET | usuário | Ficha: imóvel + análise + financeiro (com ajustes) + enriquecimento |
 | `/api/imoveis/:id/ajustes` | PUT | usuário | Ajustes de premissas daquele imóvel → recalcula |
+| `/api/imoveis/:id/documentos` | GET | usuário | Documentos do catálogo ligados ao imóvel (papel, páginas, estado do texto, quantas citações) — frente I2 |
+| `/api/imoveis/:id/documentos/:documentoId/paginas/:pagina` | GET | usuário | Texto **mascarado** da página (R2), com os trechos citados e quem cita; 404 se o documento não for do catálogo ligado ao imóvel. O PDF original não é servido (tem os dados sem máscara): o original é o link do site oficial — frente I2 |
 | `/api/imoveis/:id/chat` | POST (stream) | usuário | Pergunta F14 → resposta com citações (cota) |
 | `/api/uploads` | POST | usuário | PDF ou link → `{ analiseId }` (cota) |
 | `/api/analises/:id` | GET | dono | Estado e resultado de upload |
