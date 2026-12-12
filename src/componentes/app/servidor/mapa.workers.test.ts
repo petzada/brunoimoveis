@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { novoId } from '@shared/contratos/ids'
 import type { PinDoMapa } from '@shared/contratos/mercado'
+import { indexarNaBusca } from '@shared/db/busca'
 import { global } from '@shared/db/dono'
 import { gravarAlugueisM2, gravarPrecosM2 } from '@shared/db/mercado'
 import { gravarConsultaDatajud, registrarProcessosCitados } from '@shared/db/processos'
@@ -115,6 +116,45 @@ describe('/api/mapa', () => {
       const resposta = await mapaRota(pedido(`/api/mapa?${ruim}`), sessao, {})
       expect(resposta.status, ruim).toBe(400)
     }
+  })
+
+  it('todos os filtros juntos com a busca de 80 ids cabem no limite de 100 parâmetros do D1', async () => {
+    const usuario = await criarUsuarioDeTeste(d1, 'm100')
+    const { sessao } = sessaoDe(usuario)
+    const perfil = await criarPerfil(sessao, { ...ENTRADA_BASICA, bairros: [] })
+    const ids: string[] = []
+    for (let i = 0; i < 85; i++) {
+      const id = await criarImovel(d1, { bairro: 'Vila Parametrica', aceitaFinanciamento: true })
+      ids.push(id)
+      await gravarCompat(d1, perfil.id, id, 'cabe', 3_000_000 + i)
+    }
+    await indexarNaBusca(
+      d1,
+      ids.map((imovelId) => ({ imovelId, bairro: 'Vila Parametrica', cidade: 'São Paulo' })),
+    )
+    const resposta = await mapaRota(
+      pedido(
+        '/api/mapa?busca=Vila%20Parametrica&tipo=apartamento,casa,terreno,comercial' +
+          '&financiamento=1&bbox=-47,-24,-46,-23&depoisDe=imv_&limite=5',
+      ),
+      sessao,
+      {},
+    )
+    expect(resposta.status).toBe(200)
+    const mapa = await corpo<RespostaDoMapa>(resposta)
+    expect(mapa.pins).toHaveLength(5)
+    expect(mapa.proximo).toBe(mapa.pins[4]!.id)
+    // Com "desocupado" também (mais um parâmetro; nenhum tem análise, então nenhum pino).
+    const todos = await mapaRota(
+      pedido(
+        '/api/mapa?busca=Vila%20Parametrica&tipo=apartamento,casa,terreno,comercial' +
+          '&financiamento=1&desocupado=1&bbox=-47,-24,-46,-23&depoisDe=imv_&limite=5',
+      ),
+      sessao,
+      {},
+    )
+    expect(todos.status).toBe(200)
+    expect((await corpo<RespostaDoMapa>(todos)).pins).toEqual([])
   })
 
   it('busca por bairro vazia: nenhum pino; sem perfil: 409', async () => {
