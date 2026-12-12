@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 5 — Alertas, conta e painel
-- **Passo:** 1 — preparo serial (contratos e shared/db de alertas, preferências, conta, painel)
+- **Passo:** 2 — implementação (preparo pronto: migration 0010, contratos e shared/db de alertas, conta, manutenção e painel; frentes G, H, I1, I2, I3 disparadas)
 - **Branch da fatia:** fatia-5-alertas-conta-painel
 - **Branches de subagentes:** —
 - **PR:** —
