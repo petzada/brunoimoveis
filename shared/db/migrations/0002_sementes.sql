@@ -1,0 +1,55 @@
+-- 0002_sementes: premissas (docs/premissas.md), flags iniciais e fontes coletadas (T0 item 5).
+-- Gerada de `shared/db/seeds/inicial.ts` (sqlDasSementes); `sementes.test.ts` confere que batem.
+-- `insert or ignore`: não pisa no que o painel já mudou.
+
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('comissao_leiloeiro', '0.05', 'Comissão do leiloeiro', 'Decreto 21.981/32, art. 24; editais Caixa SFI e leiloeiros');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('comissao_venda_direta_caixa', '0', 'Comissão na Venda Direta Online da Caixa', 'Venda Direta Online não passa por leiloeiro (a confirmar)');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('itbi_aliquota_sp', '0.03', 'Alíquota do ITBI em São Paulo', 'Lei municipal de SP');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('itbi_aliquota_outros', '0.02', 'Alíquota do ITBI nos demais municípios', 'Média usual; confira a alíquota do município');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('registro_escritura', '0.015', 'Escritura e registro (fração do lance)', 'Emolumentos de cartório SP');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('despesas_fixas', '150000', 'Certidões, matrícula atualizada, despachante', 'Estimativa');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('desocupacao_custo', '1500000', 'Advogado e custas da imissão na posse', 'Estimativa (imóvel ocupado, desocupação do comprador)');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('desocupacao_meses', '8', 'Meses até a imissão na posse', 'Prazo médio com liminar; pode passar de 12');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('reforma_leve_m2', '30000', 'Reforma leve por m²', 'Pintura, limpeza, pequenos reparos');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('reforma_media_m2', '80000', 'Reforma média por m²', 'Pisos, banheiro, cozinha parciais');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('reforma_pesada_m2', '150000', 'Reforma pesada por m²', 'Reforma completa');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('meses_reforma', '2', 'Meses de reforma', 'Estimativa');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('condominio_mensal_apto', '60000', 'Condomínio mensal de apartamento (sem dado do edital)', 'Estimativa; casa = R$ 0');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('iptu_anual_fracao', '0.008', 'IPTU anual (fração da avaliação)', 'Estimativa conservadora para SP');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('meses_ate_vender', '6', 'Meses até vender depois da posse e da reforma', 'Estimativa');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('fator_area_privativa', '1', 'Fator de área bruta do IPTU para privativa', 'Calibrado pela frente D (mercado.md §1.7)');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('corretagem_venda', '0.06', 'Corretagem na venda', 'Tabela do CRECI-SP (6–8%)');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('ir_ganho_capital', '0.15', 'IR sobre o ganho de capital', 'Lei 13.259/2016 (faixa até R$ 5 milhões)');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('entrada_minima_financiamento', '0.2', 'Entrada mínima no financiamento', 'Imóveis da Caixa com financiamento (a confirmar por modalidade)');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('juros_financiamento_anual', '0.115', 'Juros do financiamento ao ano', 'Referência SBPE Caixa (dez/2026)');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('prazo_financiamento_meses', '420', 'Prazo do financiamento em meses', 'Máximo usual');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('comprometimento_renda_max', '0.3', 'Comprometimento máximo da renda', 'Regra de crédito habitacional');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('vacancia_meses_ano', '1', 'Meses vagos por ano', 'Estimativa');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('administracao_aluguel', '0.1', 'Taxa de administração do aluguel', 'Taxa de imobiliária');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('reserva_seguranca', '0.1', 'Reserva de segurança (fração do dinheiro disponível)', 'Colchão para imprevistos');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('faixa_apertado', '0.1', 'Faixa do "cabe apertado" acima do disponível', 'Regra do produto');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('margem_alvo_padrao', '0.2', 'Margem líquida alvo', 'Referência para o lance máximo');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('yield_alvo_padrao', '0.06', 'Rendimento líquido alvo ao ano', 'Referência do lance máximo para aluguel');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('peso_dinheiro', '40', 'Peso do dinheiro na nota', 'regras.md §8');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('peso_retorno', '25', 'Peso do retorno na nota', 'regras.md §8');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('peso_risco', '20', 'Peso do risco na nota', 'regras.md §8');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('peso_regiao', '15', 'Peso da região na nota', 'regras.md §8');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('penalidade_risco_alto', '40', 'Pontos tirados por risco alto', 'regras.md §8');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('penalidade_risco_medio', '15', 'Pontos tirados por risco médio', 'regras.md §8');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('penalidade_nao_verificado', '10', 'Pontos tirados por campo não verificado', 'regras.md §8');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('limiar_jev', '0.85', 'Probabilidade mínima do Jev para verificar um campo', 'analise.md §5; calibrado no gold set');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('custo_ia_alerta_usd_dia', '20', 'Alerta quando o custo de IA do dia passar disso (US$)', 'operacao.md §3');
+insert or ignore into premissa (chave, valor, descricao, fonte) values ('reforma_padrao', 'media', 'Nível de reforma quando o usuário não informa', 'Imóveis retomados costumam precisar de reparo ("venda no estado")');
+insert or ignore into flag (chave, ligada) values ('trava_convite', 1);
+insert or ignore into flag (chave, ligada) values ('jev_verificador', 0);
+insert or ignore into flag (chave, ligada) values ('fotos_so_link_caixa', 0);
+insert or ignore into flag (chave, ligada) values ('fotos_so_link_mega', 0);
+insert or ignore into flag (chave, ligada) values ('fotos_so_link_frazao', 0);
+insert or ignore into flag (chave, ligada) values ('beta_fechado', 1);
+insert or ignore into flag (chave, ligada) values ('whatsapp_alertas', 0);
+insert or ignore into flag (chave, ligada) values ('coletor_caixa', 1);
+insert or ignore into flag (chave, ligada) values ('coletor_mega', 0);
+insert or ignore into flag (chave, ligada) values ('coletor_frazao', 0);
+insert or ignore into fonte (id, nome, ativa, robots_ok) values ('caixa', 'Caixa Econômica Federal', 0, 0);
+insert or ignore into fonte (id, nome, ativa, robots_ok) values ('mega', 'Mega Leilões', 0, 0);
+insert or ignore into fonte (id, nome, ativa, robots_ok) values ('frazao', 'Frazão Leilões', 0, 0);
