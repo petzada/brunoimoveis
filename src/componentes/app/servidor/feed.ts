@@ -146,7 +146,8 @@ export function faltaParaCaber(
   return Math.max(0, Math.ceil(necessarioCentavos / fator - dinheiroCentavos))
 }
 
-async function subconsultaDeImoveis(
+/** Filtros de imóvel do feed como subconsulta (`null` = a busca não achou nada). Mapa usa igual. */
+export async function subconsultaDeImoveis(
   sessao: SessaoDoApp,
   filtros: FiltrosDoFeed,
 ): Promise<SQL | null> {
@@ -173,7 +174,7 @@ async function subconsultaDeImoveis(
 }
 
 /** Monta os cards (uma ida ao catálogo para os imóveis e outra para o estado das análises). */
-async function cards(
+export async function cards(
   sessao: SessaoDoApp,
   perfil: PerfilFinanceiro,
   linhas: LinhaCompat[],

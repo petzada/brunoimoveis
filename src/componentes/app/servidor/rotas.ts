@@ -12,6 +12,7 @@ import { imovel } from '@shared/db/schema'
 import { carregarFicha, salvarAjustes } from './ficha'
 import { ErroDoApp, json, lerCorpo, responder, type ContextoComId, type SessaoDoApp } from './http'
 import { carregarLeitura, carregarPagina } from './leitura'
+import { cardDoMapa, carregarMapa, pedidoDoMapaDaUrl } from './mapa'
 import {
   apagarPerfil,
   criarPerfil,
@@ -83,10 +84,31 @@ export const feedRota: Tratador = (requisicao, sessao) =>
     return json(await carregarFeed(sessao, perfil, filtros))
   })
 
+/**
+ * Pinos do mapa (`?perfil=&bbox=&depoisDe=` + os filtros do feed: `resultado`, `tipo`,
+ * `financiamento`, `desocupado`, `busca`).
+ */
+export const mapaRota: Tratador = (requisicao, sessao) =>
+  responder(async () => {
+    const perfil = await perfilDoPedido(sessao, requisicao)
+    const parametros = new URL(requisicao.url).searchParams
+    const pedido = pedidoDoMapaDaUrl(parametros)
+    return json(await carregarMapa(sessao, perfil, filtrosDaUrl(parametros), pedido))
+  })
+
+/**
+ * Ficha do imóvel. Com `?card=1`, só o card do feed (o pino tocado no mapa): os mesmos números do
+ * feed, sem montar a ficha inteira.
+ */
 export const fichaRota: Tratador<ContextoComId> = (requisicao, sessao, { params }) =>
   responder(async () => {
     const { id } = await params
     const perfil = await perfilDoPedido(sessao, requisicao)
+    if (new URL(requisicao.url).searchParams.get('card') === '1') {
+      const card = await cardDoMapa(sessao, perfil, id)
+      if (!card) throw new ErroDoApp(404, 'Não encontramos esse imóvel no seu perfil.')
+      return json({ card })
+    }
     return json(await carregarFicha(sessao, id, perfil))
   })
 
