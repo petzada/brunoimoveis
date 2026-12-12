@@ -3,14 +3,16 @@
 import {
   ajustesUsuarioSchema,
   CHAVES_PREMISSA,
+  compatibilidadeSchema,
   type AjustesUsuario,
   type ChavePremissa,
+  type Compatibilidade,
   type Imovel,
 } from '../contratos/regras'
 import { analiseSchema, type Analise } from '../contratos/analise'
 import type { FonteId, Modalidade, StatusImovel, TipoImovel } from '../contratos/dominio'
 import type { Linha } from './dono'
-import type { ajusteUsuario, analise, imovel } from './schema'
+import type { ajusteUsuario, analise, compatibilidade, imovel } from './schema'
 
 const semNulo = <T>(valor: T | null): T | undefined => (valor === null ? undefined : valor)
 
@@ -61,6 +63,25 @@ export function analiseDaLinha(linha: Linha<typeof analise>): Analise | null {
     ...(linha.paginasSemTexto?.length ? { paginasSemTexto: linha.paginasSemTexto } : {}),
   })
   return lida.success ? (lida.data as Analise) : null
+}
+
+/**
+ * `Compatibilidade` do contrato a partir da linha gravada pelo motor, ou `null` se não casar com o
+ * `compatibilidadeSchema` (linha antiga ou corrompida). Usada pela comparação (F10).
+ */
+export function compatibilidadeDaLinha(
+  linha: Linha<typeof compatibilidade>,
+): Compatibilidade | null {
+  const lida = compatibilidadeSchema.safeParse({
+    perfilId: linha.perfilId,
+    imovelId: linha.imovelId,
+    resultado: linha.resultado,
+    nota: linha.nota,
+    motivos: linha.motivos,
+    financeiro: linha.financeiro,
+    calculadaEm: linha.calculadaEm,
+  })
+  return lida.success ? lida.data : null
 }
 
 /**
