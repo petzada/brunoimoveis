@@ -1,21 +1,14 @@
 // Rotas do Better Auth (`/api/auth/*`): link mágico, Google, sessão, sair.
-// O pedido do link mágico passa também pelo limite por IP do binding `LIMITE_LOGIN` (operacao.md §5).
+// O pedido do link mágico passa também pelo binding `LIMITE_LOGIN` (operacao.md §5), por IP e por
+// e-mail pedido (`@/lib/limite-login`).
 import { toNextJsHandler } from 'better-auth/next-js'
 import { ambiente } from '@/lib/ambiente'
 import { obterAuth } from '@/lib/auth'
+import { recusaDoLimiteDoLogin } from '@/lib/limite-login'
 
 async function tratar(requisicao: Request): Promise<Response> {
-  const { pathname } = new URL(requisicao.url)
-  if (requisicao.method === 'POST' && pathname.endsWith('/sign-in/magic-link')) {
-    const limite = ambiente().LIMITE_LOGIN
-    const ip = requisicao.headers.get('cf-connecting-ip') ?? 'local'
-    if (limite && !(await limite.limit({ key: `login:${ip}` })).success) {
-      return Response.json(
-        { code: 'MUITAS_TENTATIVAS', message: 'Muitas tentativas. Espere um minuto.' },
-        { status: 429 },
-      )
-    }
-  }
+  const recusa = await recusaDoLimiteDoLogin(requisicao, ambiente().LIMITE_LOGIN)
+  if (recusa) return recusa
   return toNextJsHandler(obterAuth()).POST(requisicao)
 }
 

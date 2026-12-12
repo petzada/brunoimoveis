@@ -174,6 +174,11 @@ describe('login por link mágico', () => {
   })
 })
 
+/** Criação como o retorno do Google faz (`handleOAuthUserInfo` → `createUser`). */
+const COMO_O_GOOGLE = { method: 'oauth' } as Parameters<
+  Awaited<ReturnType<typeof criarAuth>['$context']>['internalAdapter']['createUser']
+>[1]
+
 describe('conta só com e-mail confirmado pelo provedor (Z.4)', () => {
   it('Google sem e-mail confirmado não cria conta, nem de fundador nem com convite', async () => {
     const { auth } = montar({ EMAILS_FUNDADORES: 'fundador-google@exemplo.invalid' })
@@ -181,7 +186,10 @@ describe('conta só com e-mail confirmado pelo provedor (Z.4)', () => {
     await global(env.DB).inserir(convite, { id: novoId('cnv'), email: 'alvo@exemplo.invalid' })
     for (const email of ['fundador-google@exemplo.invalid', 'alvo@exemplo.invalid']) {
       await expect(
-        contexto.internalAdapter.createUser({ email, name: 'Intrusa', emailVerified: false }),
+        contexto.internalAdapter.createUser(
+          { email, name: 'Intrusa', emailVerified: false },
+          COMO_O_GOOGLE,
+        ),
       ).rejects.toMatchObject({ body: { code: ERRO_EMAIL_NAO_VERIFICADO } })
       const linhas = await entreUsuarios(env.DB, 'teste').selecionar(
         usuario,
@@ -199,11 +207,14 @@ describe('conta só com e-mail confirmado pelo provedor (Z.4)', () => {
   it('com o e-mail confirmado, o fundador nasce fundador', async () => {
     const { auth } = montar({ EMAILS_FUNDADORES: 'fundador-confirmado@exemplo.invalid' })
     const contexto = await auth.$context
-    const criado = await contexto.internalAdapter.createUser({
-      email: 'fundador-confirmado@exemplo.invalid',
-      name: 'Fundadora',
-      emailVerified: true,
-    })
+    const criado = await contexto.internalAdapter.createUser(
+      {
+        email: 'fundador-confirmado@exemplo.invalid',
+        name: 'Fundadora',
+        emailVerified: true,
+      },
+      COMO_O_GOOGLE,
+    )
     expect(criado).toMatchObject({ papel: 'fundador' })
   })
 })
