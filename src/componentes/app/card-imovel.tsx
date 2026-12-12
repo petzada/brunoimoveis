@@ -1,7 +1,10 @@
 // Card de imóvel do feed (mockup fatia1-feed-ficha › Lista): lugar da foto com o selo, "Precisa ter",
-// retorno (ou quanto falta), título, bairro, características e o motivo do resultado (F5).
+// retorno (ou quanto falta), título, bairro, características e o motivo do resultado (F5). O
+// coração (favoritar) fica sobre a foto, à direita, como no mockup; é irmão do link, e não filho,
+// porque botão dentro de link não é HTML válido.
 import Link from 'next/link'
 import type { CardDoFeed } from './servidor/feed'
+import { BotaoFavorito } from './favoritar'
 import { area, moedaCurta, porcentagem } from './formato'
 import { Icone, type NomeDoIcone } from './icone'
 import { LugarDaFoto, SeloResultado } from './pecas'
@@ -33,61 +36,64 @@ export function CardImovel({ card, perfilId }: { card: CardDoFeed; perfilId?: st
   const tom = tomDoMotivo(card)
   const local = [card.bairro, card.cidade].filter(Boolean).join(', ')
   return (
-    <Link className="card imovel" href={href} data-testid="card-imovel">
-      <LugarDaFoto bairro={card.bairro} semCoordenada={card.semCoordenada}>
-        <div className="sobre-foto">
-          <SeloResultado resultado={card.analisePendente ? 'pendente' : card.resultado} pequeno />
-        </div>
-      </LugarDaFoto>
-      <div className="imovel-corpo">
-        <div className="imovel-preco">
-          <strong className="num">
-            {card.analisePendente ? 'Precisa ter cerca de ' : 'Precisa ter '}
-            {moedaCurta(card.precisaTerCentavos)}
-          </strong>
-          {extra && <span>{extra}</span>}
-        </div>
-        <p className="imovel-titulo">{card.titulo}</p>
-        <p className="imovel-local">
-          <Icone nome="pin" />
-          {local}
-        </p>
-        <div className="imovel-meta">
-          {card.quartos ? (
-            <span>
-              <Icone nome="cama" />
-              <span className="sr-only">Quartos: </span>
-              {card.quartos}
-            </span>
-          ) : null}
-          {card.vagas ? (
-            <span>
-              <Icone nome="carro" />
-              <span className="sr-only">Vagas: </span>
-              {card.vagas}
-            </span>
-          ) : null}
-          {card.areaM2 ? <span>{area(card.areaM2)}</span> : null}
-          <span style={{ marginLeft: 'auto' }}>{card.etapa}</span>
-        </div>
-        {card.analisePendente ? (
-          <p className="imovel-motivo">
-            <Icone nome="relogio" />
-            Lendo o edital. O valor usa custos médios até terminar.
-          </p>
-        ) : card.motivo ? (
-          <p className={`imovel-motivo ${tom.classe}`}>
-            <Icone nome={tom.icone} />
-            {card.motivo.texto}
-          </p>
-        ) : null}
-        {card.semCoordenada && (
-          <p className="imovel-motivo">
+    <div className="card-com-acao">
+      <Link className="card imovel" href={href} data-testid="card-imovel">
+        <LugarDaFoto bairro={card.bairro} semCoordenada={card.semCoordenada}>
+          <div className="sobre-foto">
+            <SeloResultado resultado={card.analisePendente ? 'pendente' : card.resultado} pequeno />
+          </div>
+        </LugarDaFoto>
+        <div className="imovel-corpo">
+          <div className="imovel-preco">
+            <strong className="num">
+              {card.analisePendente ? 'Precisa ter cerca de ' : 'Precisa ter '}
+              {moedaCurta(card.precisaTerCentavos)}
+            </strong>
+            {extra && <span>{extra}</span>}
+          </div>
+          <p className="imovel-titulo">{card.titulo}</p>
+          <p className="imovel-local">
             <Icone nome="pin" />
-            Sem o número exato do endereço; fica fora do mapa.
+            {local}
           </p>
-        )}
-      </div>
-    </Link>
+          <div className="imovel-meta">
+            {card.quartos ? (
+              <span>
+                <Icone nome="cama" />
+                <span className="sr-only">Quartos: </span>
+                {card.quartos}
+              </span>
+            ) : null}
+            {card.vagas ? (
+              <span>
+                <Icone nome="carro" />
+                <span className="sr-only">Vagas: </span>
+                {card.vagas}
+              </span>
+            ) : null}
+            {card.areaM2 ? <span>{area(card.areaM2)}</span> : null}
+            <span style={{ marginLeft: 'auto' }}>{card.etapa}</span>
+          </div>
+          {card.analisePendente ? (
+            <p className="imovel-motivo">
+              <Icone nome="relogio" />
+              Lendo o edital. O valor usa custos médios até terminar.
+            </p>
+          ) : card.motivo ? (
+            <p className={`imovel-motivo ${tom.classe}`}>
+              <Icone nome={tom.icone} />
+              {card.motivo.texto}
+            </p>
+          ) : null}
+          {card.semCoordenada && (
+            <p className="imovel-motivo">
+              <Icone nome="pin" />
+              Sem o número exato do endereço; fica fora do mapa.
+            </p>
+          )}
+        </div>
+      </Link>
+      <BotaoFavorito imovelId={card.id} inicial={card.favorito} className="favoritar-no-card" />
+    </div>
   )
 }
