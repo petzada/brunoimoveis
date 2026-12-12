@@ -2,9 +2,9 @@
 
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
-- **Fatia atual:** 1 — Feed sem IA
-- **Passo:** 4 — PR e revisão (frentes A, C, H, I1, I2 e E mescladas; integrador aplicou os seriais; 486 testes, e2e 13/13)
-- **Branch da fatia:** fatia-1-feed-sem-ia
+- **Fatia atual:** 2 — Documentos e IA
+- **Passo:** 1 — preparo serial
+- **Branch da fatia:** fatia-2-documentos-ia
 - **Branches de subagentes:** —
 - **PR:** —
 
@@ -14,6 +14,7 @@ O fundador autorizou rodar sem ele, **inclusive deploy em produção**: as pausa
 ## Histórico
 | Fatia | PR | Merge | Observações |
 |---|---|---|---|
+| 1 — Feed sem IA | [#2](https://github.com/petzada/brunoimoveis/pull/2) | squash | A, C, H, I1, I2, E + integrador + revisor (12 bugs corrigidos em regras e coleta). 499 testes, e2e 13/13. Ponta a ponta local: perfil R$ 50 mil → 0 Cabe/751 (#45). Pausa ⏸️ virou registro (autorização noturna). |
 | 0 — Fundação | [#1](https://github.com/petzada/brunoimoveis/pull/1) | d66351f (squash) | T0 + revisão (isolamento no upsert, `analise.modelos` como lista, `.gitleaks.toml`). 193 testes. Pedidos #1–#15 aplicados; #16–#18 com o fundador. Licenças a rever na fatia 6: `@img/sharp-win32-x64` (LGPL, só local), CLI `sentry` (FSL-1.1), `evalite` sem licença declarada no pnpm. Login Google sem convite sem teste (sem simulador do Google). |
 
 ## Design (D31)
