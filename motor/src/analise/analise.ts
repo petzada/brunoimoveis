@@ -4,6 +4,7 @@
 //   1. extrai o texto dos documentos pendentes (textos.ts);
 //   2. cria a análise `pendente` (uma por conjunto de documentos e versão de prompt);
 //   3. modo `lote`: põe no lote `extracao` montando; modo `imediato`: analisa na hora (Sonnet).
+//   Sem `imovelId` (upload F8, com `usuarioId`): ./upload.ts.
 // Rotina de 30 min: manda cada lote montando (com itens) ou enviado para a fila `lote_analise`.
 // Fila `lote_analise` ({ loteId }):
 //   - montando → monta os pedidos (texto do R2) e envia à Batch API;
@@ -14,7 +15,6 @@
 // Custos de toda chamada vão para `custo_ia` (e para `analise.custo_usd`); passou do limite do dia →
 // `alertarEquipe('custo_ia')`.
 import type Anthropic from '@anthropic-ai/sdk'
-import { alertarEquipe } from '../../../shared/alertas-equipe'
 import {
   analiseSemCampos,
   concluirAnalise,
@@ -26,6 +26,7 @@ import {
   type DocumentoComAvisos,
 } from '../../../shared/analise/analisar'
 import { pedidoDeExtracao } from '../../../shared/analise/extracao'
+import { registrarCustos } from '../../../shared/analise/custos'
 import { clientesDaIa, custoDaResposta, type ClientesDaIa } from '../../../shared/analise/ia'
 import type { BlocoDaResposta } from '../../../shared/analise/parser'
 import { pedidoDeRiscos } from '../../../shared/analise/riscos'
@@ -33,7 +34,6 @@ import { TranscritorClaude } from '../../../shared/analise/transcritor'
 import type { CamposAnalise, EtapaDoLote } from '../../../shared/contratos/analise'
 import type { AmbienteDoMotor } from '../../../shared/contratos/ambiente'
 import type { MensagensDasFilas } from '../../../shared/contratos/filas'
-import { DESLOCAMENTO_DE_SAO_PAULO_MS } from '../../../shared/contratos/tempo'
 import {
   adicionarAoLote,
   analiseExistente,
@@ -41,14 +41,12 @@ import {
   concluirLote,
   contextoDoImovel,
   criarAnalise,
-  custoIaDoDia,
   gravarResultadoDaAnalise,
   loteMontando,
   lotePorId,
   lotesPendentes,
   marcarAnaliseFalhou,
   marcarLoteEnviado,
-  registrarCustoIa,
   type CustoDeChamada,
   type LinhaAnalise,
 } from '../../../shared/db/analises'
@@ -57,6 +55,7 @@ import { carregarPremissas } from '../../../shared/db/premissas'
 import { abrirRevisoes } from '../../../shared/db/revisoes'
 import { flagLigada } from '../../../shared/flags'
 import { documentosParaAnalise, fallbackDoWorkersAi, transcricaoLigada } from './textos'
+import { consumirUpload } from './upload'
 
 export type Log = (evento: string, dados?: Record<string, unknown>) => void
 
@@ -97,35 +96,8 @@ async function preparar(
   }
 }
 
-// Custo --------------------------------------------------------------------------------------------
-
-const diaEmSaoPaulo = (agora: Date) =>
-  new Date(agora.getTime() - DESLOCAMENTO_DE_SAO_PAULO_MS).toISOString().slice(0, 10)
-
-/** Grava o custo das chamadas e alerta a equipe quando o dia passa do limite (só na virada). */
-export async function registrarCustos(
-  ambiente: AmbienteDoMotor,
-  chamadas: CustoDeChamada[],
-  agora: Date,
-): Promise<void> {
-  if (chamadas.length === 0) return
-  const dia = diaEmSaoPaulo(agora)
-  const antes = await custoIaDoDia(ambiente.DB, dia)
-  // `registrarCustoIa` grava em blocos (limite de 100 variáveis do D1, pedido #60).
-  await registrarCustoIa(
-    ambiente.DB,
-    chamadas.map((chamada) => ({ ...chamada, em: chamada.em ?? agora.toISOString() })),
-  )
-  const depois = antes + chamadas.reduce((soma, c) => soma + c.custoUsd, 0)
-  const limite = (await carregarPremissas(ambiente.DB)).numeros.custo_ia_alerta_usd_dia
-  if (limite > 0 && antes <= limite && depois > limite) {
-    await alertarEquipe(
-      'custo_ia',
-      { dia, custoUsd: depois.toFixed(2), limiteUsd: limite.toFixed(2) },
-      ambiente,
-    )
-  }
-}
+// Custo: `registrarCustos` (shared/analise/custos.ts), reexportado para quem já importava daqui.
+export { registrarCustos }
 
 // Fila `analise` -------------------------------------------------------------------------------------
 
@@ -136,8 +108,9 @@ export async function consumirAnalise(
 ): Promise<string | null> {
   const { imovelId, documentoIds, modo } = mensagem
   if (!imovelId) {
-    // Upload (F8): chega na fatia 4, com o dono vindo da linha do documento.
-    throw new Error('análise de upload (F8) ainda não implementada: chega na fatia 4')
+    // Upload (F8, B7): análise do usuário, no modo imediato (./upload.ts).
+    const feitas = await consumirUpload(mensagem, ambiente, dependencias)
+    return feitas[0] ?? null
   }
   const preparo = await preparar(ambiente, dependencias)
   const existente = await analiseExistente(ambiente.DB, imovelId, documentoIds, VERSAO_PROMPT)

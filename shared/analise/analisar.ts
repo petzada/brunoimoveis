@@ -148,14 +148,18 @@ export interface ResultadoDaAnalise {
   custos: CustoDeChamada[]
 }
 
-/** Modo imediato (F8 e reprocessamento): tudo em chamadas diretas, extração com o Sonnet. */
+/**
+ * Modo imediato (F8 e reprocessamento): tudo em chamadas diretas, extração com o Sonnet. Com
+ * `meta.custos`, as chamadas vão para esse acumulador: quem chama sabe o que já foi gasto mesmo se
+ * uma etapa lançar (o upload devolve a cota só se a falha veio antes de gastar IA; pedido #78 d).
+ */
 export async function analisarImediato(
   entrada: Omit<EntradaAnalise, 'documentos'> & { documentos: DocumentoComAvisos[] },
   config: ConfiguracaoDaAnalise,
-  meta: { id?: string; criadaEm?: string } = {},
+  meta: { id?: string; criadaEm?: string; custos?: Custos } = {},
 ): Promise<ResultadoDaAnalise> {
   const id = meta.id ?? novoId('ana')
-  const custos = new Custos(id, entrada.imovelId)
+  const custos = meta.custos ?? new Custos(id, entrada.imovelId)
   const extracao = pedidoDeExtracao(entrada.documentos, entrada.contexto, MODELOS_DE_IA.sonnet)
   const respostaExtracao = await chamar(config.ia.anthropic, extracao.params, custos, 'extracao')
   const { campos, revisoes } = await concluirExtracao(
