@@ -23,7 +23,7 @@
 // - Descadastro e conta marcada para exclusão ficam de fora (`destinatariosDeAlerta`) e são
 //   conferidos de novo na hora do envio (`destinoAtualDoAlerta`).
 import type { D1Database } from '@cloudflare/workers-types'
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { LIMITES, type Plano } from '../assinatura'
 import type { AmbienteComum } from '../contratos/ambiente'
 import { DESLOCAMENTO_DE_SAO_PAULO_MS, DIA_MS, HORA_MS } from '../contratos/tempo'
@@ -48,10 +48,11 @@ import {
   favoritosComLeilaoEntre,
   preferenciasDoUsuario,
   registrarItensDeAlerta,
+  soltarItensDaMensagem,
   tokenDeDescadastro,
   type EventoDeFavorito,
 } from '../db/notificacoes'
-import { compatibilidade, imovel, imovelEvento, perfilFinanceiro } from '../db/schema'
+import { compatibilidade, imovel, imovelEvento, notificacao, perfilFinanceiro } from '../db/schema'
 import type { DadosDoAlerta, ImovelDoAlerta, ModeloDeAlerta } from '../email/modelos'
 import { ehModeloDeAlerta } from '../email/modelos'
 
@@ -380,6 +381,8 @@ export interface ResumoDosAlertas {
   mudancasNosFavoritos: number
   /** Mensagens postas na fila, por frequência. */
   mensagens: Record<FrequenciaDeAlerta, number>
+  /** Destinatários que falharam nesta rodada (os itens deles voltaram a pendentes). */
+  falhas: number
 }
 
 /** Grupos que rodam na janela: imediato sempre; diário às 08:00; semanal às segundas 08:00. */
@@ -395,6 +398,46 @@ const ESCOLHAS_DO_GRUPO: Record<FrequenciaDeAlerta, FrequenciaDeAlerta[]> = {
   imediato: ['imediato'],
   diario: ['diario', 'imediato'],
   semanal: ['semanal', 'diario', 'imediato'],
+}
+
+/**
+ * Um destinatário do grupo: registra as mudanças nos favoritos, prende os itens da janela e põe a
+ * mensagem na fila. Se algo falhar depois de prender os itens e antes de a mensagem entrar na fila,
+ * os itens voltam a pendentes (senão ficariam presos a uma chave que nunca sai, e o diário/semanal
+ * só roda de novo amanhã ou na outra semana). Se a mensagem desta chave já foi tratada pelo envio
+ * (linha em `notificacao`), não solta: soltar mandaria os mesmos imóveis de novo noutra chave.
+ */
+async function alertarDestinatario(
+  ambiente: AmbienteDosAlertas,
+  destinatario: { usuarioId: string; email: string },
+  escolhida: FrequenciaDeAlerta,
+  grupo: FrequenciaDeAlerta,
+  janela: Date,
+  desde: Date,
+  resumo: ResumoDosAlertas,
+): Promise<void> {
+  const d1 = ambiente.DB
+  const { usuarioId } = destinatario
+  const plano = await planoEfetivo(d1, usuarioId, janela)
+  if (frequenciaEfetiva(escolhida, plano) !== grupo) return
+  resumo.mudancasNosFavoritos += await registrarMudancasNosFavoritos(d1, usuarioId, desde, janela)
+  const chave = chaveDaMensagemDeAlerta(MODELO_DA_FREQUENCIA[grupo], usuarioId, janela)
+  try {
+    const mensagem = await mensagemDeAlerta(ambiente, destinatario, grupo, janela)
+    if (!mensagem) return
+    await ambiente.FILA_NOTIFICAR.send(mensagem)
+    resumo.mensagens[grupo] += 1
+  } catch (erro) {
+    const jaTratada = await global(d1).primeiro(
+      notificacao,
+      eq(notificacao.chaveIdempotencia, chave),
+    )
+    if (!jaTratada) {
+      await soltarItensDaMensagem(d1, usuarioId, chave)
+      await soltarItensDaMensagem(d1, usuarioId, `${chave}:excedente`)
+    }
+    throw erro
+  }
 }
 
 async function processarGrupo(
@@ -414,18 +457,16 @@ async function processarGrupo(
         limite: POR_PAGINA,
       })
       for (const destinatario of pagina) {
-        const plano = await planoEfetivo(d1, destinatario.usuarioId, janela)
-        if (frequenciaEfetiva(escolhida, plano) !== grupo) continue
-        resumo.mudancasNosFavoritos += await registrarMudancasNosFavoritos(
-          d1,
-          destinatario.usuarioId,
-          desde,
-          janela,
-        )
-        const mensagem = await mensagemDeAlerta(ambiente, destinatario, grupo, janela)
-        if (!mensagem) continue
-        await ambiente.FILA_NOTIFICAR.send(mensagem)
-        resumo.mensagens[grupo] += 1
+        try {
+          await alertarDestinatario(ambiente, destinatario, escolhida, grupo, janela, desde, resumo)
+        } catch (erro) {
+          // Um usuário com problema não segura os outros; a rotina lança no fim (`rodarAlertas`).
+          resumo.falhas += 1
+          console.error('alertas: destinatário falhou', {
+            grupo,
+            erro: erro instanceof Error ? erro.message.slice(0, 200) : 'erro',
+          })
+        }
       }
       if (pagina.length < POR_PAGINA) break
       depoisDe = pagina.at(-1)!.usuarioId
@@ -452,6 +493,7 @@ export async function rodarAlertas(
     leiloesProximos: await registrarLeiloesProximos(ambiente.DB, janela),
     mudancasNosFavoritos: 0,
     mensagens: { imediato: 0, diario: 0, semanal: 0 },
+    falhas: 0,
   }
   for (const grupo of gruposDaJanela(janela)) {
     await processarGrupo(ambiente, grupo, janela, resumo)

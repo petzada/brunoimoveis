@@ -234,6 +234,31 @@ describe('itens de alerta', () => {
     expect(await itensPendentes(d1, usuarioId)).toHaveLength(2)
   })
 
+  it('duas rotinas da mesma janela ao mesmo tempo prendem só 5 à chave (não 5 + 5)', async () => {
+    const d1 = bancoDeTeste()
+    const usuarioId = await criarUsuarioDeTeste(d1)
+    const imoveis = await Promise.all(Array.from({ length: 12 }, () => novoImovel(d1)))
+    for (const [i, imovelId] of imoveis.entries()) {
+      await registrarItensDeAlerta(
+        d1,
+        usuarioId,
+        [{ imovelId, motivo: 'novo' }],
+        new Date(Date.UTC(2026, 11, 12, 10, i)),
+      )
+    }
+    const agora = new Date('2026-12-12T11:00:00.000Z')
+    const chave = chaveDaMensagemDeAlerta('alerta_imediato', usuarioId, agora)
+    // As duas leem "nenhum item na chave" antes de qualquer uma gravar.
+    const [a, b] = await Promise.all([
+      agruparItensDeAlerta(d1, usuarioId, chave, {}, agora),
+      agruparItensDeAlerta(d1, usuarioId, chave, {}, agora),
+    ])
+    expect(await itensDaMensagem(d1, usuarioId, chave)).toHaveLength(5)
+    expect(a.map((i) => i.imovelId)).toEqual(imoveis.slice(0, 5))
+    expect(b).toEqual(a)
+    expect(await itensPendentes(d1, usuarioId)).toHaveLength(7)
+  })
+
   it('agrupar respeita motivos e "registrados até" (janela de 15 min)', async () => {
     const d1 = bancoDeTeste()
     const usuarioId = await criarUsuarioDeTeste(d1)

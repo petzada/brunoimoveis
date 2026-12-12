@@ -153,6 +153,31 @@ describe('regras puras', () => {
 })
 
 describe('alerta imediato', () => {
+  it('fila fora: os itens voltam a pendentes e saem na janela seguinte (nada fica preso)', async () => {
+    const d1 = bancoDeTeste()
+    const usuarioId = await pessoa('imediato')
+    const ids = await criarImoveis(
+      d1,
+      Array.from({ length: 6 }, () => ({})),
+    )
+    await registrarItensDeAlerta(d1, usuarioId, itensNovos(ids), new Date(SEGUNDA_10H15 - MINUTO))
+
+    const fora = filaObservada()
+    fora.ambiente.FILA_NOTIFICAR.send = vi.fn(async () => {
+      throw new Error('fila fora')
+    }) as never
+    const resumo = await rodarAlertas(fora.ambiente, SEGUNDA_10H15)
+    expect(resumo.falhas).toBeGreaterThanOrEqual(1)
+    expect(await itensPendentes(d1, usuarioId)).toHaveLength(6)
+
+    const seguinte = filaObservada()
+    await rodarAlertas(seguinte.ambiente, SEGUNDA_10H15 + 15 * MINUTO)
+    const [mensagem] = seguinte.doUsuarioId(usuarioId)
+    const dados = mensagem!.dados as unknown as DadosDoAlerta
+    expect(dados.itens).toHaveLength(5)
+    expect(dados.excedentes).toBe(1)
+  })
+
   it('até 5 por mensagem, o resto conta como "mais N"; repetir a janela não muda nada', async () => {
     const d1 = bancoDeTeste()
     const usuarioId = await pessoa('imediato')

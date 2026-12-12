@@ -261,12 +261,18 @@ export async function agruparItensDeAlerta(
       )})`
     : sql``
   const ate = opcoes.registradosAte ? sql` and registrado_em <= ${opcoes.registradosAte}` : sql``
-  // Só dentro de shared/db: o dono vai como parâmetro nas duas pontas (linha e subconsulta).
+  // Só dentro de shared/db: o dono vai como parâmetro nas duas pontas (linha e subconsulta). O
+  // `not exists` faz a instrução não prender nada se a mensagem já tem itens: duas rotinas da mesma
+  // janela ao mesmo tempo (as duas leram "vazio" acima) não somam 5 + 5 na mesma chave; a segunda
+  // devolve os itens da primeira.
   await abrirBanco(d1).run(sql`
     update alerta_item set chave_mensagem = ${chaveMensagem}, agrupado_em = ${agora.toISOString()}
     where usuario_id = ${usuarioId} and chave_mensagem is null and rowid in (
       select rowid from alerta_item
       where usuario_id = ${usuarioId} and chave_mensagem is null${motivos}${ate}
+        and not exists (
+          select 1 from alerta_item j
+          where j.usuario_id = ${usuarioId} and j.chave_mensagem = ${chaveMensagem})
       order by registrado_em, imovel_id
       limit ${limite}
     )`)

@@ -30,6 +30,10 @@ export function criarModulo(deps: DependenciasDosAlertas): ModuloDoMotor {
     async rotina(contexto) {
       const resumo = await rodarAlertas(contexto.ambiente, contexto.agendadoPara ?? contexto.agora)
       console.log('alertas', resumo)
+      if (resumo.falhas > 0) {
+        // Os outros destinatários já foram; lançar leva o erro ao registro do motor (Sentry).
+        throw new Error(`alertas: ${resumo.falhas} destinatário(s) com falha`)
+      }
     },
     async consumir(fila, mensagem, contexto) {
       if (fila === 'compatibilidade') {
