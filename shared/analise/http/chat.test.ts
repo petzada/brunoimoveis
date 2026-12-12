@@ -4,7 +4,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { env } from 'cloudflare:workers'
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CASOS_DO_CHAT, roteirosDoChat } from '../../../fixtures/analise/chat'
 import { EDITAL_SFI } from '../../../fixtures/analise/documentos'
 import type { RoteiroAnthropic } from '../../../simulador/src/anthropic'
@@ -213,6 +213,29 @@ describe('POST …/chat (stream)', () => {
     )
     expect(lidos.at(-1)).toMatchObject({ tipo: 'erro', codigo: 'falhou' })
     expect(await usados(usuarioId)).toBe(0)
+    expect(await doUsuario(env.DB, usuarioId).contar(chatMensagem)).toBe(0)
+  })
+
+  it('a pessoa fecha a conexão no meio: nada gravado, a cota volta e o custo gasto é registrado', async () => {
+    const usuarioId = await criarUsuarioDeTeste(env.DB, 'desconecta')
+    const imovelId = await imovelComEdital(env.DB)
+    const resposta = await tratarPergunta(
+      pedido('Qual é a comissão?'),
+      sessao(usuarioId),
+      { tipo: 'imovel', id: imovelId },
+      dependencias([
+        {
+          quando: { stream: true },
+          resposta: { blocos: [{ texto: 'Primeira frase. ' }, { texto: 'Segunda frase.' }] },
+        },
+      ]),
+    )
+    await resposta.body!.cancel()
+    await vi.waitFor(async () => {
+      const custos = await global(env.DB).selecionar(custoIa, eq(custoIa.imovelId, imovelId))
+      expect(custos.map((c) => c.operacao)).toEqual(['chat'])
+    })
+    await vi.waitFor(async () => expect(await usados(usuarioId)).toBe(0))
     expect(await doUsuario(env.DB, usuarioId).contar(chatMensagem)).toBe(0)
   })
 

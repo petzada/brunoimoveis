@@ -4,8 +4,8 @@
 //
 // Ordem do POST: limite de taxa → pergunta válida → alvo do usuário → documentos com texto → cota →
 // stream. Erros antes do stream saem como `ErroDaApi`. A cota é gasta antes do modelo e devolvida se
-// o stream falhar, se o modelo recusar ou se a pessoa fechar a conexão; a troca só é gravada no fim
-// (`gravarTrocaDoChat`, pergunta e resposta juntas).
+// o stream falhar, se o modelo recusar ou se a pessoa fechar a conexão antes de o modelo terminar; a
+// troca só é gravada no fim (`gravarTrocaDoChat`, pergunta e resposta juntas).
 import type { CitacaoDoChat } from '../../contratos/chat'
 import {
   alvoDoChatSchema,
@@ -161,7 +161,9 @@ export async function tratarPergunta(
     )
   }
 
-  if (!(await consumirCota(DB, usuarioId, 'chat', agora()))) {
+  // A cota volta no mesmo período em que foi gasta (o stream pode virar o mês).
+  const instanteDaCota = agora()
+  if (!(await consumirCota(DB, usuarioId, 'chat', instanteDaCota))) {
     return erroDaApi('cota_esgotada', 'Suas perguntas deste período acabaram.', {
       cota: await cotaDoRecurso(DB, usuarioId, 'chat', agora()),
     })
@@ -204,13 +206,19 @@ export async function tratarPergunta(
           escrever(passo.value)
           passo = await gerador.next()
         }
-        if (cancelado || !passo.done) {
+        // Desconectou no meio: nada gravado, cota devolvida. Se o modelo já terminou, a troca é
+        // gravada e a cota fica gasta mesmo que a pessoa tenha fechado a conexão (a resposta
+        // inteira já saiu; devolver aqui daria pergunta de graça a quem fecha antes do `fim`).
+        if (!passo.done) {
           log('chat_cancelado', { alvo: alvo.tipo })
         } else if (passo.value.recusada) {
           log('chat_recusado', { alvo: alvo.tipo })
           escrever({ tipo: 'erro', codigo: 'recusado', erro: MENSAGEM_DA_RECUSA })
         } else {
           const resultado = passo.value
+          // A cota (já gasta antes do modelo) vai no `fim`; lida antes de gravar para que uma falha
+          // aqui não deixe a troca gravada com um evento de erro no lugar do `fim`.
+          const cota = await cotaDoRecurso(DB, usuarioId, 'chat', instanteDaCota)
           const troca = await gravarTrocaDoChat(
             DB,
             usuarioId,
@@ -234,8 +242,9 @@ export async function tratarPergunta(
               tipo: 'fim',
               pergunta: troca.pergunta,
               resposta: troca.resposta,
-              cota: await cotaDoRecurso(DB, usuarioId, 'chat', agora()),
+              cota,
             })
+            // Depois do `fim`, nada pode escrever erro no stream nem devolver a cota.
             await rastrear(
               DB,
               'chat_pergunta',
@@ -245,7 +254,7 @@ export async function tratarPergunta(
                 filtrada: resultado.filtrada,
               },
               usuarioId,
-            )
+            ).catch((erro: unknown) => log('chat_rastreio_falhou', { erro: mensagemDoErro(erro) }))
           }
         }
       } catch (erro) {
@@ -254,7 +263,7 @@ export async function tratarPergunta(
         escrever({ tipo: 'erro', codigo: 'falhou', erro: MENSAGEM_DA_FALHA })
       }
       try {
-        if (devolver) await devolverCota(DB, usuarioId, 'chat', agora())
+        if (devolver) await devolverCota(DB, usuarioId, 'chat', instanteDaCota)
         await registrarCustos(ambiente, custos, agora())
       } catch (erro) {
         log('chat_pos_stream_falhou', { erro: mensagemDoErro(erro) })
