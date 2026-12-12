@@ -1,0 +1,21 @@
+# Dados reais com dados pessoais (D38): nunca versionar
+.dados-locais/
+
+# Dependências e builds
+node_modules/
+.next/
+.open-next/
+.wrangler/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Segredos
+.dev.vars
+.env
+.env.*
+
+# Sistema
+.DS_Store
+Thumbs.db

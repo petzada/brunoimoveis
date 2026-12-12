@@ -1,0 +1,445 @@
+# Contratos compartilhados
+
+Este documento é a **fonte única** dos tipos, das interfaces, do schema do banco, das filas e das rotas que mais de uma
+frente usa. A tarefa serial **T0 (fundação)** do [plano](../plano-mvp.md) transcreve tudo para código em
+`shared/contratos/**` e `shared/db/**`. Depois disso, mudar um contrato exige uma tarefa serial (ver
+[AGENTS.md](../../AGENTS.md)).
+
+Convenções:
+- Nomes em português, `snake_case` no banco e `camelCase` no TypeScript.
+- Dinheiro em **centavos** (`integer`), áreas em m² (`real`), percentuais como fração (`0.05` = 5%).
+- Datas em ISO 8601 (UTC no banco; exibição em `America/Sao_Paulo`).
+- IDs: `text` com prefixo + ULID (`imv_01J…`, `doc_…`, `ana_…`, `usr_…`, `prf_…`).
+
+---
+
+## 1. Estrutura do repositório
+
+```
+src/                     Interface Next.js (OpenNext)
+  app/(site)/            landing, lista de espera, glossário público, login
+  app/(app)/             área logada: onboarding, feed, ficha, upload, favoritos, comparação, conta
+  app/interno/           painel interno (fundador, especialista)
+  app/api/               rotas HTTP (seção 7)
+  componentes/           componentes de UI
+  lib/                   utilitários da web (serial)
+motor/src/               Worker do motor (cron + consumidor de filas)
+  index.ts, registro.ts  entrada e registro de jobs (serial)
+  coleta/ analise/ alertas/ mercado/ enriquecimento/   jobs de cada frente
+shared/
+  contratos/             tipos, Zod schemas e interfaces (serial)
+  db/                    schema Drizzle, migrations, camada de dados (serial)
+  coleta/ analise/ regras/ mercado/ enriquecimento/ notificacoes/ glossario/
+  email/ whatsapp/ pagamento/ assinatura/ cotas/ rastreio/ flags/ auth/ sentry/   (os últimos copiados do Garimpo)
+ferramentas/             scripts offline (R/Python): geocodificacao/, itbi/, enriquecimento/
+evals/                   gold set (manifesto versionado; PDFs em .dados-locais) e suites evalite
+fixtures/                fixtures versionadas: só sintéticas ou anonimizadas (D38)
+.dados-locais/           arquivos reais (fora do git)
+docs/                    PRD, specs, plano
+```
+
+---
+
+## 2. Tipos de domínio (`shared/contratos/dominio.ts`)
+
+```ts
+export type Uf = 'SP' | 'RJ' | 'MG' | /* … todas as UFs */ string;
+
+export type FonteId = 'caixa' | 'mega' | 'frazao' | 'upload';
+
+export type Modalidade =
+  | 'leilao_sfi'            // Caixa: Leilão SFI - Edital Único
+  | 'licitacao_aberta'      // Caixa
+  | 'venda_direta_online'   // Caixa
+  | 'venda_online'          // Caixa
+  | 'leilao_1_praca'        // leiloeiros: 1º leilão (Lei 9.514)
+  | 'leilao_2_praca'        // leiloeiros: 2º leilão
+  | 'leilao_judicial'       // só via F8
+  | 'outra';
+
+export type TipoImovel = 'apartamento' | 'casa' | 'terreno' | 'comercial' | 'rural' | 'outro';
+
+export type StatusImovel = 'ativo' | 'encerrado' | 'suspenso';
+
+/** Saída de um coletor, antes de normalizar. */
+export interface ImovelBruto {
+  fonte: FonteId;
+  chaveFonte: string;            // Caixa: ID de 13 dígitos; Mega: "x132103"; Frazão: "44724"
+  uf: Uf; cidade: string; bairro?: string; endereco: string; cep?: string;
+  descricao?: string;            // texto livre da fonte
+  modalidade: Modalidade;
+  precoCentavos?: number;        // lance mínimo atual
+  avaliacaoCentavos?: number;
+  descontoFracao?: number;
+  aceitaFinanciamento?: boolean;
+  dataLeilao1?: string; dataLeilao2?: string;
+  comitente?: string;            // banco credor
+  leiloeiro?: string;
+  linkOficial: string;
+  documentos: { tipo: TipoDocumento; url: string }[];
+  fotos: string[];               // URLs de origem (D11)
+  natureza: 'extrajudicial' | 'judicial' | 'desconhecida';
+}
+
+export type TipoDocumento = 'edital' | 'matricula' | 'regras_modalidade' | 'outro';
+```
+
+### Campo extraído com citação (D39)
+
+```ts
+export type StatusCampo =
+  | 'verificado'       // citação válida + valor no trecho (+ Jev ≥ limiar, se categórico)
+  | 'nao_verificado'   // divergência persistente → fila do especialista
+  | 'nao_informado'    // o documento não fala disso
+  | 'corrigido';       // corrigido pelo especialista
+
+export interface Citacao {
+  documentoId: string;
+  pagina: number;            // 1-based (índice do bloco de custom content + 1)
+  trecho: string;            // cited_text da Citations API (com placeholders de PII, nunca o dado real)
+}
+
+export interface CampoExtraido<T> {
+  valor: T | null;
+  status: StatusCampo;
+  citacoes: Citacao[];
+  origem: 'haiku' | 'sonnet' | 'regra' | 'especialista' | 'csv';
+  confiancaJev?: number;     // só campos categóricos
+}
+```
+
+### Contrato da análise (`shared/contratos/analise.ts`)
+
+Todos os campos são `CampoExtraido<…>`. As chaves são as linhas `campo: valor` que o prompt pede (seção 11.1 do PRD).
+
+| Grupo | Chave | Tipo do valor | Categórico (Jev)? |
+|---|---|---|---|
+| Identificação | `natureza` | `'extrajudicial' \| 'judicial'` | **sim** |
+| | `leiloeiro` | string | |
+| | `comitente` | string | |
+| | `modalidade` | `Modalidade` | |
+| | `numero_edital` | string | |
+| | `data_leilao_1`, `data_leilao_2` | ISO date-time | |
+| | `numero_matricula`, `cartorio` | string | |
+| Valores | `valor_avaliacao` | centavos | |
+| | `lance_minimo_1`, `lance_minimo_2` | centavos | |
+| | `valor_divida` | centavos | |
+| | `aceita_financiamento` | `'sim' \| 'nao' \| 'nao_informado'` | **sim** |
+| | `aceita_fgts` | idem | **sim** |
+| | `aceita_parcelamento` | idem | **sim** |
+| Custos | `comissao_leiloeiro` | fração | |
+| | `iptu_atrasado_responsavel` | `'comprador' \| 'vendedor' \| 'sub_rogado_no_preco' \| 'nao_informado'` | **sim** |
+| | `iptu_atrasado_valor` | centavos | |
+| | `condominio_atrasado_responsavel` | `'comprador' \| 'vendedor' \| 'nao_informado'` | **sim** |
+| | `condominio_atrasado_valor` | centavos | |
+| | `desocupacao_responsavel` | `'comprador' \| 'vendedor' \| 'nao_informado'` | **sim** |
+| | `despesas_transferencia_responsavel` | `'comprador' \| 'vendedor' \| 'nao_informado'` | **sim** |
+| Situação | `ocupacao` | `'ocupado' \| 'desocupado' \| 'nao_informado'` | **sim** |
+| | `visitacao_permitida` | `'sim' \| 'nao' \| 'nao_informado'` | **sim** |
+| | `venda_no_estado` | boolean | |
+| Riscos | `direito_preferencia_devedor` | `'sim' \| 'nao' \| 'nao_informado'` | **sim** |
+| | `processos_citados` | `{ numero: string; descricao: string }[]` | |
+| | `onus_matricula` | `{ tipo: 'penhora' \| 'hipoteca' \| 'indisponibilidade' \| 'usufruto' \| 'arresto' \| 'outro'; descricao: string; baixado: boolean }[]` | |
+| | `divergencia_descricao` | string | |
+| | `regras_desistencia` | string | |
+| Matrícula | `consolidacao_averbada` | `'sim' \| 'nao' \| 'nao_informado'` | **sim** |
+| | `area_privativa_m2`, `area_total_m2` | number | |
+| | `titular_atual` | `'credor_fiduciario' \| 'pessoa_fisica' \| 'pessoa_juridica' \| 'nao_informado'` (nunca o nome) | **sim** |
+
+```ts
+export interface Risco {
+  codigo: string;                 // ex.: 'ocupado', 'preferencia_devedor', 'onus_ativo', 'divida_condominio_comprador'
+  nivel: 'alto' | 'medio' | 'baixo';
+  titulo: string;                 // português simples
+  explicacao: string;
+  citacoes: Citacao[];
+  termoGlossario?: string;        // chave do glossário (F7)
+}
+
+export interface Analise {
+  id: string;
+  imovelId: string | null;        // null quando é upload (F8)
+  documentoIds: string[];
+  campos: CamposAnalise;          // objeto com as chaves da tabela acima
+  riscos: Risco[];
+  resumo: string;                 // 3–5 frases em português simples, sem recomendação de compra
+  versaoPrompt: string; modelos: string[];
+  custoUsd: number;
+  status: 'pendente' | 'em_lote' | 'concluida' | 'falhou';
+  criadaEm: string;
+}
+```
+
+### Perfil, premissas e resultados (`shared/contratos/regras.ts`)
+
+```ts
+export type Objetivo = 'morar' | 'revender' | 'alugar';
+
+export interface PerfilFinanceiro {
+  id: string; usuarioId: string; nome: string;
+  dinheiroDisponivelCentavos: number;       // à vista; a regra aplica a reserva_seguranca por cima (regras.md §8)
+  usaFinanciamento: boolean;
+  rendaMensalCentavos?: number;             // para estimar teto da parcela (30%)
+  usaFgts: boolean; fgtsCentavos?: number;
+  objetivo: Objetivo;
+  cidades: { uf: Uf; cidade: string; bairros?: string[] }[];   // bairros vazio = cidade inteira (F1)
+  tipos: TipoImovel[];
+  aceitaOcupado: boolean;
+  aceitaReforma: 'nenhuma' | 'leve' | 'media' | 'pesada';
+  margemAlvo: number;                       // fração do custo total (padrão 0.20)
+  yieldAlvo?: number;                       // fração a.a. para quem quer alugar (padrão yield_alvo_padrao)
+}
+
+/** Chaves numéricas; valores padrão e fontes em docs/premissas.md (mesmos nomes). Valores em R$ ficam em centavos. */
+export type ChavePremissa =
+  | 'comissao_leiloeiro' | 'comissao_venda_direta_caixa' | 'itbi_aliquota_sp' | 'itbi_aliquota_outros'
+  | 'registro_escritura' | 'despesas_fixas' | 'desocupacao_custo' | 'desocupacao_meses'
+  | 'reforma_leve_m2' | 'reforma_media_m2' | 'reforma_pesada_m2' | 'meses_reforma'
+  | 'condominio_mensal_apto' | 'iptu_anual_fracao' | 'meses_ate_vender' | 'fator_area_privativa'
+  | 'corretagem_venda' | 'ir_ganho_capital'
+  | 'entrada_minima_financiamento' | 'juros_financiamento_anual' | 'prazo_financiamento_meses' | 'comprometimento_renda_max'
+  | 'vacancia_meses_ano' | 'administracao_aluguel'
+  | 'reserva_seguranca' | 'faixa_apertado' | 'margem_alvo_padrao' | 'yield_alvo_padrao'
+  | 'peso_dinheiro' | 'peso_retorno' | 'peso_risco' | 'peso_regiao'
+  | 'penalidade_risco_alto' | 'penalidade_risco_medio' | 'penalidade_nao_verificado'
+  | 'limiar_jev' | 'custo_ia_alerta_usd_dia';
+
+export type NivelReforma = 'nenhuma' | 'leve' | 'media' | 'pesada';
+
+export interface Premissas {
+  numeros: Record<ChavePremissa, number>;
+  reformaPadrao: Exclude<NivelReforma, 'nenhuma'>;   // chave 'reforma_padrao' na tabela (texto)
+}
+// Regras fixas (não são premissas): base do ITBI = maior entre lance e valor de referência informado;
+// amortização SAC. O aluguel por m² vem da tabela aluguel_m2, não de premissa.
+
+/** Imóvel como a frente C recebe (linha de `imovel` já normalizada). */
+export interface Imovel {
+  id: string; fonte: FonteId; modalidade: Modalidade; natureza: 'extrajudicial' | 'judicial' | 'desconhecida';
+  status: StatusImovel; uf: Uf; cidade: string; bairro?: string; distrito?: string; tipo: TipoImovel;
+  areaPrivativaM2?: number; areaTotalM2?: number; quartos?: number;
+  precoCentavos?: number; avaliacaoCentavos?: number; aceitaFinanciamento?: boolean;
+  dataLeilao1?: string; dataLeilao2?: string; lat?: number; lng?: number;
+}
+
+/** Dados de mercado do distrito/cidade do imóvel (frente D grava; C lê). R$/m² já em área privativa. */
+export interface DadosMercado {
+  medianaMercadoM2Centavos?: number; nMercado?: number;
+  medianaArrematacaoM2Centavos?: number; nArrematacao?: number;
+  aluguelM2Centavos?: number; referenciaAluguel?: string;   // AAAA-MM
+}
+
+/** Ajustes do usuário naquele imóvel (tabela ajuste_usuario). Prevalecem sobre tudo. */
+export interface AjustesUsuario {
+  lanceCentavos?: number; valorMercadoCentavos?: number; aluguelMensalCentavos?: number;
+  nivelReforma?: NivelReforma; ocupado?: boolean; valorReferenciaItbiCentavos?: number;
+  numeros?: Partial<Record<ChavePremissa, number>>;          // sobrescreve premissas só neste imóvel
+}
+
+export interface ItemCusto {
+  chave: string;                 // 'lance', 'comissao', 'itbi', 'registro', 'iptu_atrasado', …
+  rotulo: string;
+  valorCentavos: number;
+  origem: 'edital' | 'csv' | 'regra' | 'premissa' | 'usuario';
+  citacoes?: Citacao[];
+  momento: 'aquisicao' | 'posse' | 'venda';
+}
+
+export interface ResultadoFinanceiro {
+  itens: ItemCusto[];
+  custoAquisicaoCentavos: number;        // tudo pago até ter a posse
+  custoTotalCentavos: number;            // aquisição + posse até vender/alugar
+  dinheiroNecessarioCentavos: number;    // à vista, considerando financiamento/FGTS
+  valorMercadoCentavos?: number; valorMercadoOrigem?: 'itbi_distrito' | 'avaliacao' | 'usuario';
+  lucroBrutoCentavos?: number; lucroLiquidoCentavos?: number; margemLiquida?: number;  // revender
+  aluguelMensalCentavos?: number; yieldLiquidoAnual?: number; paybackMeses?: number;   // alugar
+  economiaCentavos?: number;                                                          // morar
+  medianaArrematacaoComparadaCentavos?: number;   // mediana de arrematação × área (D43)
+  lanceMaximoCentavos?: number;
+  avisos: string[];
+}
+
+export interface Compatibilidade {
+  perfilId: string; imovelId: string;
+  resultado: 'cabe' | 'apertado' | 'nao_cabe';
+  nota: number;                         // 0–100
+  motivos: { codigo: string; texto: string; peso: number }[];
+  financeiro: ResultadoFinanceiro;
+  calculadaEm: string;
+}
+```
+
+---
+
+## 3. Interfaces entre frentes (`shared/contratos/portas.ts`)
+
+```ts
+export interface Coletor {
+  fonte: FonteId;
+  /** Lista tudo o que está ativo na fonte. Deve respeitar robots.txt e rate limit (coleta.md). */
+  listar(ctx: ContextoColeta): AsyncIterable<ImovelBruto>;
+}
+export interface ContextoColeta {
+  fetch: (url: string, init?: RequestInit) => Promise<Response>;   // fetch com UA, rate limit e detecção de bloqueio
+  agora: () => Date;
+  log: (evento: string, dados?: Record<string, unknown>) => void;
+}
+export class BloqueioDetectado extends Error {}                     // 302 → perfdrive, 403, captcha: parar a fonte
+
+export interface Extrator {                                         // frente B (análise)
+  analisar(entrada: EntradaAnalise): Promise<Analise>;
+}
+export interface EntradaAnalise {
+  imovelId: string | null;
+  documentos: { id: string; tipo: TipoDocumento; paginas: string[] }[];  // texto por página, já mascarado
+  contexto: Partial<ImovelBruto>;                                    // dados do CSV/lote
+  modo: 'lote' | 'imediato';                                         // lote = Batch API; imediato = F8
+}
+
+export interface VerificadorCategorico {                            // Jev (D39)
+  verificar(campo: string, valor: string, opcoes: string[], trechos: string[]): Promise<{ escolha: string; probabilidade: number }>;
+}
+
+export interface Notifier {                                         // D9
+  canal: 'email' | 'whatsapp';
+  enviar(msg: MensagemSaida): Promise<{ id: string; status: 'enviado' | 'falhou' | 'suprimido' }>;
+}
+export interface MensagemSaida {
+  destino: string;                // e-mail ou WhatsApp E.164
+  modelo: ModeloMensagem;         // 'resumo_diario' | 'alerta_imediato' | 'resumo_semanal' | 'login' | 'convite' | 'lista_espera' | 'isca_a' | 'isca_b' | 'analise_pronta'
+  dados: Record<string, unknown>;
+  chaveIdempotencia: string;
+}
+
+export interface Geocoder {                                         // fallback online (OpenCage)
+  geocodificar(endereco: string, cidade: string, uf: Uf): Promise<{ lat: number; lng: number; precisao: PrecisaoGeo } | null>;
+}
+export type PrecisaoGeo = 'numero' | 'logradouro' | 'cep' | 'bairro' | 'municipio';
+```
+
+A frente C expõe só funções puras (`shared/regras/index.ts`, ver `regras.md`). O T0 cria esse arquivo como **stub**
+com estas assinaturas (lançando `Error('não implementado')`, mais um `avaliarCompatibilidadeFalsa` determinístico para
+testes de outras frentes); a frente C substitui o corpo sem mudar a assinatura.
+
+```ts
+export interface EntradaRegras {
+  imovel: Imovel; analise: Analise | null; perfil: PerfilFinanceiro; premissas: Premissas;
+  mercado: DadosMercado; ajustes: AjustesUsuario; agora: Date;
+}
+export function calcularFinanceiro(e: EntradaRegras): ResultadoFinanceiro;
+export function avaliarCompatibilidade(e: EntradaRegras): Compatibilidade;
+export function lanceMaximo(e: EntradaRegras): { lanceCentavos: number | null; motivo?: string };
+```
+
+---
+
+## 4. Banco de dados (D1, Drizzle — `shared/db/schema.ts`)
+
+Toda consulta a dado de usuário passa pela camada de dados com dono, como no Garimpo. Tabelas marcadas 🌐 são
+globais (catálogo); 👤 são por usuário.
+
+| Tabela | Colunas principais | Índices |
+|---|---|---|
+| 🌐 `fonte` | id (FonteId), nome, ativa, robots_ok, tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro | — |
+| 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade) |
+| 🌐 `imovel_fts` | FTS5 (endereco, bairro, cidade, descricao), tokenizer `unicode61 remove_diacritics 2` | — |
+| 🌐 `imovel_evento` | id, imovel_id, tipo (`novo`/`preco`/`praca`/`status`/`documento`), antes (json), depois (json), em | (imovel_id, em) |
+| 🌐 `imovel_foto` | id, imovel_id, r2_key, url_origem, credito, ordem, apagar_em | (imovel_id) |
+| 🌐 `edital_caixa` | numero (ex. `00610226`), url, documento_id, leiloeiro, site_leiloeiro, data_leilao_1, data_leilao_2, ids_imoveis (json), indexado_em | — |
+| 🌐/👤 `documento` | id, usuario_id (só upload), tipo, origem (`coleta`/`upload`), url_origem, sha256, r2_key, paginas, paginas_escaneadas, texto_r2_key, texto_status (`pendente`/`pronto`/`falhou`), criado_em, apagar_em | único (sha256) |
+| 🌐 `imovel_documento` | imovel_id, documento_id, papel (`edital`/`matricula`/`regras_modalidade`/`outro`) | PK (imovel_id, documento_id); (documento_id) |
+| 🌐 `lote_analise` | id, batch_id_anthropic, status (`montando`/`enviado`/`concluido`/`falhou`), itens (json: analiseIds), enviado_em, concluido_em, custo_usd | (status) |
+| 🌐/👤 `analise` | id, imovel_id, usuario_id (upload), documento_ids (json), campos (json), riscos (json), resumo, versao_prompt, modelos (json), custo_usd, status, lote_id, criada_em | (imovel_id), (status) |
+| 🌐 `campo_revisao` | id, analise_id, campo, motivo, valor_sugerido (json), valor_corrigido (json), revisado_por, revisado_em | (revisado_em nulo) |
+| 🌐 `processo_citado` | id, analise_id, numero_cnj, tribunal, classe, ultimo_movimento, ultimo_movimento_em, consultado_em | (analise_id) |
+| 🌐 `preco_m2` | id, municipio, distrito, tipo, natureza (`mercado`/`arrematacao`), mediana_centavos_m2, n, periodo_inicio, periodo_fim, fonte | único (municipio, distrito, tipo, natureza, periodo_fim) |
+| 🌐 `aluguel_m2` | municipio, uf, dormitorios (nulo = todos), centavos_m2, referencia (AAAA-MM) | — |
+| 🌐 `enriquecimento` | imovel_id, alagamento_dist_m, score_localizacao, detalhes (json), calculado_em | PK imovel_id |
+| 🌐 `premissa` | chave, valor, descricao, fonte, atualizado_por, atualizado_em | PK chave |
+| 🌐 `regra_modalidade` | modalidade, texto_md, citacao_fonte, revisado_por, revisado_em | PK modalidade |
+| 🌐 `glossario` | chave, termo, curto, longo_md, publicado | PK chave |
+| 🌐 `flag` | chave, ligada, escopo (json), atualizado_por, atualizado_em | PK chave |
+| 👤 `usuario`, `sessao`, `conta`, `verificacao` | Better Auth (+ `papel`: `usuario`/`especialista`/`fundador`) | — |
+| 👤 `perfil_financeiro` | id, usuario_id, nome, dados_cifrados (AES-GCM: valores em R$), objetivo, cidades (json), tipos (json), aceita_ocupado, aceita_reforma, margem_alvo, yield_alvo, criado_em | (usuario_id) |
+| 👤 `compatibilidade` | perfil_id, imovel_id, resultado, nota, motivos (json), financeiro (json), calculada_em | PK (perfil_id, imovel_id); (perfil_id, resultado, nota) |
+| 👤 `ajuste_usuario` | usuario_id, imovel_id, chave, valor, em | PK (usuario_id, imovel_id, chave) |
+| 👤 `favorito` | usuario_id, imovel_id, criado_em | PK (usuario_id, imovel_id) |
+| 👤 `chat_mensagem` | id, usuario_id, imovel_id, documento_id, papel, texto, citacoes (json), tokens_entrada, tokens_saida, criado_em | (usuario_id, imovel_id) |
+| 👤 `cota_uso` | copiado do Garimpo (**M0**): usuario_id, recurso (`chat`/`upload`), periodo (AAAA-MM), usados | PK (usuario_id, recurso, periodo) |
+| 👤 `assinatura`, `pagamento` | copiados do Garimpo (M1). No M0, com a flag `beta_fechado` ligada, todo usuário tem o plano efetivo **Investidor** (função `planoEfetivo(usuario)` em `shared/cotas`) | — |
+| 👤 `preferencia_notificacao` | usuario_id, email_ligado, whatsapp_ligado, frequencia (`imediato`/`diario`/`semanal`), whatsapp_e164, optin_whatsapp_em, descadastro_token | PK usuario_id; único (descadastro_token) |
+| `convite` | id, email, whatsapp, criado_por, usado_por, usado_em, expira_em | único (email), único (whatsapp) |
+| `lista_espera` | id, email (minúsculo, único), aceite_versao, aceite_em, criado_em, convidado_em | — |
+| `lead` | id, origem (`isca_a`/`isca_b`), nome, whatsapp, email, optin_em, validado_em, usuario_id (M1) | único (whatsapp) |
+| `notificacao` | id, destino_tipo (`usuario`/`lead`/`lista_espera`), destino_id, canal, modelo, chave_idempotencia, status, enviado_em, erro | único (chave_idempotencia) |
+| `rastreio_evento` | copiado do Garimpo: id, usuario_id, nome, props (json), em | (nome, em) |
+
+Migrations em expand/contract (regra do Garimpo). Texto completo dos PDFs **não** vai para o D1: fica no R2 em
+`textos/{sha256}.json` (D1 tem limite de 10 GB).
+
+### R2
+| Prefixo | Visibilidade | Conteúdo |
+|---|---|---|
+| `pdfs/{sha256}.pdf` | privado | PDFs originais (edital, matrícula, uploads) |
+| `textos/{sha256}.json` | privado | Texto por página, já mascarado, + mapa de placeholders cifrado |
+| `fotos/{imovel_id}/{n}.webp` | público via CDN | Fotos redimensionadas (D11) |
+
+---
+
+## 5. Filas e cron (motor)
+
+| Fila | Mensagem | Produtor → consumidor |
+|---|---|---|
+| `coleta` | `{ fonte: FonteId }` | cron 05:00 → coletor da fonte |
+| `documentos` | `{ imovelId, tipo, url }` | coletor (A) → baixa o PDF no R2, cria `documento` + `imovel_documento`; quando **todos** os documentos esperados do imóvel existem, enfileira `analise` **uma vez** por imóvel (frente A) |
+| `analise` | `{ imovelId \| null, documentoIds, modo }` | documentos / upload F8 → frente B: extrai o texto de cada documento ainda `pendente` (grava `textos/`, `paginas`, `texto_status`) e analisa (lote ou imediato) |
+| `lote_analise` | `{ loteId }` | cron a cada 30 min → envia e coleta lotes da Batch API |
+| `enriquecer` | `{ imovelId }` | análise concluída → frente D: DataJud e dados de mercado |
+| `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada depois do lote offline → frente A: fallback OpenCage |
+| `compatibilidade` | `{ imovelId } \| { perfilId }` | imóvel novo/alterado ou perfil alterado → recalcula |
+| `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier` |
+
+| Cron | O quê |
+|---|---|
+| `*/1 * * * *` | Dispatcher de jobs (padrão do Garimpo) |
+| 05:00 | Coleta de todas as fontes ativas |
+| a cada 30 min | Lotes da Batch API |
+| 08:00 | Resumo diário (Iniciante) e semanal às segundas (Grátis) |
+| 03:00 | Manutenção (`motor/src/manutencao`, frente H): fotos, uploads e PDFs vencidos apagados; contas marcadas para exclusão apagadas. O **encerramento** de imóveis sumidos acontece na coleta (frente A), não aqui |
+
+Toda mensagem tem `tentativas` com backoff exponencial e fila de mensagens mortas (DLQ) observada no painel.
+
+---
+
+## 6. Eventos de rastreio (D44)
+
+`lista_espera_inscrito`, `convite_aceito`, `cadastro_concluido`, `perfil_criado`, `perfil_editado`,
+`feed_visto`, `ficha_aberta` (imovelId, resultado), `ajuste_feito` (chave), `chat_pergunta`, `upload_edital`,
+`favorito_adicionado`, `comparacao_aberta`, `alerta_enviado`, `alerta_clicado`, `isca_a_enviada`, `isca_b_enviada`
+(M1), `checkout_iniciado`, `assinatura_ativa` (M1).
+
+---
+
+## 7. Rotas HTTP da web (`src/app/api`)
+
+| Rota | Método | Quem | O quê |
+|---|---|---|---|
+| `/api/lista-espera` | POST | público | `{ email, aceiteVersao }` → `{ criado, desde }` |
+| `/api/auth/*` | * | público | Better Auth (Google + link mágico) |
+| `/api/perfis` | GET/POST | usuário | Lista e cria perfis (cota por plano) |
+| `/api/perfis/:id` | GET/PUT/DELETE | dono | |
+| `/api/feed` | GET | usuário | `?perfil=&resultado=&cidade=&tipo=&ordem=&cursor=` → imóveis + compatibilidade |
+| `/api/mapa` | GET | usuário | `?perfil=&bbox=` → pontos leves (id, lat, lng, resultado, preço) |
+| `/api/imoveis/:id` | GET | usuário | Ficha: imóvel + análise + financeiro (com ajustes) + enriquecimento |
+| `/api/imoveis/:id/ajustes` | PUT | usuário | Ajustes de premissas daquele imóvel → recalcula |
+| `/api/imoveis/:id/chat` | POST (stream) | usuário | Pergunta F14 → resposta com citações (cota) |
+| `/api/uploads` | POST | usuário | PDF ou link → `{ analiseId }` (cota) |
+| `/api/analises/:id` | GET | dono | Estado e resultado de upload |
+| `/api/analises/:id/chat` | POST (stream) | dono | Pergunta F14 sobre o edital enviado (cota) — frente B |
+| `/api/conta` | GET/PUT/DELETE | usuário | Dados e preferências de notificação; DELETE marca a conta para exclusão em 24 h (chama `apagarConta()` de `shared/conta`) — frente I2 |
+| `/api/descadastro` | GET | público (token) | Descadastro com um clique — frente H |
+| `/api/favoritos` | GET/POST/DELETE | usuário | |
+| `/api/comparacao` | GET | usuário | `?ids=a,b,c,d` |
+| `/api/glossario` | GET | público | |
+| `/api/interno/*` | * | especialista/fundador | Premissas, revisões, glossário, convites, regras de modalidade, flags (só fundador), saúde |
+| `/saude` | GET | público | Saúde dos Workers (serial) |
