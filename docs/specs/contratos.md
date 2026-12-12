@@ -536,8 +536,9 @@ da conta), `perfil_criado`, `perfil_editado`,
 | `/api/perfis` | GET/POST | usuário | Lista e cria perfis (cota por plano) |
 | `/api/perfis/:id` | GET/PUT/DELETE | dono | |
 | `/api/feed` | GET | usuário | `?perfil=&resultado=&cidade=&tipo=&ordem=&cursor=` → imóveis + compatibilidade |
-| `/api/mapa` | GET | usuário | `?perfil=&bbox=` → pontos leves (id, lat, lng, resultado, preço) |
+| `/api/mapa` | GET | usuário | `?perfil=&bbox=oeste,sul,leste,norte` (`caixaDoMapaSchema`) + os filtros do feed (`resultado` = aba, padrão `cabe`; `tipo`, `financiamento=1`, `desocupado=1`, `busca`) + cursor `depoisDe` (id do último pino) e `limite` (≤ 1000) → `{ pins: PinDoMapa[], proximo: string \| null, semCoordenada: number \| null }` (`semCoordenada` só na 1ª página: quantos da aba ficam fora do mapa) — frente I2 (pedido #72) |
 | `/api/imoveis/:id` | GET | usuário | Ficha: imóvel + análise + financeiro (com ajustes) + enriquecimento |
+| `/api/imoveis/:id?card=1` | GET | usuário | Só `{ card: CardDoFeed }`: o card do pino tocado no mapa, com os números da compatibilidade gravada (os do feed); 404 se o imóvel não está no perfil — frente I2 (pedido #72) |
 | `/api/imoveis/:id/ajustes` | PUT | usuário | Ajustes de premissas daquele imóvel → recalcula |
 | `/api/imoveis/:id/documentos` | GET | usuário | Documentos do catálogo ligados ao imóvel (papel, páginas, estado do texto, quantas citações) — frente I2 |
 | `/api/imoveis/:id/documentos/:documentoId/paginas/:pagina` | GET | usuário | Texto **mascarado** da página (R2), com os trechos citados e quem cita; 404 se o documento não for do catálogo ligado ao imóvel. O PDF original não é servido (tem os dados sem máscara): o original é o link do site oficial — frente I2 |
