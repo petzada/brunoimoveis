@@ -1,0 +1,282 @@
+{
+  "_leia": "Textos dos e-mails e da página de descadastro (G4, fatia 5). RASCUNHO para revisão do fundador. Quem usa: a frente H, nos modelos de shared/email/modelos/. Formato validado por textosDosEmailsSchema (shared/glossario/textos.ts). Variáveis entre chaves duplas ({{nome}}) são preenchidas pela H; cada modelo lista as suas em 'variaveis'. Os rodapés comuns também usam as 'variaveisDosRodapes'. Sem nome ou dado de terceiros, sem linguagem de indicação de compra (PRD 4.5).",
+  "versao": "2026-12-12",
+  "avisoLegal": "Análise automática; não substitui advogado. Confira o edital oficial antes de dar lance.",
+  "variaveisDosRodapes": {
+    "urlConta": "Página Conta, na parte de alertas (URL_BASE + /conta).",
+    "urlDescadastro": "Link de descadastro de um clique (urlDeDescadastro, shared/contratos/notificacoes.ts).",
+    "urlPrivacidade": "URL_BASE + /privacidade."
+  },
+  "rodapes": {
+    "alerta": [
+      "Você recebe este e-mail porque os alertas estão ligados na sua conta.",
+      "Mudar a frequência ou os canais: {{urlConta}}",
+      "Não quer mais receber alertas? Descadastre-se em um clique: {{urlDescadastro}}"
+    ],
+    "transacional": [
+      "Este e-mail é sobre a sua conta. Como tratamos seus dados: {{urlPrivacidade}}"
+    ]
+  },
+  "modelos": [
+    {
+      "modelo": "login",
+      "quando": "A pessoa pede o link de acesso em /entrar (substitui o texto provisório de shared/email/link-magico.ts).",
+      "assunto": "Seu link para entrar",
+      "previa": "Vale por {{validadeMin}} minutos e funciona uma vez só.",
+      "paragrafos": [
+        "Olá,",
+        "Use o botão abaixo para entrar. O link vale por {{validadeMin}} minutos e só funciona uma vez."
+      ],
+      "botao": { "rotulo": "Entrar", "url": "{{urlLink}}" },
+      "depoisDoBotao": [
+        "Se o botão não abrir, copie este endereço no navegador: {{urlLink}}",
+        "Não pediu este acesso? Ignore este e-mail. Ninguém entra na sua conta sem clicar no link."
+      ],
+      "listas": null,
+      "rodape": "transacional",
+      "variaveis": {
+        "urlLink": "Link mágico gerado pelo Better Auth.",
+        "validadeMin": "VALIDADE_DO_LINK_MIN (15)."
+      }
+    },
+    {
+      "modelo": "lista_espera",
+      "quando": "Logo depois da inscrição na lista de espera (POST /api/lista-espera).",
+      "assunto": "Você está na lista de espera",
+      "previa": "Quando a sua vaga abrir, o convite chega neste endereço.",
+      "paragrafos": [
+        "Olá,",
+        "Recebemos seu e-mail: você está na lista de espera desde {{dataInscricao}}.",
+        "Estamos abrindo o acesso aos poucos. Quando a sua vaga abrir, o convite chega neste mesmo endereço.",
+        "Enquanto isso, o glossário explica os termos de leilão em português simples."
+      ],
+      "botao": { "rotulo": "Abrir o glossário", "url": "{{urlGlossario}}" },
+      "depoisDoBotao": [
+        "Não pediu para entrar na lista? Ignore este e-mail ou responda pedindo para sair."
+      ],
+      "listas": null,
+      "rodape": "transacional",
+      "variaveis": {
+        "dataInscricao": "Data da inscrição em São Paulo, como 12/12/2026 (dataEmSaoPaulo).",
+        "urlGlossario": "URL_BASE + /glossario."
+      }
+    },
+    {
+      "modelo": "convite",
+      "quando": "O painel transforma a inscrição em convite (convidar, shared/notificacoes/convites.ts).",
+      "assunto": "Sua vaga abriu: crie sua conta",
+      "previa": "Entre com este e-mail e conte quanto você tem para o imóvel.",
+      "paragrafos": [
+        "Olá,",
+        "A sua vaga no beta abriu. Crie sua conta com este e-mail, pelo Google ou com um link de acesso.",
+        "Depois de entrar, conte quanto você tem e para que quer o imóvel. Mostramos os leilões de São Paulo que cabem no seu bolso, com todos os custos somados e cada número ligado à página do edital de onde saiu."
+      ],
+      "botao": { "rotulo": "Criar minha conta", "url": "{{urlEntrar}}" },
+      "depoisDoBotao": [
+        "Durante o beta o serviço não tem cobrança.",
+        "Se você não esperava este convite, ignore este e-mail."
+      ],
+      "listas": null,
+      "rodape": "transacional",
+      "variaveis": {
+        "urlEntrar": "URL_BASE + /entrar."
+      }
+    },
+    {
+      "modelo": "alerta_imediato",
+      "quando": "Plano Investidor (o beta todo): imóveis novos ou que passaram a caber, agrupados em 15 minutos, até 5 por e-mail; mais as mudanças nos favoritos.",
+      "assunto": "Novidades no seu perfil: {{quantidadeTexto}}",
+      "previa": "Imóveis que apareceram ou passaram a caber no seu bolso agora há pouco.",
+      "paragrafos": [
+        "Olá,",
+        "Separamos o que mudou nos últimos minutos:"
+      ],
+      "botao": { "rotulo": "Ver tudo no feed", "url": "{{urlFeed}}" },
+      "depoisDoBotao": [
+        "Os valores são estimativas com as suas premissas. Abra a ficha para ver de onde sai cada número."
+      ],
+      "listas": {
+        "novos": "Cabem no seu perfil",
+        "favoritos": "Mudou nos seus favoritos"
+      },
+      "rodape": "alerta",
+      "variaveis": {
+        "quantidadeTexto": "'1 imóvel' ou 'N imóveis' (o total de itens do e-mail).",
+        "urlFeed": "URL_BASE + /inicio."
+      }
+    },
+    {
+      "modelo": "resumo_diario",
+      "quando": "Plano Iniciante (e quem escolher 'diário' em Conta): todo dia às 08:00, só se houver novidade.",
+      "assunto": "Seu resumo de {{data}}: {{quantidadeTexto}}",
+      "previa": "O que apareceu desde ontem nos seus perfis e nos seus favoritos.",
+      "paragrafos": [
+        "Bom dia,",
+        "Este é o resumo das últimas 24 horas nos seus perfis e favoritos."
+      ],
+      "botao": { "rotulo": "Ver tudo no feed", "url": "{{urlFeed}}" },
+      "depoisDoBotao": [
+        "Os valores são estimativas com as suas premissas. Abra a ficha para ver de onde sai cada número."
+      ],
+      "listas": {
+        "novos": "Novos que cabem no seu perfil",
+        "favoritos": "Mudou nos seus favoritos"
+      },
+      "rodape": "alerta",
+      "variaveis": {
+        "data": "Dia do resumo em São Paulo, como 12/12.",
+        "quantidadeTexto": "'1 imóvel' ou 'N imóveis'.",
+        "urlFeed": "URL_BASE + /inicio."
+      }
+    },
+    {
+      "modelo": "resumo_semanal",
+      "quando": "Plano Grátis (e quem escolher 'semanal' em Conta): segunda-feira às 08:00, até 5 imóveis, só se houver novidade.",
+      "assunto": "Sua semana no leilão: {{quantidadeTexto}}",
+      "previa": "Os imóveis da semana que cabem no seu bolso e o que mudou nos favoritos.",
+      "paragrafos": [
+        "Bom dia,",
+        "Este é o resumo dos últimos 7 dias nos seus perfis e favoritos."
+      ],
+      "botao": { "rotulo": "Ver tudo no feed", "url": "{{urlFeed}}" },
+      "depoisDoBotao": [
+        "Os valores são estimativas com as suas premissas. Abra a ficha para ver de onde sai cada número."
+      ],
+      "listas": {
+        "novos": "Cabem no seu perfil",
+        "favoritos": "Mudou nos seus favoritos"
+      },
+      "rodape": "alerta",
+      "variaveis": {
+        "quantidadeTexto": "'1 imóvel' ou 'N imóveis'.",
+        "urlFeed": "URL_BASE + /inicio."
+      }
+    },
+    {
+      "modelo": "analise_pronta",
+      "quando": "A análise de um edital enviado (F8) termina com sucesso. Falha não gera e-mail: a tela /analises/[id] mostra o motivo.",
+      "assunto": "A análise do seu edital está pronta",
+      "previa": "Custos, riscos e cada informação com a página de onde saiu.",
+      "paragrafos": [
+        "Olá,",
+        "Terminamos de ler o edital que você enviou em {{dataEnvio}}. A ficha mostra os custos somados, os riscos encontrados e o trecho do documento de cada informação.",
+        "Na própria ficha você pode fazer perguntas sobre o edital."
+      ],
+      "botao": { "rotulo": "Abrir a análise", "url": "{{urlAnalise}}" },
+      "depoisDoBotao": [
+        "O arquivo e a análise ficam guardados por 90 dias e só você vê."
+      ],
+      "listas": null,
+      "rodape": "transacional",
+      "variaveis": {
+        "dataEnvio": "Data do envio em São Paulo, como 12/12/2026.",
+        "urlAnalise": "URL_BASE + /analises/{id}."
+      }
+    },
+    {
+      "modelo": "conta_exclusao_pedida",
+      "quando": "Logo depois de DELETE /api/conta (apagarConta marca a conta). Modelo ainda fora de MODELOS_MENSAGEM: pedido serial.",
+      "assunto": "Recebemos o pedido para apagar sua conta",
+      "previa": "Tudo será apagado em {{dataExclusao}}. Entre antes disso para cancelar.",
+      "paragrafos": [
+        "Olá,",
+        "Recebemos o pedido para apagar a sua conta. Em {{dataExclusao}}, apagamos a conta e tudo o que está nela: perfis, favoritos, ajustes, conversas do chat, editais enviados e preferências de alerta.",
+        "Mudou de ideia? Basta entrar de novo antes disso. O pedido é cancelado na hora."
+      ],
+      "botao": { "rotulo": "Entrar e cancelar", "url": "{{urlEntrar}}" },
+      "depoisDoBotao": [
+        "Não foi você que pediu? Entre pelo botão acima para cancelar e escreva para {{emailContato}}."
+      ],
+      "listas": null,
+      "rodape": "transacional",
+      "variaveis": {
+        "dataExclusao": "apagarEm em São Paulo, com hora, como 13/12/2026 às 14:30.",
+        "urlEntrar": "URL_BASE + /entrar.",
+        "emailContato": "E-mail de contato do encarregado ([PREENCHER] na política de privacidade)."
+      }
+    },
+    {
+      "modelo": "conta_apagada",
+      "quando": "Quando a manutenção apaga a conta de vez (último uso do endereço). Modelo ainda fora de MODELOS_MENSAGEM: pedido serial.",
+      "assunto": "Sua conta foi apagada",
+      "previa": "Apagamos a sua conta e os dados ligados a ela.",
+      "paragrafos": [
+        "Olá,",
+        "Como você pediu, apagamos a sua conta e os dados ligados a ela: perfis, favoritos, ajustes, conversas do chat, editais enviados e preferências de alerta.",
+        "Guardamos só o registro de que este e-mail entrou na lista de espera ou recebeu convite (data e versão do aceite). Para remover também esse registro, escreva para {{emailContato}}.",
+        "Este é o último e-mail que enviamos para este endereço. Se quiser voltar, é só entrar na lista de espera de novo."
+      ],
+      "botao": null,
+      "depoisDoBotao": [],
+      "listas": null,
+      "rodape": "transacional",
+      "variaveis": {
+        "emailContato": "E-mail de contato do encarregado ([PREENCHER] na política de privacidade)."
+      }
+    }
+  ],
+  "itemDeAlerta": {
+    "titulo": "{{tipoImovel}} em {{bairro}}, {{cidade}}",
+    "linhas": [
+      "{{motivo}}",
+      "{{selo}} no perfil {{nomePerfil}}",
+      "Custo total estimado: {{custoTotal}} · lance mínimo: {{lanceMinimo}}",
+      "Leilão: {{dataLeilao}}"
+    ],
+    "linhaDoFavorito": "Está nos seus favoritos",
+    "botao": { "rotulo": "Ver a ficha", "url": "{{urlFicha}}" },
+    "variaveis": {
+      "tipoImovel": "Tipo do imóvel com inicial maiúscula (Apartamento, Casa…).",
+      "bairro": "Bairro ou distrito; sem número nem complemento.",
+      "cidade": "Cidade.",
+      "motivo": "Texto de 'motivos' para o motivo do item, já preenchido.",
+      "selo": "Texto de 'selos' para o resultado no perfil. Em item de favorito sem perfil, troque a linha pela 'linhaDoFavorito'.",
+      "nomePerfil": "Nome do perfil que casou.",
+      "custoTotal": "Custo total estimado em R$, como R$ 312 mil.",
+      "lanceMinimo": "Lance mínimo da praça atual em R$.",
+      "dataLeilao": "Data e hora do próximo leilão em São Paulo; sem data, omita a linha.",
+      "urlFicha": "URL_BASE + /imovel/{id}."
+    }
+  },
+  "motivos": {
+    "novo": "Novo no seu perfil",
+    "passou_a_caber": "Passou a caber no seu perfil",
+    "preco_caiu": "O preço caiu de {{precoAnterior}} para {{precoAtual}}",
+    "segunda_praca": "Foi para o 2º leilão, com lance mínimo de {{lanceMinimo}}",
+    "leilao_48h": "O leilão é em menos de 48 horas: {{dataLeilao}}",
+    "encerrado": "O leilão foi encerrado ou o imóvel saiu de venda"
+  },
+  "variaveisDosMotivos": {
+    "precoAnterior": "Preço antes da mudança, em R$.",
+    "precoAtual": "Preço atual, em R$.",
+    "lanceMinimo": "Lance mínimo do 2º leilão, em R$.",
+    "dataLeilao": "Data e hora do leilão em São Paulo."
+  },
+  "selos": {
+    "cabe": "Cabe",
+    "apertado": "Cabe apertado",
+    "nao_cabe": "Não cabe"
+  },
+  "paginaDeDescadastro": {
+    "confirmar": {
+      "titulo": "Parar de receber alertas?",
+      "texto": "Você deixa de receber alertas e resumos por e-mail. E-mails sobre a sua conta, como o link de acesso, continuam chegando.",
+      "botao": "Sim, parar os alertas"
+    },
+    "feito": {
+      "titulo": "Pronto, você não recebe mais alertas",
+      "texto": "Para voltar a receber, ligue os alertas de novo em Conta.",
+      "link": "Ir para Conta"
+    },
+    "invalido": {
+      "titulo": "Link inválido ou antigo",
+      "texto": "Não conseguimos usar este link. Entre na sua conta e desligue os alertas em Conta.",
+      "link": "Entrar"
+    },
+    "erro": {
+      "titulo": "Não deu certo agora",
+      "texto": "Tivemos um problema ao desligar os alertas. Tente de novo em alguns minutos.",
+      "botao": "Tentar de novo"
+    }
+  }
+}
