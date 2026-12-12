@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { novoId } from '../contratos/ids'
 import { entreUsuarios, global } from '../db/dono'
 import { convite, rastreioEvento, usuario } from '../db/schema'
+import { apagarConta } from '../conta'
 import { gravarFlag } from '../flags'
 import { criarAuth, ERRO_SEM_CONVITE } from './index'
 
@@ -34,11 +35,12 @@ function montar(extra: Partial<Parameters<typeof criarAuth>[0]> = {}) {
   return { auth, enviados }
 }
 
-function pedirLink(auth: ReturnType<typeof criarAuth>, email: string) {
+/** `ip` separa o limite de taxa do link (5 por minuto por IP) entre os testes que pedem vários. */
+function pedirLink(auth: ReturnType<typeof criarAuth>, email: string, ip = '203.0.113.1') {
   return auth.handler(
     new Request(`${BASE}/api/auth/sign-in/magic-link`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: BASE },
+      headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': ip },
       body: JSON.stringify({ email, callbackURL: '/inicio' }),
     }),
   )
@@ -110,6 +112,32 @@ describe('login por link mágico', () => {
       eq(usuario.email, 'livre@exemplo.invalid'),
     )
     expect(linhas[0]).toMatchObject({ papel: 'usuario', emailVerificado: true })
+  })
+
+  it('entrar no prazo de exclusão cancela a exclusão (pedido #17)', async () => {
+    const email = 'arrependida@exemplo.invalid'
+    const entrar = async () => {
+      const { auth, enviados } = montar({ EMAILS_FUNDADORES: email })
+      expect((await pedirLink(auth, email, '203.0.113.17')).status).toBe(200)
+      const { resposta, cookie } = await clicar(auth, enviados[0]!.texto)
+      expect(resposta.status).toBe(302)
+      const sessao = await auth.api.getSession({ headers: new Headers({ cookie }) })
+      return sessao!.user.id
+    }
+    const lerUsuario = async (id: string) =>
+      (await entreUsuarios(env.DB, 'teste').selecionar(usuario, eq(usuario.id, id)))[0]
+
+    const usuarioId = await entrar()
+    await apagarConta(env.DB, usuarioId)
+    expect((await lerUsuario(usuarioId))?.apagarEm).toBeTruthy()
+
+    expect(await entrar()).toBe(usuarioId)
+    expect((await lerUsuario(usuarioId))?.apagarEm).toBeNull()
+    const eventos = await entreUsuarios(env.DB, 'teste').selecionar(
+      rastreioEvento,
+      eq(rastreioEvento.usuarioId, usuarioId),
+    )
+    expect(eventos.filter((e) => e.nome === 'exclusao_cancelada')).toHaveLength(1)
   })
 
   it('o papel não vem do formulário', async () => {

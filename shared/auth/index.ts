@@ -9,6 +9,8 @@
 // - Trava de convite (D30): com a flag `trava_convite` ligada, só cria conta quem tem convite válido
 //   (tabela `convite`) ou é fundador. Quem já tem conta entra normalmente. Vale para o link mágico
 //   (nem envia o e-mail) e para o Google (recusa a criação).
+// - Exclusão de conta (pedido #17): entrar de novo com a conta marcada para exclusão (`apagar_em`)
+//   cancela o pedido, pelo gancho de criação de sessão.
 import type { D1Database } from '@cloudflare/workers-types'
 import { betterAuth } from 'better-auth'
 import { APIError } from 'better-auth/api'
@@ -21,6 +23,7 @@ import { entreUsuarios, global } from '../db/dono'
 import { convite, usuario } from '../db/schema'
 import { provedorDeEmailDoAmbiente } from '../email'
 import { emailDoLinkMagico, VALIDADE_DO_LINK_MIN } from '../email/link-magico'
+import { cancelarExclusaoAoEntrar } from '../conta'
 import { flagLigada } from '../flags'
 import { rastrear } from '../rastreio'
 
@@ -195,6 +198,13 @@ export function criarAuth(ambiente: AmbienteDoLogin, opcoes: OpcoesDoLogin = {})
       }),
     ],
     databaseHooks: {
+      session: {
+        create: {
+          async after(criada) {
+            await cancelarExclusaoAoEntrar(d1, criada.userId)
+          },
+        },
+      },
       user: {
         create: {
           async before(novo) {
