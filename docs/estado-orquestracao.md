@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 4 — Pergunte, upload e comparação
-- **Passo:** 3 — integração (B e I2 mescladas; integrador disparado)
+- **Passo:** 4 — integração concluída (992 testes, e2e 16/16, evals 19/19, bundle web 1,76 MB gzip); PR
 - **Branch da fatia:** fatia-4-pergunte-upload
 - **Branches de subagentes:** —
 - **PR:** —
