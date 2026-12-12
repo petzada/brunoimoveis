@@ -66,10 +66,21 @@ antes — um CNAME/A existente com esse nome faz o deploy falhar. O motor não t
 ## 5. Environment `producao` e segredos no GitHub
 
 ```bash
-gh api -X PUT repos/petzada/brunoimoveis/environments/producao   # cria o environment
-# (opcional) proteção: exigir aprovação do fundador antes de cada deploy, no painel Settings › Environments
+# cria o environment e só deixa a branch main usar os segredos dele (revisão de segurança Z.4): o
+# `workflow_dispatch` roda o deploy.yml da branch escolhida, e uma branch com o arquivo alterado
+# pularia a conferência "Só a main publica"; a regra do environment não depende do arquivo.
+gh api -X PUT repos/petzada/brunoimoveis/environments/producao \
+  -F 'deployment_branch_policy[protected_branches]=false' \
+  -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api -X POST repos/petzada/brunoimoveis/environments/producao/deployment-branch-policies \
+  -f name=main -f type=branch
+# (recomendado) exigir aprovação do fundador antes de cada deploy, no painel Settings › Environments
 gh secret set NOME --env producao --repo petzada/brunoimoveis      # pede o valor sem ecoar
 ```
+
+Variáveis do ambiente local (`AMBIENTE`, `IA_REAL`, `*_BASE_URL`, `WOOVI_API_URL`) nunca entram como
+segredo dos Workers: o `deploy.yml` para no passo "Nenhuma variável do ambiente local nos Workers" se
+achar alguma (apague com `pnpm exec wrangler secret delete NOME --name leiloes-web` ou `leiloes-motor`).
 
 Lista conferida contra `deploy.yml` e operacao.md §2. "Obrigatório" = o `deploy.yml` para no passo "Segredos
 obrigatórios cadastrados", antes de instalar, testar ou tocar na Cloudflare.
