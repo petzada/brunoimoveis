@@ -317,7 +317,7 @@ export interface Notifier {                                         // D9
 }
 export interface MensagemSaida {
   destino: string;                // e-mail ou WhatsApp E.164
-  modelo: ModeloMensagem;         // 'resumo_diario' | 'alerta_imediato' | 'resumo_semanal' | 'login' | 'convite' | 'lista_espera' | 'isca_a' | 'isca_b' | 'analise_pronta'
+  modelo: ModeloMensagem;         // 'resumo_diario' | 'alerta_imediato' | 'resumo_semanal' | 'login' | 'convite' | 'lista_espera' | 'isca_a' | 'isca_b' | 'analise_pronta' | 'conta_exclusao_pedida' | 'conta_apagada' (#86)
   dados: Record<string, unknown>;
   chaveIdempotencia: string;
 }
@@ -608,7 +608,7 @@ Toda consulta com lista fica abaixo de 100 variáveis (blocos de 16 linhas ou 90
   pedido, por, agora?)` → `{ ok, premissa } | { ok: false, motivo: 'chave_desconhecida' | 'valor_invalido' }` (depois
   de `ok`, a rota enfileira `compatibilidade` `{ perfilId }` de `perfisParaRecalcular(d1, { depoisDe?, limite? })`);
   `listarRegrasModalidade`, `regraDaModalidade`, `gravarRegraModalidade(d1, modalidade, pedido, por, agora?)`;
-  `listarGlossario(d1, { soPublicados? })` (alfabético; o `GET /api/glossario` público usa `soPublicados`),
+  `listarGlossario(d1, { soPublicados? })` (ordem alfabética do português, com `Intl.Collator('pt-BR')`: "Ágio" fica no A; #83; o `GET /api/glossario` público usa `soPublicados`),
   `termoDoGlossario(d1, chave, { soPublicado? })`, `gravarTermo`, `apagarTermo`; `listaDeEspera(d1, { situacao?,
   depoisDe?, limite? })` → `InscricaoNaLista[]`, `listarConvites(d1, { depoisDe?, limite? })`, `resumoDosConvites(d1)`
   (convidar continua em `shared/notificacoes/convites.ts`, frente H); `custosDeIa(d1, periodo)` → `CustosDeIa` (dia
@@ -637,7 +637,7 @@ Toda consulta com lista fica abaixo de 100 variáveis (blocos de 16 linhas ou 90
 | `enriquecer` | `{ imovelId }` | análise concluída → frente D: DataJud e dados de mercado |
 | `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada (ou abaixo de `logradouro`) depois do lote offline → frente A: fallback OpenCage |
 | `compatibilidade` | `{ imovelId } \| { perfilId }` | imóvel novo/alterado ou perfil alterado → recalcula |
-| `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier`. Convenção: `dados.destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`) e `dados.destinoId` (id da linha correspondente: `usuario.id`, `lead.id`, `lista_espera.id`, `convite.id`) dizem a quem a mensagem se refere e viram `notificacao.destino_tipo`/`destino_id` |
+| `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier`. Convenção: `dados.destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`/`conta_apagada`) e `dados.destinoId` (id da linha correspondente: `usuario.id`, `lead.id`, `lista_espera.id`, `convite.id`; em `conta_apagada`, o id da conta que a manutenção apaga) dizem a quem a mensagem se refere e viram `notificacao.destino_tipo`/`destino_id`. `conta_apagada` entra com `delaySeconds: 120` antes de a linha do usuário sumir e o consumidor só envia se a conta já não existe (#86) |
 
 | Cron | O quê |
 |---|---|
@@ -695,26 +695,26 @@ da conta), `perfil_criado`, `perfil_editado`,
 | `/api/analises/:id/chat` | POST (stream) | dono | Pergunta F14 sobre o edital enviado, mesmo stream e erros do chat do imóvel (cota `chat`) — frente B |
 | `/api/conta` | GET | usuário | `DadosDaConta` (`dadosDaConta`) — frente I2 |
 | `/api/conta` | PUT | usuário | `pedidoDeContaSchema` (`{ nome?, preferencias? }`) → `DadosDaConta` (`atualizarConta`; ligar WhatsApp sem número → `pedido_invalido`) — frente I2 |
-| `/api/conta` | DELETE | usuário | Marca a conta para exclusão em 24 h (`apagarConta()` de `shared/conta`) → `{ apagarEm }` — frente I2 |
-| `/api/descadastro` | GET | público (token) | `?token=` → página de confirmação ou descadastro direto (`descadastrarPorToken`); token inválido não revela nada — frente H |
-| `/api/descadastro` | POST | público (token) | One-click do RFC 8058 (`List-Unsubscribe=One-Click` no corpo, `?token=` na URL) → 200 sem corpo útil — frente H |
+| `/api/conta` | DELETE | usuário | `pedidoDeApagarContaSchema` (`{ confirmacao: 'APAGAR' }`, sem diferenciar maiúsculas; sem corpo ou outra palavra → 400 `pedido_invalido`) → `ContaMarcadaParaExclusao { apagarEm }`. Marca a conta para exclusão em 24 h (`apagarConta()` de `shared/conta`; repetir não adia), derruba as sessões, vence os cookies do Better Auth e põe na fila o e-mail `conta_exclusao_pedida` (melhor esforço) — frente I2 (#84) |
+| `/api/descadastro` | GET | público (token) | `?token=` → só a página de confirmação, sem mudar nada (antivírus abrem links; #82b); token fora do formato → 404 com "link inválido", sem revelar nada — frente H |
+| `/api/descadastro` | POST | público (token) | One-click do RFC 8058 (`List-Unsubscribe=One-Click` no corpo, `?token=` na URL) → 200 sem corpo útil; formulário da página (`acao`: `parar` padrão, `desfazer`, `semanal`) → página do novo estado; token desconhecido → 404; banco fora → 503 — frente H |
 | `/api/favoritos` | GET | usuário | `ListaDeFavoritos { itens, total, limite }` (`?deslocamento=`) — frente I2 |
 | `/api/favoritos` | POST/DELETE | usuário | `pedidoDeFavoritoSchema` (`{ imovelId }`; no DELETE também `?imovelId=`) → `{ resultado, total }` (POST: `RESULTADOS_DO_FAVORITAR`; `limite` → `ErroDaApi` `limite_de_favoritos`; `imovel_inexistente` → 404) ou `{ removido }` (DELETE). Idempotentes — frente I2 |
 | `/api/comparacao` | GET | usuário | `?ids=a,b,c,d&perfil=` (`pedidoDeComparacaoSchema`) → `DadosDaComparacao`; plano sem comparação → `comparacao_indisponivel` — frente I2 |
 | `/api/glossario` | GET | público | `TermoGlossario[]` publicados, em ordem alfabética (`listarGlossario(d1, { soPublicados: true })`) — frente I2/I1 |
 | `/api/interno/premissas` | GET | especialista/fundador | `PremissaEditavel[]` — frente I3 |
-| `/api/interno/premissas/:chave` | PUT | especialista/fundador | `pedidoDePremissaSchema` → `PremissaEditavel` (`chave_desconhecida` → 404, `valor_invalido` → 400); depois enfileira `compatibilidade` de todos os perfis — frente I3 |
+| `/api/interno/premissas/:chave` | PUT | especialista/fundador | `pedidoDePremissaSchema` → `PremissaEditavel & { perfisEnfileirados, recalculoEnfileirado }` (`chave_desconhecida` → 404, `valor_invalido` → 400); depois enfileira `compatibilidade` de todos os perfis (a premissa vale mesmo se a fila falhar: `recalculoEnfileirado: false`) — frente I3 (#85) |
 | `/api/interno/regras-modalidade` | GET | especialista/fundador | `RegraModalidade[]` — frente I3 |
-| `/api/interno/regras-modalidade/:modalidade` | PUT | especialista/fundador | `pedidoDeRegraModalidadeSchema` → `RegraModalidade` (revisor = quem pediu) — frente I3 |
+| `/api/interno/regras-modalidade/:modalidade` | PUT | especialista/fundador | `pedidoDeRegraModalidadeSchema` → `RegraModalidade` (revisor = quem pediu); modalidade fora de `MODALIDADES` → 404 — frente I3 |
 | `/api/interno/glossario` | GET/POST | especialista/fundador | Todos os termos (com rascunhos) / `pedidoDeTermoSchema` cria ou troca — frente I3 |
-| `/api/interno/glossario/:chave` | DELETE | especialista/fundador | `{ apagado }` — frente I3 |
-| `/api/interno/convites` | GET | especialista/fundador | `{ convites: ConviteDoPainel[], resumo: ResumoDosConvites }` (`paginaDoPainelSchema`) — frente I3 |
-| `/api/interno/convites` | POST | especialista/fundador | `pedidoDeConvitesSchema` → `{ resultados: ({ email } & ResultadoDoConvite)[] }` (um `convidar()` de `shared/notificacoes/convites` por e-mail; mais de um e-mail por pedido só fundador) — frente I3 |
+| `/api/interno/glossario/:chave` | DELETE | especialista/fundador | `{ apagado }`, idempotente (`{ apagado: false }` com 200) — frente I3 |
+| `/api/interno/convites` | GET | especialista/fundador | `{ convites: ConviteDoPainel[], resumo: ResumoDosConvites, proximo: string \| null }` (`paginaDoPainelSchema`; `proximo` = cursor da página seguinte, `null` = acabou) — frente I3 (#85) |
+| `/api/interno/convites` | POST | especialista/fundador | `pedidoDeConvitesSchema` → `{ resultados: ({ email } & ResultadoDoConvite)[] }` (um `convidar()` de `shared/notificacoes/convites` por e-mail, idempotente; mais de um e-mail por pedido só fundador: especialista → 403 antes de qualquer envio; o mesmo e-mail em caixa diferente conta uma vez; fila de e-mail fora → 503 dizendo quantos saíram) — frente I3 (#85) |
 | `/api/interno/lista-espera` | GET | especialista/fundador | `?situacao=&depoisDe=&limite=` → `InscricaoNaLista[]` — frente I3 |
 | `/api/interno/flags` | GET | fundador | `listarFlags` — frente I3 |
 | `/api/interno/flags/:chave` | PUT | fundador | `pedidoDeFlagSchema` → flag gravada (`gravarFlag`); chave fora de `ehChaveFlag` → 404 — frente I3 |
-| `/api/interno/custos` | GET | especialista/fundador | `?de=&ate=` (`periodoDoPainelSchema`) → `CustosDeIa` — frente I3 |
-| `/api/interno/metricas` | GET | especialista/fundador | `?de=&ate=` → `MetricasDoPainel` — frente I3 |
-| `/api/interno/reprocessar` | POST | fundador | `pedidoDeReprocessarSchema` → `ResultadoDoReprocessar` (uma página por pedido; o painel repete com `proximo`) — frente I3 |
-| `/api/interno/*` | * | especialista/fundador | Revisões e saúde (fatias anteriores) |
+| `/api/interno/custos` | GET | especialista/fundador | `?de=&ate=` (`periodoDoPainelSchema`; sem os dois, últimos 30 dias de São Paulo; mais de 366 dias → 400) → `CustosDeIa` — frente I3 (#85) |
+| `/api/interno/metricas` | GET | especialista/fundador | `?de=&ate=` (mesmas regras de custos) → `MetricasDoPainel` — frente I3 (#85) |
+| `/api/interno/reprocessar` | POST | fundador | `pedidoDeReprocessarSchema` (estrito) + cursor em `?depoisDe=` → `ResultadoDoReprocessar` (uma página por pedido; o painel repete com `?depoisDe=<proximo>`) — frente I3 (#85) |
+| `/api/interno/*` | * | especialista/fundador | Revisões e saúde (fatias anteriores). Papel `usuario` → 404 em todas (não revela a rota); especialista → 403 nas só do fundador (flags, reprocessar) |
 | `/saude` | GET | público | Saúde dos Workers (serial) |

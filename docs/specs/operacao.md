@@ -44,6 +44,10 @@ Variáveis não secretas (em `wrangler.jsonc`): `MAPA_ESTILO_URL` (padrão: esti
   - PDFs coletados: enquanto o imóvel estiver ativo + 1 ano;
   - fotos: 90 dias depois do fim do leilão;
   - logs: 30 dias.
+- E-mail sem rastreador: os modelos não têm imagem, pixel nem script, e o rastreio de abertura e de clique da
+  MillionSend (`open_tracking`/`click_tracking`, do domínio; o `POST /emails` não tem campo por e-mail) fica
+  desligado. A manutenção diária confere e desliga (`garantirRastreioDesligadoDaMillionSend`; precisa de uma chave
+  com acesso a domínios; chave só de envio → o resumo da manutenção mostra `rastreio: erro`) (#87).
 - O LLM recebe só o texto mascarado (seção 2 de analise.md). A Anthropic e a OpenRouter entram como operadoras na
   política de privacidade.
 - Os textos legais (D12) — termos de uso, política de privacidade, aviso de "não é recomendação" e LIA — ficam em

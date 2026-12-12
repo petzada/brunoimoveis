@@ -1,5 +1,5 @@
 {
-  "_leia": "Textos dos e-mails e da página de descadastro (G4, fatia 5). RASCUNHO para revisão do fundador. Quem usa: a frente H, nos modelos de shared/email/modelos/. Formato validado por textosDosEmailsSchema (shared/glossario/textos.ts). Variáveis entre chaves duplas ({{nome}}) são preenchidas pela H; cada modelo lista as suas em 'variaveis'. Os rodapés comuns também usam as 'variaveisDosRodapes'. Sem nome ou dado de terceiros, sem linguagem de indicação de compra (PRD 4.5).",
+  "_leia": "Textos dos e-mails e da página de descadastro (G4, fatia 5). RASCUNHO para revisão do fundador. Quem usa: a frente H, nos modelos de shared/email/modelos/. Formato validado por textosDosEmailsSchema (shared/contratos/conteudo.ts). Variáveis entre chaves duplas ({{nome}}) são preenchidas pela H; cada modelo lista as suas em 'variaveis'. Os rodapés comuns também usam as 'variaveisDosRodapes'. Sem nome ou dado de terceiros, sem linguagem de indicação de compra (PRD 4.5).",
   "versao": "2026-12-12",
   "avisoLegal": "Análise automática; não substitui advogado. Confira o edital oficial antes de dar lance.",
   "variaveisDosRodapes": {
@@ -175,7 +175,7 @@
     },
     {
       "modelo": "conta_exclusao_pedida",
-      "quando": "Logo depois de DELETE /api/conta (apagarConta marca a conta). Modelo ainda fora de MODELOS_MENSAGEM: pedido serial.",
+      "quando": "Logo depois de DELETE /api/conta (apagarConta marca a conta). Na fila notificar (shared/notificacoes/conta.ts).",
       "assunto": "Recebemos o pedido para apagar sua conta",
       "previa": "Tudo será apagado em {{dataExclusao}}. Entre antes disso para cancelar.",
       "paragrafos": [
@@ -197,7 +197,7 @@
     },
     {
       "modelo": "conta_apagada",
-      "quando": "Quando a manutenção apaga a conta de vez (último uso do endereço). Modelo ainda fora de MODELOS_MENSAGEM: pedido serial.",
+      "quando": "Quando a manutenção apaga a conta de vez (último uso do endereço). Na fila notificar (shared/notificacoes/conta.ts).",
       "assunto": "Sua conta foi apagada",
       "previa": "Apagamos a sua conta e os dados ligados a ela.",
       "paragrafos": [
