@@ -86,15 +86,22 @@ export interface PaginaDeRevisoes {
   totais?: { revisados: number }
 }
 
+/** Ids por `IN (...)` (limite de 100 variáveis do D1). */
+const IDS_POR_INSTRUCAO = 90
+
 export async function listarRevisoes(
   d1: D1Database,
   pagina: { limite: number; depoisDe?: string },
 ): Promise<PaginaDeRevisoes> {
   const abertas: RevisaoAberta[] = await revisoesAbertas(d1, pagina)
   const ids = [...new Set(abertas.flatMap((item) => (item.imovel ? [item.imovel.id] : [])))]
-  const imoveis = ids.length
-    ? await global(d1).selecionar(imovel, inArray(imovel.id, ids))
-    : ([] as Linha<typeof imovel>[])
+  // Em blocos: a página vai até 200 revisões e o D1 aceita no máximo 100 variáveis por instrução.
+  const imoveis: Linha<typeof imovel>[] = []
+  for (let i = 0; i < ids.length; i += IDS_POR_INSTRUCAO) {
+    imoveis.push(
+      ...(await global(d1).selecionar(imovel, inArray(imovel.id, ids.slice(i, i + IDS_POR_INSTRUCAO)))),
+    )
+  }
   const porId = new Map(imoveis.map((linha) => [linha.id, linha]))
   const revisoes = abertas.map(({ revisao, campoAtual, imovel: doImovel }): ItemDaFila => ({
     id: revisao.id,
