@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 3 — Mercado e mapa
-- **Passo:** 1 — preparo (shared/db de mercado/processos/geocodificação, simulador DataJud)
+- **Passo:** 2 — implementação (preparo pronto: contratos de mercado, shared/db mercado/geocodificação/processos/pins, migration 0007, simuladores DataJud e OpenCage; frentes A, D, I2 disparadas)
 - **Branch da fatia:** fatia-3-mercado-mapa
 - **Branches de subagentes:** —
 - **PR:** —
