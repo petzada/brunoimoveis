@@ -259,10 +259,5 @@ describe('fila analise + lotes da Batch API', { timeout: 60_000 }, () => {
     expect((await lotePorId(env.DB, linha!.loteId!))?.itens).toEqual([id])
   })
 
-  it('upload (imovelId nulo) ainda não é tratado nesta fatia', async () => {
-    const { ambiente, dependencias } = preparar()
-    await expect(
-      consumirAnalise({ imovelId: null, documentoIds: ['doc_x'], modo: 'imediato' }, ambiente, dependencias),
-    ).rejects.toThrow(/fatia 4/)
-  })
+  // Upload (imovelId nulo, F8): ./upload.test.ts.
 })
