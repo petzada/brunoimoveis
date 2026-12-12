@@ -21,11 +21,8 @@ import { extrairTexto } from '../../../shared/analise/texto'
 import { gravarTextoDoDocumento, type LinhaDocumento } from '../../../shared/db/documentos'
 import { flagLigada } from '../../../shared/flags'
 
-/**
- * Flag da transcrição por LLM (pedido serial #52). Ainda fora de `ChaveFlag` (contrato serial): a
- * leitura vale como desligada enquanto a semente não existir.
- */
-export const FLAG_TRANSCRICAO = 'transcricao_llm' as ChaveFlag
+/** Flag da transcrição por LLM (pedido serial #52; semente desligada na migration 0006, #54). */
+export const FLAG_TRANSCRICAO: ChaveFlag = 'transcricao_llm'
 
 export async function transcricaoLigada(d1: AmbienteDoMotor['DB']): Promise<boolean> {
   return flagLigada(d1, FLAG_TRANSCRICAO)

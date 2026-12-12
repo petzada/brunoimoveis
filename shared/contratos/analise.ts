@@ -6,9 +6,11 @@ import {
   campoExtraidoSchema,
   citacaoSchema,
   modalidadeSchema,
+  tipoDocumentoSchema,
   type CampoExtraido,
   type Citacao,
   type Modalidade,
+  type TipoDocumento,
 } from './dominio'
 
 // Valores categóricos ------------------------------------------------------------------------
@@ -245,7 +247,24 @@ export interface Analise {
   custoUsd: number
   status: 'pendente' | 'em_lote' | 'concluida' | 'falhou'
   criadaEm: string
+  /**
+   * Páginas que eram imagem e ficaram sem texto (flag `transcricao_llm` desligada; pedido #55). A
+   * ficha avisa à parte, fora do resumo. Ausente ou vazio: todas as páginas foram lidas.
+   */
+  paginasSemTexto?: PaginasSemTexto[]
 }
+
+/** Páginas sem texto de um documento da análise (1-based). */
+export interface PaginasSemTexto {
+  documentoId: string
+  tipo: TipoDocumento
+  paginas: number[]
+}
+export const paginasSemTextoSchema = z.object({
+  documentoId: z.string().min(1),
+  tipo: tipoDocumentoSchema,
+  paginas: z.array(z.number().int().positive()).min(1),
+}) satisfies z.ZodType<PaginasSemTexto>
 
 export const analiseSchema = z.object({
   id: z.string().min(1),
@@ -259,6 +278,7 @@ export const analiseSchema = z.object({
   custoUsd: z.number().nonnegative(),
   status: z.enum(STATUS_ANALISE),
   criadaEm: z.string(),
+  paginasSemTexto: z.array(paginasSemTextoSchema).optional(),
 })
 
 // Revisão de campo e lotes -------------------------------------------------------------------------

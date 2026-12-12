@@ -147,7 +147,10 @@ describe('fila analise + lotes da Batch API', { timeout: 60_000 }, () => {
       pagina: 3,
     })
     expect(linha!.riscos!.map((r) => r.codigo)).toContain('ocupado')
-    expect(linha!.resumo).toContain('a página 3 da matrícula é imagem e não foi lida')
+    expect(linha!.paginasSemTexto).toEqual([
+      { documentoId: documentoIds[1], tipo: 'matricula', paginas: [3] },
+    ])
+    expect(linha!.resumo).not.toContain('não foi lida')
     expect(linha!.custoUsd).toBeGreaterThan(0)
     expect((await global(env.DB).primeiro(imovel, eq(imovel.id, imovelId)))?.analiseId).toBe(id)
 

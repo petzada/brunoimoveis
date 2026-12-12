@@ -58,6 +58,7 @@ export function analiseDaLinha(linha: Linha<typeof analise>): Analise | null {
     custoUsd: linha.custoUsd,
     status: linha.status,
     criadaEm: linha.criadaEm,
+    ...(linha.paginasSemTexto?.length ? { paginasSemTexto: linha.paginasSemTexto } : {}),
   })
   return lida.success ? (lida.data as Analise) : null
 }

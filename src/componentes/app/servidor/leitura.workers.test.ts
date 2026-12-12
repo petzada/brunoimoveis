@@ -183,6 +183,7 @@ async function analiseConcluida(
     custoUsd: 0.01,
     status: 'concluida',
     criadaEm: new Date().toISOString(),
+    paginasSemTexto: [{ documentoId: matricula, tipo: 'matricula', paginas: [2] }],
   }
   expect(await gravarResultadoDaAnalise(d1, null, analise)).toBe(true)
   return id
@@ -235,6 +236,10 @@ describe('carregarLeitura', () => {
 
     expect(leitura.estado).toBe('concluida')
     expect(leitura.atualizando).toBe(false)
+    // Páginas que eram imagem: campo próprio, fora do resumo (pedido #55).
+    expect(leitura.paginasSemTexto).toEqual([
+      { documentoId: matricula, papel: 'matricula', paginas: [2], podeAbrir: true },
+    ])
     expect(leitura.riscos.map((r) => r.nivel)).toEqual(['alto', 'medio', 'baixo'])
     const [ocupado, penhora] = leitura.riscos
     expect(ocupado).toMatchObject({

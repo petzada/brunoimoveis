@@ -19,6 +19,7 @@ import type {
   DocumentoDaTela,
   LeituraDaFicha,
   PaginaDaTela,
+  PaginasSemTextoDaTela,
   RiscoDaTela,
 } from './servidor/leitura'
 
@@ -200,6 +201,7 @@ export function AbaRiscos({
   return (
     <>
       {leitura.atualizando && <AvisoAtualizando />}
+      <AvisoPaginasSemTexto itens={leitura.paginasSemTexto} linkDaPagina={linkDaPagina} />
       {n.alto === 0 && (
         <Aviso tipo="ok" icone="escudo" titulo="Nenhum risco alto encontrado">
           {riscos.length + naoVerificados.length === 0
@@ -293,6 +295,56 @@ function AvisoAtualizando() {
   )
 }
 
+const DO_PAPEL: Record<string, string> = {
+  edital: 'do edital',
+  matricula: 'da matrícula',
+  regras_modalidade: 'das regras',
+}
+
+/**
+ * Páginas que eram imagem e não foram lidas (pedido #55): a leitura pode ter deixado algo de fora.
+ * Cada página abre no app (lá aparece "Esta página era uma imagem") e o original fica no site oficial.
+ */
+export function AvisoPaginasSemTexto({
+  itens,
+  linkDaPagina,
+}: {
+  itens: PaginasSemTextoDaTela[]
+  linkDaPagina: LinkDaPagina
+}) {
+  if (itens.length === 0) return null
+  const total = itens.reduce((soma, item) => soma + item.paginas.length, 0)
+  return (
+    <Aviso
+      tipo="atencao"
+      icone="alerta"
+      titulo={total === 1 ? 'Uma página não foi lida' : `${total} páginas não foram lidas`}
+    >
+      {total === 1 ? 'Ela é uma imagem' : 'Elas são imagens'} e ficou de fora da leitura:{' '}
+      {itens.map((item, i) => (
+        <span key={item.documentoId}>
+          {i > 0 && '; '}
+          {item.paginas.length === 1 ? 'página ' : 'páginas '}
+          {item.paginas.map((pagina, j) => (
+            <span key={pagina}>
+              {j > 0 && ', '}
+              {item.podeAbrir ? (
+                <Link href={linkDaPagina(item.documentoId, pagina)} scroll={false}>
+                  {pagina}
+                </Link>
+              ) : (
+                pagina
+              )}
+            </span>
+          ))}{' '}
+          {DO_PAPEL[item.papel] ?? 'do documento'}
+        </span>
+      ))}
+      . Confira no documento original.
+    </Aviso>
+  )
+}
+
 /** Bloco do Resumo: o resumo em frases simples e "o que o edital diz", com selo e página. */
 export function ResumoDaLeitura({
   leitura,
@@ -305,6 +357,7 @@ export function ResumoDaLeitura({
   return (
     <>
       {leitura.atualizando && <AvisoAtualizando />}
+      <AvisoPaginasSemTexto itens={leitura.paginasSemTexto} linkDaPagina={linkDaPagina} />
       {leitura.resumo && (
         <section aria-labelledby="resumo-da-leitura" className="resumo-leitura">
           <h3 id="resumo-da-leitura" className="titulo-bloco">

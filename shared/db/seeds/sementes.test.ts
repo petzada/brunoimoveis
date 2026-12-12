@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
-import { CHAVES_FLAG } from '../../contratos/flags'
+import { CHAVES_FLAG, FLAGS_DE_MIGRATIONS_POSTERIORES } from '../../contratos/flags'
 import { CHAVES_PREMISSA } from '../../contratos/regras'
 import { global } from '../dono'
 import { flag, fonte, premissa } from '../schema'
@@ -41,6 +41,16 @@ describe('sementes (migration 0002)', () => {
       'trava_convite',
     ])
     for (const linha of linhas) expect(linha.ligada).toBe(FLAGS_INICIAIS[linha.chave as never])
+  })
+
+  it('flag nova depois da 0002 tem semente desligada na migration indicada', () => {
+    for (const [chave, prefixo] of Object.entries(FLAGS_DE_MIGRATIONS_POSTERIORES)) {
+      const migration = env.MIGRATIONS_DE_TESTE.find((m) => m.name.startsWith(`${prefixo}_`))
+      expect(migration, chave).toBeDefined()
+      expect(migration!.queries.map(normalizar)).toContain(
+        `insert or ignore into flag (chave, ligada) values ('${chave}', 0)`,
+      )
+    }
   })
 
   it('as fontes coletadas existem, desligadas até a frente A revisar o robots.txt', async () => {

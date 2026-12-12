@@ -377,7 +377,7 @@ async function processarResultado(
   }
   // Riscos: os campos vêm da linha (com as correções do especialista que já tenham chegado).
   const campos = linha.campos!
-  const { riscos, resumo } = await concluirAnalise(
+  const { riscos, resumo, paginasSemTexto } = await concluirAnalise(
     resposta,
     documentos,
     contexto,
@@ -392,6 +392,7 @@ async function processarResultado(
       campos,
       riscos,
       resumo,
+      ...(paginasSemTexto.length > 0 ? { paginasSemTexto } : {}),
       custoUsd: (linha.custoUsd ?? 0) + custos.totalUsd,
       modelos: [...new Set([...(linha.modelos ?? []), ...custos.modelos])],
     },

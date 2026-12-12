@@ -6,7 +6,12 @@
 //   `concluirExtracao` e `concluirAnalise` com a resposta de cada etapa.
 // - Modo `imediato`: `analisarImediato` faz tudo em chamadas diretas, com o Sonnet (analise.md §3).
 import type Anthropic from '@anthropic-ai/sdk'
-import { camposVazios, type Analise, type CamposAnalise } from '../contratos/analise'
+import {
+  camposVazios,
+  type Analise,
+  type CamposAnalise,
+  type PaginasSemTexto,
+} from '../contratos/analise'
 import type { ImovelBruto } from '../contratos/dominio'
 import type { EntradaAnalise, Extrator } from '../contratos/portas'
 import { novoId } from '../contratos/ids'
@@ -19,7 +24,7 @@ import { linhasComCitacoes, type BlocoDaResposta } from './parser'
 import type { DocumentoDaAnalise } from './pedidos'
 import { VERSAO_EXTRACAO } from './prompts/extracao.v1'
 import { VERSAO_RISCOS } from './prompts/riscos.v1'
-import { avisoDePaginasSemTexto, concluirRiscos, pedidoDeRiscos } from './riscos'
+import { concluirRiscos, pedidoDeRiscos } from './riscos'
 import { caracteresUteis, MINIMO_DE_CARACTERES } from './texto'
 
 /** Versão dos prompts gravada em `analise.versao_prompt` (mudou → o painel permite reprocessar). */
@@ -111,7 +116,17 @@ export async function concluirExtracao(
   )
 }
 
-/** Etapa 2 concluída (resposta dos riscos): riscos, resumo filtrado e o aviso de páginas sem texto. */
+/** Páginas sem texto de cada documento, para `Analise.paginasSemTexto` (pedido #55). */
+export function paginasSemTextoDaAnalise(documentos: DocumentoComAvisos[]): PaginasSemTexto[] {
+  return documentos
+    .filter((doc) => (doc.paginasSemTexto?.length ?? 0) > 0)
+    .map((doc) => ({ documentoId: doc.id, tipo: doc.tipo, paginas: doc.paginasSemTexto! }))
+}
+
+/**
+ * Etapa 2 concluída (resposta dos riscos): riscos, resumo filtrado e as páginas sem texto, que vão
+ * num campo próprio da análise (a ficha avisa à parte; o resumo não leva o aviso).
+ */
 export async function concluirAnalise(
   resposta: { content: BlocoDaResposta[]; stop_reason?: string | null },
   documentos: DocumentoComAvisos[],
@@ -119,7 +134,7 @@ export async function concluirAnalise(
   campos: CamposAnalise,
   config: ConfiguracaoDaAnalise,
   custos: Custos,
-): Promise<{ riscos: Analise['riscos']; resumo: string }> {
+): Promise<{ riscos: Analise['riscos']; resumo: string; paginasSemTexto: PaginasSemTexto[] }> {
   if (resposta.stop_reason === 'refusal') throw new Error('riscos recusados pelo modelo')
   const { mapa } = pedidoDeRiscos(documentos, contexto, campos)
   const { riscos, resumo } = await concluirRiscos(resposta.content, mapa, campos, {
@@ -129,10 +144,7 @@ export async function concluirAnalise(
     aoCustar: custos.registrar,
     log: config.log,
   })
-  const aviso = avisoDePaginasSemTexto(
-    documentos.map((doc) => ({ tipo: doc.tipo, paginas: doc.paginasSemTexto ?? [] })),
-  )
-  return { riscos, resumo: aviso ? `${resumo} ${aviso}` : resumo }
+  return { riscos, resumo, paginasSemTexto: paginasSemTextoDaAnalise(documentos) }
 }
 
 async function chamar(
@@ -172,7 +184,7 @@ export async function analisarImediato(
   )
   const pedido = pedidoDeRiscos(entrada.documentos, entrada.contexto, campos)
   const respostaRiscos = await chamar(config.ia.anthropic, pedido.params, custos, 'riscos')
-  const { riscos, resumo } = await concluirAnalise(
+  const { riscos, resumo, paginasSemTexto } = await concluirAnalise(
     respostaRiscos as { content: BlocoDaResposta[]; stop_reason: string | null },
     entrada.documentos,
     entrada.contexto,
@@ -193,6 +205,7 @@ export async function analisarImediato(
       custoUsd: custos.totalUsd,
       status: 'concluida',
       criadaEm: meta.criadaEm ?? new Date().toISOString(),
+      ...(paginasSemTexto.length > 0 ? { paginasSemTexto } : {}),
     },
     revisoes,
     custos: custos.chamadas,

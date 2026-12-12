@@ -192,7 +192,7 @@ describe('analisarImediato', () => {
     expect(insistente.analise.resumo).not.toMatch(/recomend|compre/i)
   })
 
-  it('página escaneada sem texto: segue com o que há e sinaliza no resumo', async () => {
+  it('página escaneada sem texto: segue com o que há e sinaliza em campo próprio (fora do resumo)', async () => {
     const sim = simuladorEmMemoria({ roteiros: roteirosDaAnalise() })
     const docs = documentos()
     docs[1] = { ...docs[1]!, paginas: [...docs[1]!.paginas, ''], paginasSemTexto: [3] }
@@ -200,9 +200,10 @@ describe('analisarImediato', () => {
       { imovelId: 'imv_teste', documentos: docs, contexto: {}, modo: 'imediato' },
       { ia: clientesDaIa(env, sim.fetch), jevLigado: false, limiarJev: 0.85 },
     )
-    expect(analise.resumo).toContain(
-      'Atenção: a página 3 da matrícula é imagem e não foi lida; confira no PDF original.',
-    )
+    expect(analise.paginasSemTexto).toEqual([
+      { documentoId: 'doc_matricula', tipo: 'matricula', paginas: [3] },
+    ])
+    expect(analise.resumo).not.toContain('não foi lida')
     expect(sim.pedidos()[0]!.corpo).toContain('[página sem texto: imagem não transcrita]')
   })
 })

@@ -87,6 +87,7 @@ export async function gravarResultadoDaAnalise(
     status: valida.status,
     erro: null,
     concluidaEm: concluida ? agora.toISOString() : null,
+    paginasSemTexto: valida.paginasSemTexto?.length ? valida.paginasSemTexto : null,
   }
   const onde = eq(analise.id, valida.id)
   if (usuarioId) {

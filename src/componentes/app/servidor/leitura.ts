@@ -81,6 +81,15 @@ export interface DocumentoDaTela {
   coletadoEm: string
 }
 
+/** Páginas que eram imagem e ficaram sem texto (`Analise.paginasSemTexto`, pedido #55). */
+export interface PaginasSemTextoDaTela {
+  documentoId: string
+  papel: string
+  paginas: number[]
+  /** O documento está ligado ao imóvel e tem texto: dá para abrir a página no app. */
+  podeAbrir: boolean
+}
+
 export interface LeituraDaFicha {
   estado: EstadoDaAnalise
   /** Há uma análise concluída e outra mais nova rodando (o edital mudou). */
@@ -95,6 +104,8 @@ export interface LeituraDaFicha {
   /** Status dos campos por trás de cada linha de custo (`ItemCusto.chave`). */
   custos: Record<string, { status: StatusCampo; conferidoEm: string | null }>
   documentos: DocumentoDaTela[]
+  /** Páginas não lidas: a ficha avisa à parte (o resumo não leva esse aviso). */
+  paginasSemTexto: PaginasSemTextoDaTela[]
 }
 
 function estadoDe(estado: AnaliseDoImovel): EstadoDaAnalise {
@@ -288,6 +299,15 @@ export async function carregarLeitura(
       : [],
     custos,
     documentos,
+    paginasSemTexto: (analise?.paginasSemTexto ?? []).map((item) => {
+      const doc = porId.get(item.documentoId)
+      return {
+        documentoId: item.documentoId,
+        papel: doc?.papel ?? item.tipo,
+        paginas: item.paginas,
+        podeAbrir: !!doc && doc.textoStatus === 'pronto',
+      }
+    }),
   }
 }
 

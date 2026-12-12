@@ -24,7 +24,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
 import type { Citacao } from '../contratos/dominio'
-import type { CamposAnalise, Risco } from '../contratos/analise'
+import type { CamposAnalise, PaginasSemTexto, Risco } from '../contratos/analise'
 import type { ResultadoFinanceiro } from '../contratos/regras'
 
 const booleano = (nome: string) => integer(nome, { mode: 'boolean' })
@@ -321,6 +321,8 @@ export const analise = sqliteTable(
     /** Por que falhou (status `falhou`), para o painel. Sem dado pessoal. */
     erro: text('erro'),
     concluidaEm: data('concluida_em'),
+    /** `Analise.paginasSemTexto` (pedido #55): páginas escaneadas que ficaram sem texto. */
+    paginasSemTexto: json<PaginasSemTexto[]>('paginas_sem_texto'),
   },
   (t) => [index('analise_imovel_idx').on(t.imovelId), index('analise_status_idx').on(t.status)],
 )
