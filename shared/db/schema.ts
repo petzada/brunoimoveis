@@ -671,7 +671,10 @@ export const notificacao = sqliteTable(
   'notificacao',
   {
     id: text('id').primaryKey(),
-    /** `usuario` / `lead` / `lista_espera` */
+    /**
+     * `usuario` / `lead` / `lista_espera` / `convite`. Vem de `MensagemSaida.dados.destinoTipo` e
+     * `dados.destinoId` (contratos.md §5, fila `notificar`). Texto livre: sem migration.
+     */
     destinoTipo: text('destino_tipo').notNull(),
     destinoId: text('destino_id').notNull(),
     /** `email` / `whatsapp` */

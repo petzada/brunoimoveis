@@ -4,11 +4,10 @@
 // - login (Better Auth, T0): POST /api/auth/sign-in/magic-link e /api/auth/sign-in/social.
 // Cada função devolve um resultado com tipo (nunca lança): a tela escolhe o estado por ele.
 
-/**
- * Versão do texto de aceite LGPD gravada com a inscrição. O texto definitivo da política é da
- * frente G (fatia 5); até lá vale esta data. Pedido serial: mover a constante para `shared/`.
- */
-export const VERSAO_ACEITE_LISTA = '2026-12-12'
+import { VERSAO_ACEITE_LISTA } from '@shared/contratos/aceite'
+
+/** Versão do aceite LGPD (constante compartilhada com a frente H, pedido serial #33). */
+export { VERSAO_ACEITE_LISTA }
 
 /**
  * Para onde o Better Auth manda de volta quando a entrada falha (ele acrescenta `&error=`): a própria

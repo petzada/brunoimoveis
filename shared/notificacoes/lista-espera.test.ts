@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { podeCriarConta } from '../auth'
+import { VERSAO_ACEITE_LISTA } from '../contratos/aceite'
 import type { MensagemSaida } from '../contratos/portas'
 import { global } from '../db/dono'
 import { convite, listaEspera, rastreioEvento } from '../db/schema'
@@ -35,7 +36,7 @@ describe('lista de espera', () => {
 
     const resultado = await inscreverNaListaDeEspera(
       ambiente,
-      { email: `  ${email.toUpperCase()} `, aceiteVersao: '2026-12-12' },
+      { email: `  ${email.toUpperCase()} `, aceiteVersao: VERSAO_ACEITE_LISTA },
       agora,
     )
 
@@ -43,7 +44,7 @@ describe('lista de espera', () => {
     const linha = await global(env.DB).primeiro(listaEspera, eq(listaEspera.email, email))
     expect(linha).toMatchObject({
       email,
-      aceiteVersao: '2026-12-12',
+      aceiteVersao: VERSAO_ACEITE_LISTA,
       aceiteEm: agora.toISOString(),
       convidadoEm: null,
     })

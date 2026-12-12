@@ -27,7 +27,10 @@ export const emailSchema = z
 /** Corpo do `POST /api/lista-espera` (contratos.md §7). */
 export const inscricaoSchema = z.object({
   email: emailSchema,
-  /** Versão do texto de privacidade aceito (ex.: `2026-12-12`). */
+  /**
+   * Versão do texto de privacidade aceito. A web manda `VERSAO_ACEITE_LISTA` (shared/contratos/aceite);
+   * versões antigas continuam aceitas (página em cache), por isso o schema não exige a atual.
+   */
   aceiteVersao: z
     .string({ error: 'Falta a versão do aceite.' })
     .trim()
