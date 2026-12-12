@@ -375,6 +375,9 @@ describe('carregarPagina', () => {
     })
     await env.ARQUIVOS.put(chaveDoTexto(hash), '{"formato":"errado"}')
     expect((await carregarPagina(ambiente, outro, documento.id, 1)).estado).toBe('falhou')
+    // JSON corrompido (não só fora do formato): também `falhou`, sem derrubar a ficha.
+    await env.ARQUIVOS.put(chaveDoTexto(hash), '{"paginas": [')
+    expect((await carregarPagina(ambiente, outro, documento.id, 1)).estado).toBe('falhou')
   })
 
   it('página fora do documento ou documento de outro imóvel: 404', async () => {

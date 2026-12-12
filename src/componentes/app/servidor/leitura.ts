@@ -381,7 +381,9 @@ export async function carregarPagina(
 
   const chave = ligado.documento.textoR2Key ?? chaveDoTexto(ligado.documento.sha256)
   const objeto = await ambiente.ARQUIVOS.get(chave)
-  const lido = objeto ? textoDoDocumentoSchema.safeParse(await objeto.json()) : null
+  // JSON corrompido no R2 vira `falhou` na tela, não 500 na ficha inteira.
+  const json = objeto ? await objeto.json().catch(() => null) : null
+  const lido = json ? textoDoDocumentoSchema.safeParse(json) : null
   if (!lido?.success) {
     console.error('ficha: texto do documento ilegível no R2', { documentoId })
     return { ...base, total: documento.paginas, estado: 'falhou' }
