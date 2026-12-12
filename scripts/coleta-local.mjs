@@ -7,9 +7,11 @@
 //   pnpm dev:motor                       (outro terminal; porta 8787)
 //   pnpm coleta:local
 //
-// Outra sessão pode já estar ouvindo a 8787 (aí as requisições ficam sem resposta): suba o motor em
-// outra porta (`pnpm dev:motor --port 8797`) e rode `PORTA_MOTOR=8797 pnpm coleta:local`. Nunca mate
-// um processo que não é seu.
+// Outra sessão pode já estar ouvindo a 8787 (aí as requisições vão para o motor DELA, com outro D1):
+// confira a porta antes (`netstat -ano | findstr :8787`), suba o motor em uma porta livre
+//   pnpm exec wrangler dev --local --config motor/wrangler.jsonc --port 8797 --persist-to .wrangler/state
+// e rode `PORTA_MOTOR=8797 pnpm coleta:local`. Nunca mate um processo que não é seu. Rode UMA vez: cada
+// chamada é uma coleta de verdade.
 //
 // O `time` é um instante qualquer às 05:00 em São Paulo (08:00 UTC), o horário da rotina de coleta.
 const porta = process.env.PORTA_MOTOR || '8787'
