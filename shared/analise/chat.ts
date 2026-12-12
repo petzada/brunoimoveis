@@ -90,7 +90,10 @@ export function pedidoDoChat(entrada: EntradaDoChat): PedidoDoChat {
         role: 'user',
         content: [
           ...blocos,
-          { type: 'text', text: `${instrucaoDoImovel(entrada.contexto)}\n\nPergunta: ${turno.texto}` },
+          {
+            type: 'text',
+            text: `${instrucaoDoImovel(entrada.contexto)}\n\nPergunta: ${turno.texto}`,
+          },
         ],
       }
     }
@@ -151,7 +154,11 @@ export class FiltroDaResposta {
     this.bruto += pedaco
     let fim = this.decididoAte
     FIM_DE_FRASE.lastIndex = this.decididoAte
-    for (let achado = FIM_DE_FRASE.exec(this.bruto); achado; achado = FIM_DE_FRASE.exec(this.bruto)) {
+    for (
+      let achado = FIM_DE_FRASE.exec(this.bruto);
+      achado;
+      achado = FIM_DE_FRASE.exec(this.bruto)
+    ) {
       fim = achado.index + achado[0].length
     }
     return this.decidirAte(fim)
@@ -217,8 +224,7 @@ export class FiltroDaResposta {
 
 /** O que o núcleo produz enquanto o modelo responde (a rota converte em `EventoDoChat`). */
 export type PassoDoChat =
-  | { tipo: 'texto'; texto: string }
-  | { tipo: 'citacao'; citacao: CitacaoDoChat }
+  { tipo: 'texto'; texto: string } | { tipo: 'citacao'; citacao: CitacaoDoChat }
 
 export interface ResultadoDoChat {
   texto: string
@@ -353,7 +359,9 @@ export async function* responderNoChat(
     recusada: parada === 'refusal',
     filtrada: filtro.filtrou,
     tokensEntrada: uso
-      ? uso.input_tokens + (uso.cache_read_input_tokens ?? 0) + (uso.cache_creation_input_tokens ?? 0)
+      ? uso.input_tokens +
+        (uso.cache_read_input_tokens ?? 0) +
+        (uso.cache_creation_input_tokens ?? 0)
       : null,
     tokensSaida: uso?.output_tokens ?? null,
   }

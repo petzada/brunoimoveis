@@ -70,8 +70,14 @@ describe('pedido do chat', () => {
     expect(texto).toContain('[CPF_1]')
     expect(params.stream).toBe(true)
     expect(params).not.toHaveProperty('temperature')
-    expect((params.system as { cache_control?: unknown }[])[0]?.cache_control).toEqual({ type: 'ephemeral' })
-    const primeira = params.messages[0]!.content as { type: string; citations?: unknown; cache_control?: unknown }[]
+    expect((params.system as { cache_control?: unknown }[])[0]?.cache_control).toEqual({
+      type: 'ephemeral',
+    })
+    const primeira = params.messages[0]!.content as {
+      type: string
+      citations?: unknown
+      cache_control?: unknown
+    }[]
     expect(primeira[0]).toMatchObject({ type: 'document', citations: { enabled: true } })
     expect(primeira[0]?.cache_control).toEqual({ type: 'ephemeral' })
     expect(params.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
@@ -130,7 +136,10 @@ describe('responderNoChat', () => {
         expect(citacao.documentoId).toBe(DOCUMENTOS_DO_CHAT[0]!.id)
       }
       if (caso.espera === 'citacao') {
-        expect(resultado.citacoes.some((c) => c.trecho.includes(caso.trechoEsperado!)), caso.id).toBe(true)
+        expect(
+          resultado.citacoes.some((c) => c.trecho.includes(caso.trechoEsperado!)),
+          caso.id,
+        ).toBe(true)
       }
       if (caso.espera === 'nao_informa') {
         expect(resultado.citacoes, caso.id).toEqual([])
@@ -164,16 +173,25 @@ describe('responderNoChat', () => {
   it('registra o custo da chamada com a operação chat', async () => {
     const { anthropic } = cliente(roteirosDoChat())
     const custos: CustoDeChamada[] = []
-    const { resultado } = await rodar(anthropic, entrada(CASOS_DO_CHAT[0]!.pergunta), (c) => custos.push(c))
+    const { resultado } = await rodar(anthropic, entrada(CASOS_DO_CHAT[0]!.pergunta), (c) =>
+      custos.push(c),
+    )
     expect(custos).toHaveLength(1)
-    expect(custos[0]).toMatchObject({ operacao: 'chat', provedor: 'anthropic', imovelId: 'imv_teste' })
+    expect(custos[0]).toMatchObject({
+      operacao: 'chat',
+      provedor: 'anthropic',
+      imovelId: 'imv_teste',
+    })
     expect(resultado.tokensEntrada).toBeGreaterThan(0)
     expect(resultado.tokensSaida).toBeGreaterThan(0)
   })
 
   it('recusa do modelo vira `recusada`', async () => {
     const { anthropic } = cliente([
-      { quando: { stream: true }, resposta: { blocos: [{ texto: 'Não posso.' }], stopReason: 'refusal' } },
+      {
+        quando: { stream: true },
+        resposta: { blocos: [{ texto: 'Não posso.' }], stopReason: 'refusal' },
+      },
     ])
     const { resultado } = await rodar(anthropic, entrada('Pergunta qualquer?'))
     expect(resultado.recusada).toBe(true)
@@ -188,7 +206,9 @@ describe('responderNoChat', () => {
       },
     ])
     const custos: CustoDeChamada[] = []
-    const falha = await rodar(anthropic, entrada('Pergunta?'), (c) => custos.push(c)).catch((e) => e)
+    const falha = await rodar(anthropic, entrada('Pergunta?'), (c) => custos.push(c)).catch(
+      (e) => e,
+    )
     expect(falha).toBeInstanceOf(FalhaNoChat)
     expect((falha as FalhaNoChat).custo?.operacao).toBe('chat')
     expect(custos).toHaveLength(1)

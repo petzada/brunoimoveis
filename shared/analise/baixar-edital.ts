@@ -29,7 +29,8 @@ export type MotivoDoLink = (typeof MOTIVOS_DO_LINK)[number]
 
 const MENSAGENS: Record<MotivoDoLink, string> = {
   link_invalido: 'Use um link https de um site público.',
-  robots: 'Esse site não permite que robôs baixem o arquivo. Baixe o PDF no site e envie o arquivo aqui.',
+  robots:
+    'Esse site não permite que robôs baixem o arquivo. Baixe o PDF no site e envie o arquivo aqui.',
   bloqueio: 'O site não deixou baixar o arquivo. Baixe o PDF no site e envie o arquivo aqui.',
   grande: 'O arquivo desse link passa de 30 MB.',
   nao_pdf: 'Esse link não leva direto a um PDF. Abra o link, baixe o PDF e envie o arquivo aqui.',

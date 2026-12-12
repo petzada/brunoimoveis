@@ -100,7 +100,8 @@ async function lerPedido(
       return { tipo: 'erro', resposta: erroDaApi('arquivo_grande', MENSAGEM_GRANDE) }
     }
     const pdf = new Uint8Array(await arquivo.arrayBuffer())
-    if (!ehPdf(pdf)) return { tipo: 'erro', resposta: erroDaApi('arquivo_invalido', MENSAGEM_NAO_PDF) }
+    if (!ehPdf(pdf))
+      return { tipo: 'erro', resposta: erroDaApi('arquivo_invalido', MENSAGEM_NAO_PDF) }
     return { tipo: 'arquivo', pdf }
   }
 
@@ -111,7 +112,10 @@ async function lerPedido(
     } catch {
       return {
         tipo: 'erro',
-        resposta: erroDaApi('pedido_invalido', 'Não entendemos o pedido. Recarregue a página e tente de novo.'),
+        resposta: erroDaApi(
+          'pedido_invalido',
+          'Não entendemos o pedido. Recarregue a página e tente de novo.',
+        ),
       }
     }
     if (corpo.declaraDireitoDeUso !== true) {
@@ -206,14 +210,20 @@ export async function tratarUpload(
     log('upload_falhou', { erro: mensagemDoErro(erro) })
     await devolverCota(DB, usuarioId, 'upload', agora())
     if (analiseId) await marcarAnaliseFalhou(DB, usuarioId, analiseId, 'upload: não enfileirou')
-    return json({ erro: 'Não conseguimos receber o edital agora. Tente de novo em instantes.' }, 500)
+    return json(
+      { erro: 'Não conseguimos receber o edital agora. Tente de novo em instantes.' },
+      500,
+    )
   }
   await rastrear(DB, 'upload_edital', { origem: recebido.tipo, repetido: false }, usuarioId)
   return json({ analiseId } satisfies UploadAceito, 202)
 }
 
 /** `GET /api/uploads`: os uploads do usuário, mais novo primeiro. */
-export async function tratarUploads(_requisicao: Request, sessao: SessaoDasRotas): Promise<Response> {
+export async function tratarUploads(
+  _requisicao: Request,
+  sessao: SessaoDasRotas,
+): Promise<Response> {
   return json(await uploadsDoUsuario(sessao.ambiente.DB, sessao.usuarioId))
 }
 

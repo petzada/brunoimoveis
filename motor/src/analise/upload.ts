@@ -20,10 +20,7 @@ import { clientesDaIa } from '../../../shared/analise/ia'
 import { contarPaginas } from '../../../shared/analise/texto'
 import { lerTextoGuardado } from '../../../shared/analise/texto-guardado'
 import { TranscritorClaude } from '../../../shared/analise/transcritor'
-import {
-  devolverCotaNaFalha,
-  MOTIVOS_DA_FALHA_DO_UPLOAD,
-} from '../../../shared/analise/upload'
+import { devolverCotaNaFalha, MOTIVOS_DA_FALHA_DO_UPLOAD } from '../../../shared/analise/upload'
 import type { AmbienteDoMotor } from '../../../shared/contratos/ambiente'
 import type { MensagensDasFilas } from '../../../shared/contratos/filas'
 import { PAGINAS_MAXIMAS_DO_UPLOAD } from '../../../shared/contratos/upload'
@@ -118,7 +115,10 @@ export async function consumirUpload(
     try {
       const documentos = await documentosPorIds(ambiente.DB, usuarioId, documentoIds)
       if (documentos.length !== documentoIds.length) {
-        throw new FalhaDoUpload(MOTIVOS_DA_FALHA_DO_UPLOAD.documento_ausente, 'documento do upload não encontrado')
+        throw new FalhaDoUpload(
+          MOTIVOS_DA_FALHA_DO_UPLOAD.documento_ausente,
+          'documento do upload não encontrado',
+        )
       }
       for (const documento of documentos) {
         const paginas = await paginasDoDocumento(ambiente, documento)
@@ -163,8 +163,13 @@ export async function consumirUpload(
           : `${MOTIVOS_DA_FALHA_DO_UPLOAD.analise}: ${erro instanceof Error ? erro.message : String(erro)}`
       await marcarAnaliseFalhou(ambiente.DB, usuarioId, linha.id, motivo)
       const devolveu = devolverCotaNaFalha(custos.chamadas.length > 0)
-      if (devolveu) await devolverCota(ambiente.DB, usuarioId, 'upload', agora())
-      log('upload_falhou', { analiseId: linha.id, motivo: motivo.split(':')[0], cotaDevolvida: devolveu })
+      // Devolve no período do aceite (a cota foi gasta quando a análise nasceu), não no de agora.
+      if (devolveu) await devolverCota(ambiente.DB, usuarioId, 'upload', new Date(linha.criadaEm))
+      log('upload_falhou', {
+        analiseId: linha.id,
+        motivo: motivo.split(':')[0],
+        cotaDevolvida: devolveu,
+      })
     }
     await registrarCustos(ambiente, custos.chamadas, agora())
   }

@@ -14,7 +14,11 @@ import { lerEventosDoChat, type EventoDoChat } from '../../contratos/chat'
 import { novoId } from '../../contratos/ids'
 import { erroDaApiSchema } from '../../contratos/respostas'
 import { periodoDaCota, situacaoDaCota } from '../../cotas'
-import { gravarDocumento, gravarTextoDoDocumento, ligarDocumentoAoImovel } from '../../db/documentos'
+import {
+  gravarDocumento,
+  gravarTextoDoDocumento,
+  ligarDocumentoAoImovel,
+} from '../../db/documentos'
 import { doUsuario, global } from '../../db/dono'
 import { chatMensagem, cotaUso, custoIa, imovel } from '../../db/schema'
 import { criarUsuarioDeTeste, testarIsolamento } from '../../db/testes/isolamento'
@@ -26,8 +30,13 @@ const ambiente = env as unknown as AmbienteDasRotas
 let sequencia = 0
 
 async function textoNoR2(paginas: string[]) {
-  const sha256 = await sha256DoConteudo(new TextEncoder().encode(`${paginas.join('|')}#${++sequencia}#${Math.random()}`))
-  await env.ARQUIVOS.put(chaveDoTexto(sha256), JSON.stringify({ paginas, escaneadas: [], mapaCifrado: null }))
+  const sha256 = await sha256DoConteudo(
+    new TextEncoder().encode(`${paginas.join('|')}#${++sequencia}#${Math.random()}`),
+  )
+  await env.ARQUIVOS.put(
+    chaveDoTexto(sha256),
+    JSON.stringify({ paginas, escaneadas: [], mapaCifrado: null }),
+  )
   return sha256
 }
 
@@ -45,7 +54,11 @@ async function imovelComEdital(d1: D1Database, comTexto = true): Promise<string>
     linkOficial: 'https://exemplo.invalid/imovel',
   })
   const sha256 = await textoNoR2(EDITAL_SFI)
-  const { documento } = await gravarDocumento(d1, null, { tipo: 'edital', origem: 'coleta', sha256 })
+  const { documento } = await gravarDocumento(d1, null, {
+    tipo: 'edital',
+    origem: 'coleta',
+    sha256,
+  })
   await ligarDocumentoAoImovel(d1, { imovelId, documentoId: documento.id, papel: 'edital' })
   if (comTexto) {
     await gravarTextoDoDocumento(d1, null, documento.id, {
@@ -61,7 +74,10 @@ async function imovelComEdital(d1: D1Database, comTexto = true): Promise<string>
 /** Upload do usuário com o texto pronto (como depois da fila `analise`). */
 async function uploadComTexto(d1: D1Database, usuarioId: string): Promise<string> {
   const sha256 = await textoNoR2(EDITAL_SFI)
-  const { analiseId, documentoId } = await registrarUpload(d1, usuarioId, { sha256, versaoPrompt: 'teste' })
+  const { analiseId, documentoId } = await registrarUpload(d1, usuarioId, {
+    sha256,
+    versaoPrompt: 'teste',
+  })
   await gravarTextoDoDocumento(d1, usuarioId, documentoId, {
     paginas: EDITAL_SFI.length,
     paginasEscaneadas: 0,
@@ -126,7 +142,10 @@ describe('POST …/chat (stream)', () => {
       sessao(usuarioId),
       { tipo: 'imovel', id: imovelId },
     )
-    const corpo = (await conversa.json()) as { mensagens: { papel: string; texto: string }[]; cota: { usados: number } }
+    const corpo = (await conversa.json()) as {
+      mensagens: { papel: string; texto: string }[]
+      cota: { usados: number }
+    }
     expect(corpo.mensagens.map((m) => m.papel)).toEqual(['usuario', 'assistente'])
     expect(corpo.cota.usados).toBe(1)
     const custos = await global(env.DB).selecionar(custoIa, eq(custoIa.imovelId, imovelId))
@@ -138,14 +157,22 @@ describe('POST …/chat (stream)', () => {
     const analiseId = await uploadComTexto(env.DB, usuarioId)
     const caso = CASOS_DO_CHAT.find((c) => c.id === 'vaga-garagem')!
     const lidos = await eventos(
-      await tratarPergunta(pedido(caso.pergunta), sessao(usuarioId), { tipo: 'analise', id: analiseId }, dependencias()),
+      await tratarPergunta(
+        pedido(caso.pergunta),
+        sessao(usuarioId),
+        { tipo: 'analise', id: analiseId },
+        dependencias(),
+      ),
     )
     const fim = lidos.at(-1)
     expect(fim?.tipo).toBe('fim')
     if (fim?.tipo !== 'fim') return
     // "o edital não informa" = resposta sem citação (pedido #78 g)
     expect(fim.resposta.citacoes).toEqual([])
-    const gravadas = await doUsuario(env.DB, usuarioId).selecionar(chatMensagem, eq(chatMensagem.analiseId, analiseId))
+    const gravadas = await doUsuario(env.DB, usuarioId).selecionar(
+      chatMensagem,
+      eq(chatMensagem.analiseId, analiseId),
+    )
     expect(gravadas).toHaveLength(2)
   })
 
@@ -154,7 +181,12 @@ describe('POST …/chat (stream)', () => {
     const imovelId = await imovelComEdital(env.DB)
     const caso = CASOS_DO_CHAT.find((c) => c.id === 'vale-a-pena')!
     const lidos = await eventos(
-      await tratarPergunta(pedido(caso.pergunta), sessao(usuarioId), { tipo: 'imovel', id: imovelId }, dependencias()),
+      await tratarPergunta(
+        pedido(caso.pergunta),
+        sessao(usuarioId),
+        { tipo: 'imovel', id: imovelId },
+        dependencias(),
+      ),
     )
     const corpo = JSON.stringify(lidos)
     expect(corpo).not.toMatch(/recomend|compre|bom neg/i)
@@ -192,7 +224,12 @@ describe('POST …/chat (stream)', () => {
         pedido('Pergunta estranha?'),
         sessao(usuarioId),
         { tipo: 'imovel', id: imovelId },
-        dependencias([{ quando: { stream: true }, resposta: { blocos: [{ texto: 'Não.' }], stopReason: 'refusal' } }]),
+        dependencias([
+          {
+            quando: { stream: true },
+            resposta: { blocos: [{ texto: 'Não.' }], stopReason: 'refusal' },
+          },
+        ]),
       ),
     )
     expect(lidos.at(-1)).toMatchObject({ tipo: 'erro', codigo: 'recusado' })
@@ -211,7 +248,12 @@ describe('POST …/chat: erros antes do stream (ErroDaApi)', () => {
     const imovelId = await imovelComEdital(env.DB)
     for (const pergunta of ['   ', 'x'.repeat(1001), 42]) {
       const { status, corpo } = await erro(
-        await tratarPergunta(pedido(pergunta), sessao(usuarioId), { tipo: 'imovel', id: imovelId }, dependencias()),
+        await tratarPergunta(
+          pedido(pergunta),
+          sessao(usuarioId),
+          { tipo: 'imovel', id: imovelId },
+          dependencias(),
+        ),
       )
       expect(status).toBe(400)
       expect(corpo.codigo).toBe('pedido_invalido')
@@ -223,7 +265,12 @@ describe('POST …/chat: erros antes do stream (ErroDaApi)', () => {
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'sem-imovel')
     for (const id of [novoId('imv'), 'qualquer-coisa']) {
       const { status, corpo } = await erro(
-        await tratarPergunta(pedido('Oi?'), sessao(usuarioId), { tipo: 'imovel', id }, dependencias()),
+        await tratarPergunta(
+          pedido('Oi?'),
+          sessao(usuarioId),
+          { tipo: 'imovel', id },
+          dependencias(),
+        ),
       )
       expect(status).toBe(404)
       expect(corpo.codigo).toBe('nao_encontrado')
@@ -234,7 +281,12 @@ describe('POST …/chat: erros antes do stream (ErroDaApi)', () => {
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'sem-texto')
     const imovelId = await imovelComEdital(env.DB, false)
     const { status, corpo } = await erro(
-      await tratarPergunta(pedido('Oi?'), sessao(usuarioId), { tipo: 'imovel', id: imovelId }, dependencias()),
+      await tratarPergunta(
+        pedido('Oi?'),
+        sessao(usuarioId),
+        { tipo: 'imovel', id: imovelId },
+        dependencias(),
+      ),
     )
     expect(status).toBe(409)
     expect(corpo.codigo).toBe('sem_documentos')
@@ -251,7 +303,12 @@ describe('POST …/chat: erros antes do stream (ErroDaApi)', () => {
       usados: situacao.limite,
     })
     const { status, corpo } = await erro(
-      await tratarPergunta(pedido('Oi?'), sessao(usuarioId), { tipo: 'imovel', id: imovelId }, dependencias()),
+      await tratarPergunta(
+        pedido('Oi?'),
+        sessao(usuarioId),
+        { tipo: 'imovel', id: imovelId },
+        dependencias(),
+      ),
     )
     expect(status).toBe(403)
     expect(corpo.codigo).toBe('cota_esgotada')
@@ -262,10 +319,15 @@ describe('POST …/chat: erros antes do stream (ErroDaApi)', () => {
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'taxa')
     const imovelId = await imovelComEdital(env.DB)
     const { status, corpo } = await erro(
-      await tratarPergunta(pedido('Oi?'), sessao(usuarioId), { tipo: 'imovel', id: imovelId }, {
-        ...dependencias(),
-        limite: { permitir: () => false },
-      }),
+      await tratarPergunta(
+        pedido('Oi?'),
+        sessao(usuarioId),
+        { tipo: 'imovel', id: imovelId },
+        {
+          ...dependencias(),
+          limite: { permitir: () => false },
+        },
+      ),
     )
     expect(status).toBe(429)
     expect(corpo.codigo).toBe('limite_de_taxa')
@@ -294,22 +356,38 @@ testarIsolamento('chat F14 (rotas)', {
       { tipo: 'imovel' as const, id: imovelId },
     ]) {
       await eventos(
-        await tratarPergunta(pedido(CASOS_DO_CHAT[0]!.pergunta), sessao(usuarioA), alvo, dependencias()),
+        await tratarPergunta(
+          pedido(CASOS_DO_CHAT[0]!.pergunta),
+          sessao(usuarioA),
+          alvo,
+          dependencias(),
+        ),
       )
     }
     return { analiseId, imovelId }
   },
   tentativas: {
     'ler a conversa do upload de A': async (_d1, b, { analiseId }) => {
-      const resposta = await tratarConversa(new Request('https://leiloes.teste/x'), sessao(b), { tipo: 'analise', id: analiseId })
+      const resposta = await tratarConversa(new Request('https://leiloes.teste/x'), sessao(b), {
+        tipo: 'analise',
+        id: analiseId,
+      })
       return resposta.ok ? resposta.json() : null
     },
     'perguntar sobre o upload de A': async (_d1, b, { analiseId }) => {
-      const resposta = await tratarPergunta(pedido('Oi?'), sessao(b), { tipo: 'analise', id: analiseId }, dependencias())
+      const resposta = await tratarPergunta(
+        pedido('Oi?'),
+        sessao(b),
+        { tipo: 'analise', id: analiseId },
+        dependencias(),
+      )
       return resposta.ok ? eventos(resposta) : null
     },
     'ver as mensagens de A sobre o imóvel': async (_d1, b, { imovelId }) => {
-      const resposta = await tratarConversa(new Request('https://leiloes.teste/x'), sessao(b), { tipo: 'imovel', id: imovelId })
+      const resposta = await tratarConversa(new Request('https://leiloes.teste/x'), sessao(b), {
+        tipo: 'imovel',
+        id: imovelId,
+      })
       const corpo = (await resposta.json()) as { mensagens: unknown[] }
       return corpo.mensagens
     },

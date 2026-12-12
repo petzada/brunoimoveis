@@ -17,7 +17,7 @@ import { doUsuario } from '../../db/dono'
 import { analise, cotaUso, documento } from '../../db/schema'
 import { criarUsuarioDeTeste, testarIsolamento } from '../../db/testes/isolamento'
 import type { AmbienteDasRotas, SessaoDasRotas } from './comum'
-import { tratarSituacao, tratarUpload, tratarUploads, type DependenciasDoUpload } from './upload'
+import { tratarSituacao, tratarUpload, tratarUploads } from './upload'
 
 let sequencia = 0
 /** PDF sintético único por teste (o sha256 é por conteúdo). */
@@ -32,11 +32,17 @@ function ambienteDeTeste() {
   return { ambiente, enviadas }
 }
 
-const sessao = (usuarioId: string, ambiente: AmbienteDasRotas): SessaoDasRotas => ({ usuarioId, ambiente })
+const sessao = (usuarioId: string, ambiente: AmbienteDasRotas): SessaoDasRotas => ({
+  usuarioId,
+  ambiente,
+})
 
 function pedidoDeArquivo(pdf: Uint8Array, declaracao: string | null = 'true') {
   const formulario = new FormData()
-  formulario.append('arquivo', new File([pdf as BlobPart], 'edital.pdf', { type: 'application/pdf' }))
+  formulario.append(
+    'arquivo',
+    new File([pdf as BlobPart], 'edital.pdf', { type: 'application/pdf' }),
+  )
   if (declaracao !== null) formulario.append('declaraDireitoDeUso', declaracao)
   return new Request('https://leiloes.teste/api/uploads', { method: 'POST', body: formulario })
 }
@@ -85,11 +91,19 @@ describe('POST /api/uploads (arquivo)', () => {
     expect(await usadosNoUpload(usuarioId)).toBe(1)
 
     const situacao = situacaoDoUploadSchema.parse(
-      await (await tratarSituacao(new Request('https://leiloes.teste/x'), sessao(usuarioId, ambiente), analiseId)).json(),
+      await (
+        await tratarSituacao(
+          new Request('https://leiloes.teste/x'),
+          sessao(usuarioId, ambiente),
+          analiseId,
+        )
+      ).json(),
     )
     expect(situacao.etapa).toBe('lendo_documento')
     expect(situacao.apagarEm).not.toBeNull()
-    const lista = (await (await tratarUploads(new Request('https://leiloes.teste/x'), sessao(usuarioId, ambiente))).json()) as { analiseId: string }[]
+    const lista = (await (
+      await tratarUploads(new Request('https://leiloes.teste/x'), sessao(usuarioId, ambiente))
+    ).json()) as { analiseId: string }[]
     expect(lista.map((u) => u.analiseId)).toEqual([analiseId])
   })
 
@@ -97,7 +111,9 @@ describe('POST /api/uploads (arquivo)', () => {
     const { ambiente, enviadas } = ambienteDeTeste()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'repetido')
     const pdf = pdfUnico()
-    const primeira = (await (await tratarUpload(pedidoDeArquivo(pdf), sessao(usuarioId, ambiente))).json()) as { analiseId: string }
+    const primeira = (await (
+      await tratarUpload(pedidoDeArquivo(pdf), sessao(usuarioId, ambiente))
+    ).json()) as { analiseId: string }
     const repetida = await tratarUpload(pedidoDeArquivo(pdf), sessao(usuarioId, ambiente))
     expect(repetida.status).toBe(200)
     expect(await repetida.json()).toEqual(primeira)
@@ -118,17 +134,28 @@ describe('POST /api/uploads (arquivo)', () => {
     const casos: [Request, number, string][] = [
       [pedidoDeArquivo(pdfUnico(), null), 400, 'sem_declaracao'],
       [pedidoDeArquivo(pdfUnico(), 'false'), 400, 'sem_declaracao'],
-      [pedidoDeArquivo(new TextEncoder().encode('<html>não sou PDF</html>')), 415, 'arquivo_invalido'],
+      [
+        pedidoDeArquivo(new TextEncoder().encode('<html>não sou PDF</html>')),
+        415,
+        'arquivo_invalido',
+      ],
       [
         new Request('https://leiloes.teste/api/uploads', {
           method: 'POST',
-          headers: { 'content-type': 'multipart/form-data; boundary=x', 'content-length': String(TAMANHO_MAXIMO_DO_UPLOAD * 2) },
+          headers: {
+            'content-type': 'multipart/form-data; boundary=x',
+            'content-length': String(TAMANHO_MAXIMO_DO_UPLOAD * 2),
+          },
           body: '--x--',
         }),
         413,
         'arquivo_grande',
       ],
-      [new Request('https://leiloes.teste/api/uploads', { method: 'POST', body: 'texto' }), 400, 'pedido_invalido'],
+      [
+        new Request('https://leiloes.teste/api/uploads', { method: 'POST', body: 'texto' }),
+        400,
+        'pedido_invalido',
+      ],
     ]
     for (const [pedido, status, codigo] of casos) {
       const lido = await erro(await tratarUpload(pedido, sessao(usuarioId, ambiente)))
@@ -148,12 +175,16 @@ describe('POST /api/uploads (arquivo)', () => {
       periodo: periodoDaCota(situacao.plano, new Date()),
       usados: situacao.limite,
     })
-    const esgotada = await erro(await tratarUpload(pedidoDeArquivo(pdfUnico()), sessao(usuarioId, ambiente)))
+    const esgotada = await erro(
+      await tratarUpload(pedidoDeArquivo(pdfUnico()), sessao(usuarioId, ambiente)),
+    )
     expect(esgotada.status).toBe(403)
     expect(esgotada.corpo).toMatchObject({ codigo: 'cota_esgotada', cota: { restantes: 0 } })
 
     const taxa = await erro(
-      await tratarUpload(pedidoDeArquivo(pdfUnico()), sessao(usuarioId, ambiente), { limite: { permitir: () => false } }),
+      await tratarUpload(pedidoDeArquivo(pdfUnico()), sessao(usuarioId, ambiente), {
+        limite: { permitir: () => false },
+      }),
     )
     expect(taxa.status).toBe(429)
   })
@@ -164,7 +195,9 @@ describe('POST /api/uploads (arquivo)', () => {
       ...env,
       FILA_ANALISE: { send: vi.fn(async () => Promise.reject(new Error('fila fora do ar'))) },
     } as unknown as AmbienteDasRotas
-    const resposta = await tratarUpload(pedidoDeArquivo(pdfUnico()), sessao(usuarioId, ambiente), { log: () => {} })
+    const resposta = await tratarUpload(pedidoDeArquivo(pdfUnico()), sessao(usuarioId, ambiente), {
+      log: () => {},
+    })
     expect(resposta.status).toBe(500)
     expect(await usadosNoUpload(usuarioId)).toBe(0)
     const linhas = await doUsuario(env.DB, usuarioId).selecionar(analise)
@@ -180,8 +213,10 @@ describe('POST /api/uploads (link)', () => {
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'link')
     const pdf = pdfUnico()
     const site = siteSimulado({
-      'https://editais.example.com/robots.txt': () => new Response('User-agent: *\nDisallow: /privado/'),
-      [LINK]: () => new Response(pdf as BodyInit, { headers: { 'content-type': 'application/pdf' } }),
+      'https://editais.example.com/robots.txt': () =>
+        new Response('User-agent: *\nDisallow: /privado/'),
+      [LINK]: () =>
+        new Response(pdf as BodyInit, { headers: { 'content-type': 'application/pdf' } }),
     })
     const resposta = await tratarUpload(
       pedidoDeLink({ link: LINK, declaraDireitoDeUso: true }),
@@ -191,7 +226,11 @@ describe('POST /api/uploads (link)', () => {
     expect(resposta.status).toBe(202)
     expect(site.pedidas).toEqual(['https://editais.example.com/robots.txt', LINK])
     const [doc] = await doUsuario(env.DB, usuarioId).selecionar(documento)
-    expect(doc).toMatchObject({ urlOrigem: LINK, origem: 'upload', sha256: await sha256DoConteudo(pdf) })
+    expect(doc).toMatchObject({
+      urlOrigem: LINK,
+      origem: 'upload',
+      sha256: await sha256DoConteudo(pdf),
+    })
   })
 
   it('robots que proíbe, 403, desafio anti-bot e página HTML → 422 link_inacessivel, sem contornar', async () => {
@@ -203,23 +242,32 @@ describe('POST /api/uploads (link)', () => {
       },
       proibido: { [LINK]: () => new Response('proibido', { status: 403 }) },
       desafio: {
-        [LINK]: () => new Response(null, { status: 302, headers: { location: 'https://validate.perfdrive.com/x' } }),
+        [LINK]: () =>
+          new Response(null, {
+            status: 302,
+            headers: { location: 'https://validate.perfdrive.com/x' },
+          }),
       },
       captcha: {
         [LINK]: () =>
           new Response('<html>captcha</html>', { headers: { 'content-type': 'text/html' } }),
       },
       naoPdf: {
-        [LINK]: () => new Response('não sou pdf', { headers: { 'content-type': 'application/pdf' } }),
+        [LINK]: () =>
+          new Response('não sou pdf', { headers: { 'content-type': 'application/pdf' } }),
       },
     }
     for (const [nome, rotas] of Object.entries(cenarios)) {
       const site = siteSimulado(rotas)
       const lido = await erro(
-        await tratarUpload(pedidoDeLink({ link: LINK, declaraDireitoDeUso: true }), sessao(usuarioId, ambiente), {
-          fetchDoLink: site.buscar,
-          log: () => {},
-        }),
+        await tratarUpload(
+          pedidoDeLink({ link: LINK, declaraDireitoDeUso: true }),
+          sessao(usuarioId, ambiente),
+          {
+            fetchDoLink: site.buscar,
+            log: () => {},
+          },
+        ),
       )
       expect(lido.status, nome).toBe(422)
       expect(lido.corpo.codigo, nome).toBe('link_inacessivel')
@@ -232,8 +280,18 @@ describe('POST /api/uploads (link)', () => {
   it('anti-SSRF: link inseguro e redirecionamento para IP ou http → link_invalido', async () => {
     const { ambiente } = ambienteDeTeste()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'ssrf')
-    for (const link of ['http://editais.example.com/a.pdf', 'https://127.0.0.1/a.pdf', 'https://localhost/a.pdf', 'https://usuario:senha@editais.example.com/a.pdf']) {
-      const lido = await erro(await tratarUpload(pedidoDeLink({ link, declaraDireitoDeUso: true }), sessao(usuarioId, ambiente)))
+    for (const link of [
+      'http://editais.example.com/a.pdf',
+      'https://127.0.0.1/a.pdf',
+      'https://localhost/a.pdf',
+      'https://usuario:senha@editais.example.com/a.pdf',
+    ]) {
+      const lido = await erro(
+        await tratarUpload(
+          pedidoDeLink({ link, declaraDireitoDeUso: true }),
+          sessao(usuarioId, ambiente),
+        ),
+      )
       expect(lido.corpo.codigo, link).toBe('link_invalido')
     }
     for (const destino of ['https://169.254.169.254/latest', 'http://editais.example.com/b.pdf']) {
@@ -241,13 +299,19 @@ describe('POST /api/uploads (link)', () => {
         [LINK]: () => new Response(null, { status: 302, headers: { location: destino } }),
       })
       const lido = await erro(
-        await tratarUpload(pedidoDeLink({ link: LINK, declaraDireitoDeUso: true }), sessao(usuarioId, ambiente), {
-          fetchDoLink: site.buscar,
-          log: () => {},
-        }),
+        await tratarUpload(
+          pedidoDeLink({ link: LINK, declaraDireitoDeUso: true }),
+          sessao(usuarioId, ambiente),
+          {
+            fetchDoLink: site.buscar,
+            log: () => {},
+          },
+        ),
       )
       expect(lido.corpo.codigo, destino).toBe('link_invalido')
-      expect(site.pedidas.some((url) => url.includes('169.254') || url.startsWith('http:'))).toBe(false)
+      expect(site.pedidas.some((url) => url.includes('169.254') || url.startsWith('http:'))).toBe(
+        false,
+      )
     }
   })
 
@@ -256,7 +320,9 @@ describe('POST /api/uploads (link)', () => {
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'link-sem-decl')
     const site = siteSimulado({})
     const lido = await erro(
-      await tratarUpload(pedidoDeLink({ link: LINK }), sessao(usuarioId, ambiente), { fetchDoLink: site.buscar }),
+      await tratarUpload(pedidoDeLink({ link: LINK }), sessao(usuarioId, ambiente), {
+        fetchDoLink: site.buscar,
+      }),
     )
     expect(lido.corpo.codigo).toBe('sem_declaracao')
     expect(site.pedidas).toEqual([])
@@ -268,14 +334,21 @@ describe('POST /api/uploads (link)', () => {
     const site = siteSimulado({
       [LINK]: () =>
         new Response('%PDF-1.4', {
-          headers: { 'content-type': 'application/pdf', 'content-length': String(TAMANHO_MAXIMO_DO_UPLOAD + 1) },
+          headers: {
+            'content-type': 'application/pdf',
+            'content-length': String(TAMANHO_MAXIMO_DO_UPLOAD + 1),
+          },
         }),
     })
     const lido = await erro(
-      await tratarUpload(pedidoDeLink({ link: LINK, declaraDireitoDeUso: true }), sessao(usuarioId, ambiente), {
-        fetchDoLink: site.buscar,
-        log: () => {},
-      }),
+      await tratarUpload(
+        pedidoDeLink({ link: LINK, declaraDireitoDeUso: true }),
+        sessao(usuarioId, ambiente),
+        {
+          fetchDoLink: site.buscar,
+          log: () => {},
+        },
+      ),
     )
     expect(lido.status).toBe(413)
     expect(lido.corpo.codigo).toBe('arquivo_grande')
@@ -287,7 +360,11 @@ describe('GET /api/analises/:id', () => {
     const { ambiente } = ambienteDeTeste()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'situacao')
     for (const id of ['nada', novoId('ana')]) {
-      const resposta = await tratarSituacao(new Request('https://leiloes.teste/x'), sessao(usuarioId, ambiente), id)
+      const resposta = await tratarSituacao(
+        new Request('https://leiloes.teste/x'),
+        sessao(usuarioId, ambiente),
+        id,
+      )
       expect(resposta.status).toBe(404)
     }
   })
@@ -305,13 +382,25 @@ testarIsolamento('upload F8 (rotas)', {
   },
   tentativas: {
     'ver a situação do upload de A': async (_d1, b, { analiseId }) => {
-      const resposta = await tratarSituacao(new Request('https://leiloes.teste/x'), sessao(b, ambienteDeTeste().ambiente), analiseId)
+      const resposta = await tratarSituacao(
+        new Request('https://leiloes.teste/x'),
+        sessao(b, ambienteDeTeste().ambiente),
+        analiseId,
+      )
       return resposta.ok ? resposta.json() : null
     },
     'listar os uploads de A': async (_d1, b) =>
-      (await tratarUploads(new Request('https://leiloes.teste/x'), sessao(b, ambienteDeTeste().ambiente))).json(),
+      (
+        await tratarUploads(
+          new Request('https://leiloes.teste/x'),
+          sessao(b, ambienteDeTeste().ambiente),
+        )
+      ).json(),
     'receber a análise de A mandando o mesmo PDF': async (_d1, b, { pdf, analiseId }) => {
-      const resposta = await tratarUpload(pedidoDeArquivo(pdf), sessao(b, ambienteDeTeste().ambiente))
+      const resposta = await tratarUpload(
+        pedidoDeArquivo(pdf),
+        sessao(b, ambienteDeTeste().ambiente),
+      )
       const corpo = (await resposta.json()) as { analiseId: string }
       return corpo.analiseId === analiseId ? corpo : null
     },

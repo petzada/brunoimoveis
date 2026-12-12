@@ -102,7 +102,11 @@ async function documentosComTexto(
     if (!objeto) continue
     const texto = textoDoDocumentoSchema.safeParse(await objeto.json())
     if (!texto.success) continue
-    documentos.push({ id: linha.id, tipo: linha.tipo as TipoDocumento, paginas: texto.data.paginas })
+    documentos.push({
+      id: linha.id,
+      tipo: linha.tipo as TipoDocumento,
+      paginas: texto.data.paginas,
+    })
   }
   return documentos
 }
@@ -134,7 +138,10 @@ export async function tratarPergunta(
   try {
     corpo = await requisicao.json()
   } catch {
-    return erroDaApi('pedido_invalido', 'Não entendemos o pedido. Recarregue a página e tente de novo.')
+    return erroDaApi(
+      'pedido_invalido',
+      'Não entendemos o pedido. Recarregue a página e tente de novo.',
+    )
   }
   const lido = perguntaDoChatSchema.safeParse(corpo)
   if (!lido.success) {
@@ -155,11 +162,9 @@ export async function tratarPergunta(
   }
 
   if (!(await consumirCota(DB, usuarioId, 'chat', agora()))) {
-    return erroDaApi(
-      'cota_esgotada',
-      'Suas perguntas deste período acabaram.',
-      { cota: await cotaDoRecurso(DB, usuarioId, 'chat', agora()) },
-    )
+    return erroDaApi('cota_esgotada', 'Suas perguntas deste período acabaram.', {
+      cota: await cotaDoRecurso(DB, usuarioId, 'chat', agora()),
+    })
   }
 
   const historico = await mensagensDoChat(DB, usuarioId, alvo, { limite: MENSAGENS_DO_HISTORICO })

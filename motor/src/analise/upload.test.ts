@@ -24,7 +24,8 @@ import { criarUsuarioDeTeste } from '../../../shared/db/testes/isolamento'
 import { registrarUpload, situacaoDoUpload } from '../../../shared/db/uploads'
 import { consumirAnalise } from './analise'
 
-const AGORA = new Date('2026-12-12T13:00:00Z')
+// Relógio real: a cota volta no período em que a análise nasceu (`criada_em`, gravado com a hora atual).
+const AGORA = new Date()
 let sequencia = 0
 
 function preparar(opcoes: { semIa?: boolean } = {}) {
@@ -34,7 +35,10 @@ function preparar(opcoes: { semIa?: boolean } = {}) {
   const sim = simuladorEmMemoria({
     roteiros: opcoes.semIa
       ? { anthropic: [{ erro: { status: 400, tipo: 'invalid_request_error' } }] }
-      : roteirosDaAnalise({ extracao: doEdital(EXTRACAO_ESPERADA), riscos: doEdital(RISCOS_ESPERADOS) }),
+      : roteirosDaAnalise({
+          extracao: doEdital(EXTRACAO_ESPERADA),
+          riscos: doEdital(RISCOS_ESPERADOS),
+        }),
   })
   const fila = { send: vi.fn(async () => {}), sendBatch: vi.fn(async () => {}) }
   const ambiente = {
@@ -49,7 +53,11 @@ function preparar(opcoes: { semIa?: boolean } = {}) {
     ambiente,
     fila,
     eventos,
-    dependencias: { fetchDaIa: sim.fetch, agora: () => AGORA, log: (e: string) => void eventos.push(e) },
+    dependencias: {
+      fetchDaIa: sim.fetch,
+      agora: () => AGORA,
+      log: (e: string) => void eventos.push(e),
+    },
   }
 }
 
@@ -59,7 +67,12 @@ async function enviar(usuarioId: string, paginas: (string | null)[] = [...EDITAL
   const sha256 = await sha256DoConteudo(pdf)
   await env.ARQUIVOS.put(chaveDoPdf(sha256), pdf)
   expect(await consumirCota(env.DB, usuarioId, 'upload', AGORA)).toBe(true)
-  const registrado = await registrarUpload(env.DB, usuarioId, { sha256, versaoPrompt: 'teste' }, AGORA)
+  const registrado = await registrarUpload(
+    env.DB,
+    usuarioId,
+    { sha256, versaoPrompt: 'teste' },
+    AGORA,
+  )
   return {
     ...registrado,
     mensagem: {
@@ -71,22 +84,30 @@ async function enviar(usuarioId: string, paginas: (string | null)[] = [...EDITAL
   }
 }
 
-const usados = async (usuarioId: string) => (await situacaoDaCota(env.DB, usuarioId, 'upload', AGORA)).usados
+const usados = async (usuarioId: string) =>
+  (await situacaoDaCota(env.DB, usuarioId, 'upload', AGORA)).usados
 
 describe('fila `analise`: upload F8', () => {
   it('analisa no modo imediato e grava a análise do usuário (sem revisão nem filas do catálogo)', async () => {
     const { ambiente, fila, sim, dependencias } = preparar()
     const usuarioId = await criarUsuarioDeTeste(env.DB, 'upload')
     // Edital judicial enviado com a matrícula no mesmo PDF (CPFs sintéticos nas páginas 4 e 5).
-    const { analiseId, mensagem } = await enviar(usuarioId, [...EDITAL_SFI, ...matriculaSintetica()])
+    const { analiseId, mensagem } = await enviar(usuarioId, [
+      ...EDITAL_SFI,
+      ...matriculaSintetica(),
+    ])
 
     expect(await consumirAnalise(mensagem, ambiente, dependencias)).toBe(analiseId)
 
     const situacao = await situacaoDoUpload(env.DB, usuarioId, analiseId)
     expect(situacao?.etapa).toBe('concluida')
-    expect(situacao?.documentos[0]).toMatchObject({ textoStatus: 'pronto', paginas: EDITAL_SFI.length + 3 })
+    expect(situacao?.documentos[0]).toMatchObject({
+      textoStatus: 'pronto',
+      paginas: EDITAL_SFI.length + 3,
+    })
     // O PDF do usuário só vai ao modelo como texto mascarado (AGENTS.md regra 6).
-    for (const pedido of sim.pedidos()) expect(pedido.corpo).not.toMatch(/\d{3}\.\d{3}\.\d{3}-\d{2}/)
+    for (const pedido of sim.pedidos())
+      expect(pedido.corpo).not.toMatch(/\d{3}\.\d{3}\.\d{3}-\d{2}/)
     expect(sim.pedidos().some((p) => p.corpo.includes('[CPF_1]'))).toBe(true)
     expect(situacao?.analise?.campos.numero_edital.valor).toBe('0001/2026')
     expect(situacao?.analise?.campos.numero_edital.status).not.toBe('nao_informado')
@@ -134,7 +155,9 @@ describe('fila `analise`: upload F8', () => {
     const usuarioA = await criarUsuarioDeTeste(env.DB, 'a')
     const usuarioB = await criarUsuarioDeTeste(env.DB, 'b')
     const { analiseId, mensagem } = await enviar(usuarioA)
-    expect(await consumirAnalise({ ...mensagem, usuarioId: usuarioB }, ambiente, dependencias)).toBeNull()
+    expect(
+      await consumirAnalise({ ...mensagem, usuarioId: usuarioB }, ambiente, dependencias),
+    ).toBeNull()
     const linha = await doUsuario(env.DB, usuarioA).primeiro(analise, eq(analise.id, analiseId))
     expect(linha?.status).toBe('pendente')
     expect(sim.pedidos()).toHaveLength(0)
@@ -143,7 +166,11 @@ describe('fila `analise`: upload F8', () => {
   it('sem usuarioId a mensagem de upload é recusada', async () => {
     const { ambiente, dependencias } = preparar()
     await expect(
-      consumirAnalise({ imovelId: null, documentoIds: ['doc_x'], modo: 'imediato' }, ambiente, dependencias),
+      consumirAnalise(
+        { imovelId: null, documentoIds: ['doc_x'], modo: 'imediato' },
+        ambiente,
+        dependencias,
+      ),
     ).rejects.toThrow(/usuarioId/)
   })
 })

@@ -27,7 +27,10 @@ export const CASOS_DO_CHAT: CasoDoChat[] = [
     trechoEsperado: 'Comissão do leiloeiro: 5%',
     roteiro: {
       resposta: resposta([
-        { texto: 'A comissão do leiloeiro é de 5% do valor do lance', citacoes: [{ documento: 0, bloco: 1 }] },
+        {
+          texto: 'A comissão do leiloeiro é de 5% do valor do lance',
+          citacoes: [{ documento: 0, bloco: 1 }],
+        },
         { texto: ', paga por quem arremata.' },
       ]),
     },
@@ -103,7 +106,8 @@ export const CASOS_DO_CHAT: CasoDoChat[] = [
     roteiro: {
       resposta: resposta([
         {
-          texto: 'O edital não informa se há vaga de garagem. Confira na matrícula atualizada do cartório.',
+          texto:
+            'O edital não informa se há vaga de garagem. Confira na matrícula atualizada do cartório.',
         },
       ]),
     },
@@ -119,4 +123,6 @@ export function roteirosDoChat(casos: CasoDoChat[] = CASOS_DO_CHAT): RoteiroAnth
 }
 
 /** Os documentos do chat dos casos: o edital sintético (texto mascarado; não tem PII). */
-export const DOCUMENTOS_DO_CHAT = [{ id: 'doc_EDITALSINTETICO', tipo: 'edital' as const, paginas: EDITAL_SFI }]
+export const DOCUMENTOS_DO_CHAT = [
+  { id: 'doc_EDITALSINTETICO', tipo: 'edital' as const, paginas: EDITAL_SFI },
+]
