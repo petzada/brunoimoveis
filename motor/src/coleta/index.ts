@@ -8,9 +8,9 @@
 // Popular o D1 local com os imóveis reais da Caixa (faz UMA coleta de verdade, dentro das regras):
 //   pnpm db:migrate:local
 //   pnpm dev:motor                     (outro terminal; porta 8787)
-//   curl.exe "http://127.0.0.1:8787/cdn-cgi/local/scheduled?time=1797062400000"
-// O `time` é um instante qualquer às 05:00 em São Paulo (08:00 UTC): dispara a rotina, que enfileira
-// `coleta` (flag `coletor_caixa` ligada). O `pnpm dev` (web) lê o mesmo D1 em `.wrangler/state`.
+//   pnpm coleta:local                  (scripts/coleta-local.mjs; PORTA_MOTOR para outra porta)
+// O script chama /cdn-cgi/local/scheduled num instante às 05:00 em São Paulo: dispara a rotina, que
+// enfileira `coleta` (flag `coletor_caixa` ligada). O `pnpm dev` (web) lê o mesmo D1 em `.wrangler/state`.
 import { FONTES_COLETADAS } from '../../../shared/contratos/dominio'
 import { flagLigada } from '../../../shared/flags'
 import type { ModuloDoMotor } from '../modulo'
