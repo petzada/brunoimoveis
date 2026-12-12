@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatia 5 · Perfis, conta, glossário, páginas de texto e painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css"><link rel="stylesheet" href="quadro.css">
+<style>
+  .lista-estados { columns: 2; column-gap: 40px; font-size: 14px; line-height: 22px; color: var(--color-text-muted); max-width: 980px; margin: -8px 0 32px; padding-left: 18px; }
+  .lista-estados b { color: var(--color-text); font-weight: 600; }
+  .titulo-tela-g { font-size: 22px; font-weight: 500; }
+  .perfil-card { padding: 16px; display: grid; gap: 10px; }
+  .perfil-card .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .perfil-card b { font-weight: 600; font-size: 16px; }
+  .perfil-card .resumo { display: flex; gap: 6px; flex-wrap: wrap; }
+  .grupo-form { display: grid; gap: 4px; }
+  .grupo-form > h3 { font-size: 13px; font-weight: 600; color: var(--color-text-muted); margin: 8px 0 0; letter-spacing: 0; }
+  .grade-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .niveis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .niveis .chip { justify-content: center; padding: 0 6px; }
+  .regua-margem { display: grid; gap: 8px; }
+  .regua-margem .trilho { position: relative; height: 6px; border-radius: 999px; background: var(--color-fill-2); }
+  .regua-margem .trilho i { position: absolute; left: 0; top: 0; bottom: 0; width: 40%; background: var(--color-primary); border-radius: inherit; }
+  .regua-margem .trilho b { position: absolute; left: 40%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--color-primary), var(--shadow-card); }
+  .regua-margem .marcas { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-text-muted); }
+  .rodape-fixo { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: var(--color-bg); box-shadow: 0 -1px 0 var(--color-divider); }
+  .site { padding: 48px 40px 64px; display: grid; grid-template-columns: 220px 1fr; gap: 64px; }
+  .site-m { padding: 8px 16px 32px; }
+  .site-m .texto h1 { font-size: 28px; line-height: 34px; }
+  .site-m .texto h2 { font-size: 20px; line-height: 26px; margin-top: 28px; }
+  .site-m .texto p, .site-m .texto li { font-size: 15px; line-height: 24px; }
+  .ua { font-family: ui-monospace, "Geist Mono", monospace; font-size: 13px; background: var(--color-fill-1); padding: 12px 14px; border-radius: 12px; margin-top: 12px; word-break: break-all; }
+  .barras { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 160px; position: relative; border-bottom: 1px solid var(--color-divider); }
+  .barras i { display: block; background: var(--color-text-muted); border-radius: 4px 4px 0 0; }
+  .barras i.alto { background: var(--color-danger); }
+  .barras .limite { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--color-danger); font-size: 11px; color: var(--color-danger-text); text-align: right; padding-right: 4px; }
+  .eixo { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; font-size: 11px; color: var(--color-text-muted); text-align: center; margin-top: 6px; }
+  .meta-ok { color: var(--color-success-text); font-weight: 600; } .meta-nao { color: var(--color-danger-text); font-weight: 600; }
+  .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .edit-md { font-family: ui-monospace, "Geist Mono", monospace; font-size: 13px; line-height: 20px; background: var(--color-fill-1); border-radius: 12px; padding: 14px; min-height: 220px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<script src="icones.js"></script><script src="quadro.js"></script>
+<main class="quadro">
+  <h1>Fatia 5 · Perfis, conta, glossário, páginas de texto e painel</h1>
+  <p class="intro">Fecha as telas do M0. <b>Perfis</b> reaproveitam as perguntas do onboarding e trazem "mais preferências" (tipos, ocupado, reforma, margem). <b>Conta</b> concentra os alertas, o descadastro e o apagar conta (LGPD). <b>Glossário, /robo, termos e privacidade</b> usam o layout de texto. O <b>painel</b> ganha as telas que faltavam: premissas, regras de modalidade, glossário, convites e lista de espera, custos, flags, métricas e reprocessar. Dados sintéticos.</p>
+  <ul class="lista-estados">
+    <li><b>Perfis</b>: lista, cota cheia, editar com "mais preferências", erro de validação, salvo (recalculando), apagar</li>
+    <li><b>Conta</b>: dados, alertas (canal e frequência), descadastrado, apagar conta (confirmação e marcada)</li>
+    <li><b>Descadastro</b> pelo link do e-mail (página pública)</li>
+    <li><b>Glossário</b>: lista A–Z, termo aberto, busca sem resultado</li>
+    <li><b>/robo</b>, <b>/termos</b>, <b>/privacidade</b>: texto, celular e desktop</li>
+    <li><b>Painel</b>: premissas (editando, bloqueada para especialista), regras de modalidade, glossário</li>
+    <li><b>Painel</b>: convites e lista de espera (seleção, enviado, erro), custos (acima do alerta)</li>
+    <li><b>Painel</b>: flags (só fundador; especialista sem permissão), métricas, reprocessar (confirmação e andamento)</li>
+  </ul>
+
+  <!-- ===================== PERFIS ===================== -->
+  <section class="grupo"><h2>Perfis · /perfis</h2><p>Cada perfil é um "bolso" (ex.: o dinheiro de hoje e o de daqui a 6 meses). O ativo define o feed. Editar mostra as respostas do onboarding em linhas; "mais preferências" abre o que muda o resultado sem ser dinheiro.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">Lista <span>· 2 perfis</span></p><div class="cel"><div class="rol"><x-status></x-status>
+        <x-topo t="Meus perfis" sem-acao></x-topo>
+        <div class="pad">
+          <div class="card perfil-card" style="box-shadow:inset 0 0 0 2px var(--color-primary)"><div class="linha"><b>Revender · agora</b><span class="selo selo-sm s-cit"><span data-i="check"></span>Ativo no feed</span></div><p class="num" style="font-size:24px;font-weight:600">R$ 50 mil</p><div class="resumo"><span class="selo selo-sm s-neutro">São Paulo</span><span class="selo selo-sm s-neutro">Apto e casa</span><span class="selo selo-sm s-neutro">Aceita ocupado</span><span class="selo selo-sm s-neutro">Margem 20%</span></div><div class="linha"><span class="small muted">23 cabem · 11 apertados</span><a class="small" href="#">Editar</a></div></div>
+          <div class="card perfil-card"><div class="linha"><b>Morar · com financiamento e FGTS</b></div><p class="num" style="font-size:24px;font-weight:600">R$ 80 mil <span class="small muted" style="font-weight:500">+ FGTS R$ 35 mil</span></p><div class="resumo"><span class="selo selo-sm s-neutro">Zona Sul</span><span class="selo selo-sm s-neutro">Só apartamento</span><span class="selo selo-sm s-neutro">Só desocupado</span></div><div class="linha"><button class="btn btn-secondary btn-sm">Usar no feed</button><a class="small" href="#">Editar</a></div></div>
+          <button class="btn btn-secondary btn-block"><span data-i="mais"></span>Novo perfil</button>
+          <p class="caption muted centro">Seu plano permite até 3 perfis.</p>
+        </div></div><x-nav sel="3"></x-nav></div></div>
+
+      <div class="est"><p class="rot">Editar <span>· mais preferências</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Revender · agora" icone="x" acao="lixo"></x-topo>
+        <div class="pad" style="padding-top:4px;padding-bottom:96px">
+          <a class="card linha-ajuste" href="#" style="color:inherit;padding:14px 16px"><div><strong>Dinheiro, objetivo e onde</strong><span>R$ 50.000 à vista · sem financiamento · Revender · São Paulo</span></div><span data-i="direita"></span></a>
+          <div class="grupo-form"><h3>Mais preferências</h3>
+            <p class="small" style="font-weight:600;margin-top:4px">Tipos de imóvel</p>
+            <div class="grade-chips"><button class="chip is-sel">Apartamento</button><button class="chip is-sel">Casa</button><button class="chip">Sobrado</button><button class="chip">Terreno</button><button class="chip">Comercial</button></div>
+            <div class="linha-ajuste"><div><strong>Aceito imóvel ocupado</strong><span>A desocupação entra no custo (R$ 15 mil e uns 8 meses)</span></div><button class="interruptor is-on" aria-label="Aceito imóvel ocupado"></button></div>
+            <p class="small" style="font-weight:600;margin-top:4px">Reforma que topo fazer</p>
+            <div class="niveis"><button class="chip">Nenhuma</button><button class="chip">Leve</button><button class="chip is-sel">Média</button><button class="chip">Pesada</button></div>
+            <div class="regua-margem" style="margin-top:12px"><div class="linha-ajuste" style="padding:0"><div><strong>Margem que eu quero</strong><span>Usada no lance máximo de cada ficha</span></div><span class="valor num" style="font-size:20px">20%</span></div><div class="trilho"><i></i><b></b></div><div class="marcas"><span>5%</span><span>50%</span></div></div>
+          </div>
+        </div>
+        <div class="rodape-fixo"><button class="btn btn-primary btn-block">Salvar perfil</button></div></div></div></div>
+
+      <div class="est"><p class="rot">Editar <span>· erro e valor grande</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Dinheiro à vista" sem-acao></x-topo>
+        <div class="pad">
+          <div class="campo"><label>Quanto você tem para usar agora?</label><div class="entrada entrada-grande is-erro"><span class="pref">R$</span><span class="ph">0</span></div><p class="erro"><span data-i="alerta"></span>Diga um valor. Pode ser aproximado.</p></div>
+          <div class="campo"><label>Outro perfil, valor grande</label><div class="entrada entrada-grande"><span class="pref">R$</span>2.000.000</div><p class="ajuda">R$ 2 milhões. Acima de R$ 5 mi, confira se digitou certo.</p></div>
+          <div class="aviso a-info"><span data-i="info"></span><div>O valor é guardado cifrado e só serve para calcular o que cabe para você.</div></div>
+        </div>
+        <div class="rodape-fixo"><button class="btn btn-primary btn-block is-disabled">Salvar</button></div></div></div></div>
+
+      <div class="est"><p class="rot">Salvo <span>· recalculando · cota cheia</span></p><div class="cel"><div class="rol"><x-status></x-status>
+        <x-topo t="Meus perfis" sem-acao></x-topo>
+        <div class="pad">
+          <div class="aviso a-ok"><span data-i="check"></span><div><strong>Perfil salvo</strong>Recalculando 1.238 imóveis para você. O feed atualiza em menos de 1 minuto.</div></div>
+          <div class="card perfil-card"><div class="linha"><b>Revender · agora</b><span class="selo selo-sm s-pendente"><span data-i="relogio"></span>Recalculando</span></div><p class="num" style="font-size:24px;font-weight:600">R$ 50 mil</p><div class="esq" style="height:14px;width:60%"></div></div>
+          <div class="card perfil-card"><div class="linha"><b>Morar · financiamento</b></div><p class="num" style="font-size:24px;font-weight:600">R$ 80 mil</p></div>
+          <div class="card perfil-card"><div class="linha"><b>Alugar · Zona Leste</b></div><p class="num" style="font-size:24px;font-weight:600">R$ 120 mil</p></div>
+          <button class="btn btn-secondary btn-block is-disabled"><span data-i="mais"></span>Novo perfil</button>
+          <p class="caption muted centro">Você usa os 3 perfis do seu plano. Apague um para criar outro.</p>
+        </div></div><x-nav sel="3"></x-nav></div></div>
+
+      <div class="est"><p class="rot">Apagar perfil <span>· confirmação</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Morar · financiamento" icone="x" acao="lixo"></x-topo>
+        <div class="pad" style="opacity:.4"><div class="linha-ajuste"><div><strong>Dinheiro à vista</strong><span>R$ 80.000</span></div></div></div>
+        <div class="sobre" style="align-items:center;justify-content:center;padding:16px"><div class="dialogo"><h3 style="font-size:20px">Apagar o perfil "Morar · financiamento"?</h3><p class="small muted" style="margin-top:8px">Os resultados dele somem do feed. Seus favoritos e ajustes nos imóveis continuam. Não dá para desfazer.</p><div style="display:grid;gap:8px;margin-top:20px"><button class="btn btn-danger btn-block">Apagar perfil</button><button class="btn btn-ghost btn-block">Cancelar</button></div></div></div>
+      </div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== CONTA ===================== -->
+  <section class="grupo"><h2>Conta · /conta</h2><p>Dados, alertas e saída. No M0 os alertas são por e-mail; o WhatsApp aparece desligado com "em breve" (M1). Mudanças nos favoritos chegam sempre que os alertas estiverem ligados.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">Conta <span>· alertas ligados</span></p><div class="cel"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="titulo-tela-g">Conta</span></header>
+        <div class="pad" style="padding-top:0">
+          <div class="card" style="padding:4px 16px"><div class="linha-ajuste"><div><strong>maria.exemplo@email.com</strong><span>Entrou com o Google · beta (plano Investidor)</span></div></div><a class="linha-ajuste" href="#" style="color:inherit"><div><strong>Meus perfis</strong><span>2 perfis · ativo: Revender · agora</span></div><span data-i="direita"></span></a></div>
+          <p class="small" style="font-weight:600">Alertas</p>
+          <div class="card" style="padding:4px 16px">
+            <div class="linha-ajuste"><div><strong>Por e-mail</strong><span>Imóveis novos que cabem e mudanças nos favoritos</span></div><button class="interruptor is-on" aria-label="Alertas por e-mail"></button></div>
+            <div class="linha-ajuste"><div><strong>Por WhatsApp</strong><span>Em breve</span></div><button class="interruptor is-disabled" aria-label="Alertas por WhatsApp"></button></div></div>
+          <p class="small" style="font-weight:600">Com que frequência</p>
+          <div><button class="opcao is-sel" style="padding:12px 16px"><div><strong>Na hora</strong><span>Até 5 imóveis por e-mail, juntados em 15 min</span></div><i class="radio"></i></button><button class="opcao" style="padding:12px 16px"><div><strong>Resumo diário, 8h</strong></div><i class="radio"></i></button><button class="opcao" style="padding:12px 16px"><div><strong>Resumo semanal, segunda 8h</strong></div><i class="radio"></i></button></div>
+        </div></div><x-nav sel="3"></x-nav></div></div>
+
+      <div class="est"><p class="rot">Conta <span>· rolada: termos, sair, apagar</span></p><div class="cel"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="titulo-tela-g">Conta</span></header>
+        <div class="pad" style="padding-top:0">
+          <div class="aviso a-neutro"><span data-i="sino"></span><div><strong>Você está sem alertas desde 02/12</strong>Saiu pelo link do e-mail. Seus perfis e favoritos continuam aqui. <a href="#">Religar alertas por e-mail</a></div></div>
+          <div class="card" style="padding:4px 16px">
+            <a class="linha-ajuste" href="#" style="color:inherit"><div><strong>Glossário</strong></div><span data-i="direita"></span></a>
+            <a class="linha-ajuste" href="#" style="color:inherit"><div><strong>Termos de uso</strong></div><span data-i="direita"></span></a>
+            <a class="linha-ajuste" href="#" style="color:inherit"><div><strong>Privacidade</strong><span>Que dados guardamos e por quê</span></div><span data-i="direita"></span></a>
+            <a class="linha-ajuste" href="#" style="color:inherit"><div><strong>Fale com a gente</strong><span>contato@exemplo.com</span></div><span data-i="direita"></span></a></div>
+          <button class="btn btn-secondary btn-block"><span data-i="sair"></span>Sair</button>
+          <div class="card" style="padding:16px;display:grid;gap:8px"><strong style="font-weight:600">Apagar minha conta</strong><p class="small muted">Apaga perfis, favoritos, perguntas e editais enviados em até 24 horas.</p><button class="btn btn-danger btn-block"><span data-i="lixo"></span>Apagar minha conta</button></div>
+        </div></div><x-nav sel="3"></x-nav></div></div>
+
+      <div class="est"><p class="rot">Apagar conta <span>· confirmação</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Apagar minha conta" sem-acao></x-topo>
+        <div class="pad">
+          <h2 class="titulo-tela-g" style="font-size:24px;line-height:30px">Tem certeza? Isto apaga tudo em 24 horas.</h2>
+          <ul class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>2 perfis e os valores do seu bolso</li><li>7 favoritos e 3 ajustes</li><li>41 perguntas e 2 editais enviados</li><li>Suas preferências de alerta</li></ul>
+          <p class="small muted">Nas próximas 24 h você ainda pode cancelar entrando de novo. Depois disso, não há como recuperar.</p>
+          <div class="campo"><label>Para confirmar, digite APAGAR</label><div class="entrada is-focus">APAGA<span style="width:1px;height:20px;background:var(--color-text)"></span></div></div>
+        </div>
+        <div class="rodape-fixo" style="display:grid;gap:8px"><button class="btn btn-danger btn-block is-disabled">Apagar minha conta</button><button class="btn btn-ghost btn-block">Cancelar</button></div></div></div></div>
+
+      <div class="est"><p class="rot">Conta marcada <span>· pode cancelar</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <div class="pad centro" style="display:grid;gap:12px;justify-items:center;margin-top:120px"><div class="vazio-ilu" style="background:var(--color-danger-bg);color:var(--color-danger)"><span data-i="lixo"></span></div><h2 style="font-size:24px;line-height:30px">Sua conta será apagada amanhã, 13/12, às 14h05</h2><p class="small muted" style="max-width:300px">Você saiu do app. Se mudar de ideia até lá, é só entrar de novo e cancelar.</p><button class="btn btn-secondary">Cancelar a exclusão</button></div></div></div></div>
+
+      <div class="est"><p class="rot">Descadastro <span>· link do e-mail (público)</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span></header>
+        <div class="pad centro" style="display:grid;gap:12px;justify-items:center;margin-top:72px"><div class="vazio-ilu"><span data-i="check"></span></div><h2 style="font-size:24px;line-height:30px">Pronto, você não recebe mais alertas</h2><p class="small muted" style="max-width:300px">Paramos os e-mails de imóveis para m•••@email.com. Sua conta e seus favoritos continuam.</p><button class="btn btn-secondary">Desfazer</button><a class="small" href="#">Escolher só o resumo semanal</a>
+          <div class="aviso a-atencao" style="text-align:left;margin-top:24px"><span data-i="alerta"></span><div><strong>Se o link estiver vencido ou errado</strong>"Este link não vale mais. Entre na sua conta para mudar os alertas." + botão Entrar.</div></div></div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== GLOSSÁRIO ===================== -->
+  <section class="grupo"><h2>Glossário · /glossario e /glossario/[termo] (público)</h2><p>Página de texto pública (sem login), também acessada pela explicação curta dos termos sublinhados na ficha. Letras sem termos ficam apagadas. No desktop, mesmo layout de /privacidade: letras à esquerda no lugar do sumário.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">Lista A–Z</p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><a class="btn btn-secondary btn-sm">Entrar</a></header>
+        <div class="site-m texto" style="display:grid;gap:14px">
+          <div><h1>Glossário do leilão</h1><p class="meta" style="margin-top:6px">62 termos explicados em português simples.</p></div>
+          <div class="busca"><span data-i="busca"></span>Buscar termo</div>
+          <div class="letras"><a class="is-sel">A</a><a>B</a><a>C</a><a>D</a><a>E</a><a>F</a><a class="vazia">G</a><a>H</a><a>I</a><a class="vazia">J</a><a class="vazia">K</a><a>L</a><a>M</a></div>
+          <div><div class="verbete"><strong>Alienação fiduciária</strong><p>Quando o imóvel fica no nome do banco até a dívida ser paga. Se não pagar, o banco leva a leilão.</p></div><div class="verbete"><strong>Arrematação</strong><p>Compra do imóvel no leilão pelo maior lance.</p></div><div class="verbete"><strong>Averbação</strong><p>Anotação na matrícula que registra uma mudança: penhora, cancelamento, construção.</p></div><div class="verbete"><strong>Avaliação</strong><p>Valor que o banco atribuiu ao imóvel. Costuma ser otimista.</p></div></div>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">Termo aberto</p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Glossário" sem-acao></x-topo>
+        <div class="site-m texto">
+          <h1>Imissão na posse</h1>
+          <p class="meta">Atualizado em 10/12/2026 · revisado por especialista</p>
+          <p>Pedido à Justiça para que o comprador entre no imóvel quando quem mora lá não sai por conta própria.</p>
+          <h2>Quando aparece</h2>
+          <p>Em imóveis vendidos ocupados, quando o edital diz que a desocupação é por conta do comprador.</p>
+          <h2>Quanto custa e demora</h2>
+          <p>Precisa de advogado. Na ficha, usamos R$ 15 mil e 8 meses como estimativa; pode passar de 12 meses.</p>
+          <p class="meta" style="margin-top:20px">Termos relacionados: <a href="#">Desocupação</a> · <a href="#">Consolidação</a></p>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">Busca <span>· sem resultado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><a class="btn btn-secondary btn-sm">Entrar</a></header>
+        <div class="site-m" style="display:grid;gap:14px">
+          <div class="busca" style="color:var(--color-text)"><span data-i="busca"></span>usucapião extraordinária<span class="ajustes"><span data-i="x"></span></span></div>
+          <div class="centro" style="display:grid;gap:10px;justify-items:center;margin-top:48px"><div class="vazio-ilu" style="width:80px;height:80px"><span data-i="livro"></span></div><h3 style="font-size:20px">Ainda não temos "usucapião extraordinária"</h3><p class="small muted">Parecidos: <a href="#">Usucapião</a> · <a href="#">Posse</a></p><a class="small" href="#">Sugerir este termo</a></div>
+        </div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== PÁGINAS DE TEXTO ===================== -->
+  <section class="grupo"><h2>Páginas de texto · /robo, /termos, /privacidade (públicas)</h2><p>Mesmo layout: título leve, texto em 720 px, sumário à esquerda no desktop e no topo (recolhido) no celular. Os textos definitivos vêm da frente G; aqui, rascunhos de exemplo.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">/robo <span>· celular</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><a class="btn btn-secondary btn-sm">Entrar</a></header>
+        <div class="site-m texto">
+          <h1>Sobre o nosso robô</h1>
+          <p>O LeiloesBot visita sites de leilão de imóveis uma vez por dia para listar o que está à venda e baixar os editais públicos.</p>
+          <h2>Como ele se identifica</h2>
+          <div class="ua">LeiloesBot/1.0 (+https://leiloes.marct.co/robo)</div>
+          <h2>O que ele respeita</h2>
+          <ul><li>O robots.txt de cada site</li><li>No máximo 1 página por segundo</li><li>Bloqueou? Ele para e não tenta contornar</li><li>Não copia logotipos</li></ul>
+        </div></div></div></div>
+
+      <div class="est"><p class="rot">/termos <span>· celular, sumário recolhido</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><a class="btn btn-secondary btn-sm">Entrar</a></header>
+        <div class="site-m texto">
+          <h1>Termos de uso</h1>
+          <p class="meta">Versão 1.0 · vale desde 12/12/2026</p>
+          <div class="card" style="padding:12px 16px;margin-top:16px;display:flex;justify-content:space-between;align-items:center"><span class="small" style="font-weight:600">Nesta página · 9 seções</span><span data-i="baixo"></span></div>
+          <h2>1. O que o serviço faz</h2>
+          <p>Lemos editais e matrículas de leilões de imóveis e calculamos custos e riscos com base no que você informa. É uma análise automática e não substitui advogado.</p>
+          <h2>2. O que o serviço não faz</h2>
+          <p>Não damos lance por você, não intermediamos a compra e não indicamos que imóvel comprar.</p>
+        </div></div></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · /privacidade</p>
+      <div class="desk"><x-sitetopo url="leiloes.app/privacidade"></x-sitetopo>
+        <div class="site"><nav class="sumario"><span class="caption muted" style="font-weight:600;padding:0 12px 6px">Nesta página</span><a class="is-sel">1. Quem somos</a><a>2. Que dados guardamos</a><a>3. Para que usamos</a><a>4. Dados de terceiros nos editais</a><a>5. Por quanto tempo</a><a>6. Seus direitos</a><a>7. Contato</a></nav>
+          <article class="texto"><h1>Privacidade</h1><p class="meta">Versão 1.0 · vale desde 12/12/2026</p>
+            <h2>1. Quem somos</h2><p>Somos um serviço que analisa editais de leilão de imóveis. Este texto explica que dados guardamos, por quê e como você pode pedir para apagar.</p>
+            <h2>2. Que dados guardamos</h2><ul><li><b>Conta:</b> seu e-mail e como você entrou (Google ou link).</li><li><b>Perfil:</b> o dinheiro que você informou, guardado cifrado, e suas preferências.</li><li><b>Uso:</b> favoritos, ajustes, perguntas e editais que você enviou.</li></ul>
+            <h2>4. Dados de terceiros nos editais</h2><p>Editais e matrículas podem citar nomes e CPFs. Nós os ocultamos antes de qualquer leitura automática e nunca os mostramos. Se você foi citado num edital e quer a supressão, escreva para o contato abaixo.</p>
+          </article></div>
+      </div></div>
+  </section>
+
+  <!-- ===================== PAINEL ===================== -->
+  <section class="grupo"><h2>Painel interno · o restante</h2><p>Mesma estrutura da fatia 2. Toda edição mostra o efeito antes de salvar ("recalcula N perfis") e fica no histórico com quem mudou e quando. Parâmetros técnicos e flags são só do fundador.</p>
+
+    <p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Premissas <span class="muted" style="font-weight:500">· editando uma linha</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno/premissas</span></div>
+      <div class="int"><x-lateral sel="Premissas"></x-lateral>
+        <div class="int-corpo">
+          <div class="int-cab"><div><h2>Premissas</h2><p>Números usados quando o edital não informa. Mudar recalcula todos os perfis.</p></div><div class="busca" style="width:280px"><span data-i="busca"></span>Buscar premissa</div></div>
+          <div class="abas"><button class="aba is-sel">Aquisição</button><button class="aba">Posse</button><button class="aba">Venda</button><button class="aba">Financiamento</button><button class="aba">Aluguel</button><button class="aba">Compatibilidade</button><button class="aba"><span data-i="cadeado"></span>Técnicos</button></div>
+          <div class="int-bloco"><table class="tabela densa"><thead><tr><th>Premissa</th><th class="num">Valor</th><th>Fonte</th><th>Atualizada</th><th></th></tr></thead><tbody>
+            <tr><td><b style="font-weight:600">Comissão do leiloeiro</b><br><code>comissao_leiloeiro</code></td><td class="num">5%</td><td>Decreto 21.981/32, art. 24</td><td>Bruno · 10/12</td><td class="acao"><a class="small" href="#">Editar</a></td></tr>
+            <tr><td><b style="font-weight:600">ITBI em São Paulo</b><br><code>itbi_aliquota_sp</code></td><td class="num">3%</td><td>Lei municipal de SP</td><td>Bruno · 10/12</td><td class="acao"><a class="small" href="#">Editar</a></td></tr>
+            <tr class="is-sel"><td colspan="5"><div style="display:grid;grid-template-columns:1.2fr 160px 1.4fr;gap:16px;align-items:end">
+              <div><b style="font-weight:600">Custo de desocupação</b><br><code>desocupacao_custo</code><p class="caption muted" style="margin-top:4px">Advogado + custas da imissão na posse, quando a desocupação é do comprador.</p></div>
+              <div class="campo"><label>Valor</label><div class="entrada is-focus"><span class="pref">R$</span>18.000</div></div>
+              <div class="campo"><label>Fonte</label><div class="entrada">Média de 3 escritórios consultados em dez/2026</div></div></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="aviso a-atencao" style="padding:8px 12px"><span data-i="alerta"></span>Era R$ 15.000. Recalcula 1.240 perfis e muda o resultado de ~180 imóveis ocupados.</span><span style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm">Cancelar</button><button class="btn btn-primary btn-sm">Salvar e recalcular</button></span></div></td></tr>
+            <tr><td><b style="font-weight:600">Meses até desocupar</b><br><code>desocupacao_meses</code></td><td class="num">8</td><td>Prazo médio com liminar</td><td>Bruno · 10/12</td><td class="acao"><a class="small" href="#">Editar</a></td></tr>
+            <tr><td><b style="font-weight:600">Comissão na venda direta Caixa</b><br><code>comissao_venda_direta_caixa</code></td><td class="num">0%</td><td><span class="estado atencao">A confirmar</span></td><td>Fundador · 08/12</td><td class="acao"><a class="small" href="#">Editar</a></td></tr>
+          </tbody></table></div>
+          <div class="aviso a-neutro"><span data-i="cadeado"></span><div><strong>Para o especialista</strong>A aba Técnicos (limiar do Jev, alerta de custo, pesos) aparece com cadeado e só leitura; só o fundador edita.</div></div>
+        </div></div></div>
+
+    <div class="dois" style="margin-top:40px;grid-template-columns:1fr 1fr;max-width:1280px">
+      <div><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Regras de modalidade <span class="muted" style="font-weight:500">· editando</span></p>
+        <div class="int-bloco" style="display:grid;gap:14px"><div class="int-cab"><div><h2 style="font-size:24px;line-height:30px">Regras de modalidade</h2><p>Texto mostrado na ficha quando não há edital.</p></div></div>
+          <div class="abas"><button class="aba is-sel">Licitação aberta</button><button class="aba">Venda direta online</button><button class="aba">Venda online</button><button class="aba">1º e 2º leilão</button></div>
+          <div class="dois" style="gap:12px"><div class="edit-md">Disputa aberta conduzida por **leiloeiro credenciado**, com comissão de 5%.
+
+Débitos e desocupação seguem o edital do leiloeiro. Suba o edital para ver os riscos.</div>
+            <div class="card" style="padding:14px;font-size:14px;line-height:21px"><p class="caption muted" style="font-weight:600;margin-bottom:6px">Como aparece na ficha</p>Disputa aberta conduzida por <b>leiloeiro credenciado</b>, com comissão de 5%.<br><br>Débitos e desocupação seguem o edital do leiloeiro. Suba o edital para ver os riscos.</div></div>
+          <div class="campo"><label>Fonte</label><div class="entrada">Regulamento de venda de imóveis da Caixa, item 4.2</div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="caption muted">Revisada por Bruno em 10/12/2026</span><button class="btn btn-primary btn-sm">Publicar</button></div></div></div>
+      <div><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Glossário <span class="muted" style="font-weight:500">· lista com rascunho</span></p>
+        <div class="int-bloco" style="display:grid;gap:14px"><div class="int-cab"><div><h2 style="font-size:24px;line-height:30px">Glossário</h2><p>62 publicados · 4 rascunhos</p></div><button class="btn btn-primary btn-sm"><span data-i="mais"></span>Novo termo</button></div>
+          <table class="tabela densa"><thead><tr><th>Termo</th><th>Explicação curta</th><th>Publicado</th></tr></thead><tbody>
+            <tr><td><b style="font-weight:600">Imissão na posse</b></td><td class="muted">Pedido à Justiça para o comprador entrar no imóvel…</td><td><button class="interruptor is-on" aria-label="Publicado"></button></td></tr>
+            <tr><td><b style="font-weight:600">Propter rem</b></td><td class="muted">Dívida que acompanha o imóvel, como condomínio…</td><td><button class="interruptor is-on" aria-label="Publicado"></button></td></tr>
+            <tr><td><b style="font-weight:600">Usucapião</b></td><td class="muted">Rascunho da IA · falta revisão</td><td><button class="interruptor" aria-label="Publicado"></button></td></tr>
+            <tr><td><b style="font-weight:600">Consolidação da propriedade</b></td><td class="muted">Quando o banco passa o imóvel para o nome dele…</td><td><button class="interruptor is-on" aria-label="Publicado"></button></td></tr>
+            <tr><td><b style="font-weight:600">SFI</b></td><td class="muted">Rascunho da IA · falta revisão</td><td><button class="interruptor" aria-label="Publicado"></button></td></tr>
+          </tbody></table></div></div>
+    </div>
+
+    <p class="rot" style="font-size:13px;font-weight:700;margin:40px 0 10px">Convites e lista de espera <span class="muted" style="font-weight:500">· 3 selecionados, um envio com erro</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno/convites</span></div>
+      <div class="int"><x-lateral sel="Convites e lista"></x-lateral>
+        <div class="int-corpo">
+          <div class="int-cab"><div><h2>Convites e lista de espera</h2><p>412 na lista · 38 convidados · 31 entraram</p></div><button class="btn btn-secondary btn-sm"><span data-i="mais"></span>Convidar por e-mail</button></div>
+          <div class="abas"><button class="aba is-sel">Lista de espera <span class="cont">374</span></button><button class="aba">Convidados <span class="cont">38</span></button></div>
+          <div class="aviso a-risco"><span data-i="alerta"></span><div><strong>1 convite não foi enviado</strong>O provedor de e-mail recusou j••••@dominio-invalido.com (endereço não existe). Os outros 2 foram enviados. <a href="#" style="color:inherit;text-decoration:underline">Ver detalhes</a></div></div>
+          <div class="int-bloco"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="small"><b style="font-weight:600">3 selecionados</b> · mais antigos primeiro</span><button class="btn btn-primary btn-sm">Convidar 3</button></div>
+            <table class="tabela densa"><thead><tr><th style="width:36px"></th><th>E-mail</th><th>Entrou na lista</th><th>Aceite LGPD</th><th>Situação</th></tr></thead><tbody>
+              <tr class="is-sel"><td><span class="marcar is-on" style="width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--color-primary);color:#fff"><span data-i="check"></span></span></td><td>ana.exemplo@email.com</td><td>14/11/2026</td><td>v1 · 14/11</td><td><span class="estado parado">Esperando</span></td></tr>
+              <tr class="is-sel"><td><span style="width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--color-primary);color:#fff"><span data-i="check"></span></span></td><td>investidor.teste@email.com</td><td>15/11/2026</td><td>v1 · 15/11</td><td><span class="estado parado">Esperando</span></td></tr>
+              <tr class="is-sel"><td><span style="width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--color-primary);color:#fff"><span data-i="check"></span></span></td><td>j••••@dominio-invalido.com</td><td>15/11/2026</td><td>v1 · 15/11</td><td><span class="estado erro">Envio falhou</span></td></tr>
+              <tr><td><span style="width:20px;height:20px;border-radius:6px;display:block;border:2px solid var(--color-border-hover)"></span></td><td>carlos.exemplo@email.com</td><td>16/11/2026</td><td>v1 · 16/11</td><td><span class="estado parado">Esperando</span></td></tr>
+              <tr><td></td><td>beatriz.exemplo@email.com</td><td>02/11/2026</td><td>v1 · 02/11</td><td><span class="estado ok">Entrou em 05/12</span></td></tr>
+            </tbody></table></div>
+        </div></div></div>
+
+    <p class="rot" style="font-size:13px;font-weight:700;margin:40px 0 10px">Custos <span class="muted" style="font-weight:500">· um dia acima do alerta</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno/custos</span></div>
+      <div class="int"><x-lateral sel="Custos"></x-lateral>
+        <div class="int-corpo">
+          <div class="int-cab"><div><h2>Custos de IA</h2><p>Últimos 14 dias · em dólar, como a API cobra</p></div><div class="abas"><button class="aba">7 dias</button><button class="aba is-sel">14 dias</button><button class="aba">Mês</button></div></div>
+          <dl class="kpis" style="--cols:4"><div><dt>14 dias</dt><dd>US$ 128,40</dd></div><div><dt>Por imóvel analisado</dt><dd>US$ 0,07</dd></div><div><dt>Por usuário ativo / mês</dt><dd>US$ 1,90 <small>meta ≤ 10% do plano</small></dd></div><div class="alerta-kpi"><dt>Dias acima de US$ 20</dt><dd>1</dd></div></dl>
+          <div class="int-bloco"><h3>Por dia</h3>
+            <div class="barras"><span class="limite" style="bottom:110px">alerta US$ 20</span><i style="height:30%"></i><i style="height:44%"></i><i style="height:38%"></i><i style="height:52%"></i><i style="height:34%"></i><i style="height:28%"></i><i style="height:36%"></i><i style="height:64%"></i><i style="height:42%"></i><i style="height:40%"></i><i style="height:33%"></i><i style="height:46%"></i><i style="height:37%"></i><i class="alto" style="height:76%"></i></div>
+            <div class="eixo"><span>29/11</span><span>30</span><span>01/12</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span></div>
+            <p class="caption muted" style="margin-top:8px">06/12: primeira carga (US$ 19,04, abaixo do alerta). 12/12: US$ 21,30, acima do alerta.</p></div>
+          <div class="dois">
+            <div class="int-bloco"><h3>Por etapa</h3><table class="tabela densa"><tbody><tr><td>Extração (Haiku, lote)</td><td class="num">US$ 61,20</td><td class="num muted">48%</td></tr><tr><td>Riscos e resumo (Sonnet)</td><td class="num">US$ 34,10</td><td class="num muted">27%</td></tr><tr><td>Uploads (imediato)</td><td class="num">US$ 18,70</td><td class="num muted">15%</td></tr><tr><td>Pergunte</td><td class="num">US$ 9,80</td><td class="num muted">8%</td></tr><tr><td>Conferência (Jev)</td><td class="num">US$ 2,60</td><td class="num muted">2%</td></tr></tbody></table></div>
+            <div class="int-bloco"><h3>Análises mais caras</h3><table class="tabela densa"><tbody><tr><td>Upload · edital judicial, 142 mil palavras</td><td class="num">US$ 3,40</td></tr><tr><td>Upload · edital judicial, 98 mil palavras</td><td class="num">US$ 2,10</td></tr><tr><td>Casa 3q · Penha · reprocessada 2×</td><td class="num">US$ 0,52</td></tr></tbody></table></div>
+          </div>
+        </div></div></div>
+
+    <div class="dois" style="margin-top:40px;max-width:1280px">
+      <div><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Flags <span class="muted" style="font-weight:500">· fundador</span></p>
+        <div class="int-bloco" style="display:grid;gap:4px"><div class="int-cab" style="margin-bottom:8px"><div><h2 style="font-size:24px;line-height:30px">Flags</h2><p>Ligam e desligam partes do sistema na hora.</p></div></div>
+          <div class="linha-ajuste"><div><strong><code>beta_fechado</code></strong><span>Todo usuário com o plano Investidor; cobrança desligada</span></div><button class="interruptor is-on"></button></div>
+          <div class="linha-ajuste"><div><strong><code>trava_convite</code></strong><span>Só entra quem foi convidado</span></div><button class="interruptor is-on"></button></div>
+          <div class="linha-ajuste"><div><strong><code>jev_verificador</code></strong><span>Conferência dos campos categóricos pelo Jev</span></div><button class="interruptor is-on"></button></div>
+          <div class="linha-ajuste"><div><strong><code>coletor_caixa</code> · <code>coletor_mega</code> · <code>coletor_frazao</code></strong><span>Mega desligada automaticamente às 05h03 (bloqueio 403)</span></div><span style="display:flex;gap:8px"><button class="interruptor is-on"></button><button class="interruptor"></button><button class="interruptor is-on"></button></span></div>
+          <div class="linha-ajuste"><div><strong><code>whatsapp_alertas</code></strong><span>M1 · ainda sem provedor configurado</span></div><button class="interruptor is-disabled"></button></div>
+          <div class="dialogo" style="margin-top:12px;max-width:none;box-shadow:var(--shadow)"><b style="font-weight:600">Desligar <code>trava_convite</code>?</b><p class="small muted" style="margin-top:6px">Qualquer pessoa com o link poderá criar conta. Os 374 da lista de espera não são avisados.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost btn-sm">Cancelar</button><button class="btn btn-danger btn-sm">Desligar</button></div></div></div></div>
+      <div><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Flags <span class="muted" style="font-weight:500">· especialista sem permissão</span></p>
+        <div class="int-bloco centro" style="display:grid;gap:12px;justify-items:center;padding:56px 24px"><div class="vazio-ilu" style="width:80px;height:80px"><span data-i="cadeado"></span></div><h3 style="font-size:20px">Só o fundador mexe nas flags</h3><p class="small muted" style="max-width:380px">Você vê o painel como especialista. Para ligar ou desligar algo (um coletor, por exemplo), peça ao fundador.</p><a class="btn btn-secondary btn-sm" href="#">Voltar para Saúde</a></div></div>
+    </div>
+
+    <p class="rot" style="font-size:13px;font-weight:700;margin:40px 0 10px">Métricas</p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno/metricas</span></div>
+      <div class="int"><x-lateral sel="Métricas"></x-lateral>
+        <div class="int-corpo">
+          <div class="int-cab"><div><h2>Métricas do beta</h2><p>De 13/11 a 12/12/2026 · 31 contas ativas</p></div><div class="abas"><button class="aba">7 dias</button><button class="aba is-sel">30 dias</button></div></div>
+          <div class="int-bloco"><table class="tabela"><thead><tr><th>Métrica</th><th>Como medimos</th><th class="num">Agora</th><th class="num">Meta</th><th>Situação</th></tr></thead><tbody>
+            <tr><td><b style="font-weight:600">Ativação</b></td><td class="muted">Criou o perfil e abriu 3 fichas em 24 h</td><td class="num">58%</td><td class="num">≥ 50%</td><td><span class="meta-ok">✓ na meta</span></td></tr>
+            <tr><td><b style="font-weight:600">Momento "aha"</b></td><td class="muted">Viu 1 imóvel "cabe" no primeiro dia</td><td class="num">64%</td><td class="num">≥ 70%</td><td><span class="meta-nao">abaixo · 6 pontos</span></td></tr>
+            <tr><td><b style="font-weight:600">North star</b></td><td class="muted">Fichas abertas por usuário por semana</td><td class="num">6,2</td><td class="num">≥ 5</td><td><span class="meta-ok">✓ na meta</span></td></tr>
+            <tr><td><b style="font-weight:600">Qualidade da IA</b></td><td class="muted">Campos não verificados por análise</td><td class="num">3,4%</td><td class="num">≤ 5%</td><td><span class="meta-ok">✓ na meta</span></td></tr>
+            <tr><td><b style="font-weight:600">Correções</b></td><td class="muted">Correções no painel / campos extraídos</td><td class="num">1,1%</td><td class="num">≤ 2%</td><td><span class="meta-ok">✓ na meta</span></td></tr>
+            <tr><td><b style="font-weight:600">Custo de IA por usuário</b></td><td class="muted">US$ por mês</td><td class="num">US$ 1,90</td><td class="num">≤ 10% do plano</td><td><span class="muted">sem preço no beta</span></td></tr>
+            <tr><td><b style="font-weight:600">Alertas clicados</b></td><td class="muted">E-mails de alerta com clique</td><td class="num">22%</td><td class="num">—</td><td><span class="muted">sem meta</span></td></tr>
+          </tbody></table><p class="caption muted" style="margin-top:10px">Conversão para pago e retenção começam no M1, com a cobrança ligada.</p></div>
+        </div></div></div>
+
+    <p class="rot" style="font-size:13px;font-weight:700;margin:40px 0 10px">Reprocessar <span class="muted" style="font-weight:500">· confirmação e andamento</span></p>
+    <div class="desk"><div class="barra-nav"><i></i><i></i><i></i><span>leiloes.app/interno/reprocessar</span></div>
+      <div class="int"><x-lateral sel="Reprocessar"></x-lateral>
+        <div class="int-corpo">
+          <div class="int-cab"><div><h2>Reprocessar análises</h2><p>Quando o prompt ou o modelo muda, refaça as análises em lote.</p></div></div>
+          <div class="dois">
+            <div class="int-bloco" style="display:grid;gap:14px"><h3>O que reprocessar</h3>
+              <div class="campo"><label>Análises feitas com</label><div class="entrada">Prompt de extração v2 (atual: v3)<span class="muted" style="margin-left:auto"><span data-i="baixo"></span></span></div></div>
+              <div class="campo"><label>Só imóveis</label><div class="grade-chips"><button class="chip is-sel">Ativos</button><button class="chip">Com campo não verificado</button><button class="chip">De uma fonte</button></div></div>
+              <div class="aviso a-atencao"><span data-i="alerta"></span><div><strong>412 análises · cerca de US$ 26 · uns 2 lotes</strong>Passa do alerta diário de US$ 20. As fichas seguem com a análise antiga até a nova ficar pronta.</div></div>
+              <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn btn-ghost btn-sm">Cancelar</button><button class="btn btn-primary btn-sm">Reprocessar 412</button></div></div>
+            <div class="int-bloco" style="display:grid;gap:12px"><h3>Em andamento <span class="estado ok">Rodando</span></h3>
+              <p class="small">Prompt v2 → v3, ativos · iniciado por Fundador às 13h10</p>
+              <div class="medidor"><i style="width:62%"></i></div>
+              <div class="cota"><span>256 de 412 prontas · 3 falharam</span><span>~US$ 16,10 até agora</span></div>
+              <table class="tabela densa"><tbody><tr><td>Mudaram de resultado</td><td class="num">31 imóveis</td></tr><tr><td>Novos riscos altos</td><td class="num">4</td></tr><tr><td>Campos não verificados</td><td class="num">4,1% → 2,9%</td></tr></tbody></table>
+              <button class="btn btn-secondary btn-sm" style="justify-self:start">Pausar</button></div>
+          </div>
+        </div></div></div>
+  </section>
+</main>
+</body>
+</html>

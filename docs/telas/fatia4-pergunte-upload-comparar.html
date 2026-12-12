@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatia 4 · Pergunte, upload, favoritos e comparação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="componentes.css"><link rel="stylesheet" href="quadro.css">
+<style>
+  .lista-estados { columns: 2; column-gap: 40px; font-size: 14px; line-height: 22px; color: var(--color-text-muted); max-width: 980px; margin: -8px 0 32px; padding-left: 18px; }
+  .lista-estados b { color: var(--color-text); font-weight: 600; }
+  .cel-chat .rol { display: flex; flex-direction: column; }
+  .cel-chat .conversa { flex: 1; padding: 16px; overflow: hidden; }
+  .sugs { display: grid; gap: 8px; }
+  .sugs .chip { justify-content: flex-start; height: auto; min-height: 40px; padding: 10px 16px; white-space: normal; text-align: left; color: var(--color-text); line-height: 20px; }
+  .titulo-passo { font-size: 26px; line-height: 32px; letter-spacing: -0.02em; }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+  .nums div { background: var(--color-fill-1); border-radius: var(--radius-md); padding: 12px; }
+  .nums dt { font-size: 11px; color: var(--color-text-muted); font-weight: 600; } .nums dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .nums .chave { background: var(--color-primary); color: #fff; } .nums .chave dt { color: var(--color-on-dark-muted); }
+  .titulo-ficha { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .titulo-ficha h2 { font-size: 22px; line-height: 28px; }
+  .fav-item { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
+  .marcar { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--color-border-hover); display: grid; place-items: center; background: #fff; }
+  .marcar.is-on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .marcar.is-on .ico { width: 14px; height: 14px; stroke-width: 3; }
+  .mudou { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; line-height: 16px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .cmp-wrap { overflow: hidden; }
+  .cmp { border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 18px; }
+  .cmp th, .cmp td { padding: 10px 12px; border-bottom: 1px solid var(--color-divider); text-align: left; vertical-align: top; min-width: 150px; }
+  .cmp tbody th { position: sticky; left: 0; background: #fff; color: var(--color-text-muted); font-weight: 500; min-width: 116px; max-width: 116px; box-shadow: 1px 0 0 var(--color-divider); }
+  .cmp td { font-variant-numeric: tabular-nums; }
+  .cmp thead td { vertical-align: top; }
+  .cmp .melhor { color: var(--color-cabe-text); font-weight: 600; }
+  .cmp .enc { color: var(--color-text-muted); }
+  .cmp-cab { display: grid; gap: 6px; }
+  .cmp-cab .foto { height: 84px; }
+  .cmp-cab b { font-weight: 600; font-size: 13px; line-height: 18px; }
+  .cmp-2 { width: 100%; } .cmp-2 th, .cmp-2 td { min-width: 0; } .cmp-2 tbody th { min-width: 104px; max-width: 104px; }
+  .dcmp { padding: 8px 32px 40px; display: grid; gap: 20px; }
+  .dcmp .cmp { width: 100%; font-size: 14px; line-height: 20px; }
+  .dcmp .cmp th, .dcmp .cmp td { min-width: 0; padding: 12px 14px; }
+  .dcmp .cmp tbody th { min-width: 200px; max-width: none; }
+  .dcmp .cmp-cab .foto { height: 120px; }
+  .dpergunte { display: grid; grid-template-columns: 1fr 380px; gap: 32px; padding: 8px 32px 40px; align-items: start; }
+  .dup { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 32px 64px 48px; align-items: start; }
+</style>
+</head>
+<body>
+<script src="icones.js"></script><script src="quadro.js"></script>
+<main class="quadro">
+  <h1>Fatia 4 · Pergunte, upload, favoritos e comparação</h1>
+  <p class="intro">A aba <b>Pergunte</b> (F14) responde só com o edital e a matrícula daquele imóvel; toda resposta traz a página de onde saiu e, quando o documento não responde, diz isso e aponta o que conferir. <b>Analisar</b> (F8) recebe um PDF ou um link de qualquer leilão, inclusive judicial, e devolve a mesma ficha. <b>Favoritos</b> avisam o que mudou; <b>Comparar</b> põe até 4 lado a lado. Dados sintéticos.</p>
+  <ul class="lista-estados">
+    <li><b>P1 · Pergunte vazio</b> com sugestões e cota</li>
+    <li><b>P2 · Respondendo</b> (texto chegando aos poucos)</li>
+    <li><b>P3 · Resposta com citações</b> e trecho aberto</li>
+    <li><b>P4 · "O edital não informa"</b> + o que conferir</li>
+    <li><b>P5 · Cota esgotada</b> e <b>falha ao responder</b></li>
+    <li><b>U1 · Analisar</b>: escolher PDF ou colar link, histórico</li>
+    <li><b>U2 · Arquivo inválido / acima de 30 MB</b>, <b>link inacessível</b></li>
+    <li><b>U3 · Processando</b> (etapas) e <b>PDF escaneado</b> (demora mais)</li>
+    <li><b>U4 · Falhou</b> (tentar de novo) · <b>U5 · Arrastando</b> (desktop)</li>
+    <li><b>A1 · Ficha do edital enviado</b> (/analises/[id]), só você vê</li>
+    <li><b>F1 · Favoritos</b> com mudanças e encerrado · <b>F2 · vazio</b> · seleção para comparar</li>
+    <li><b>C1–C3 · Comparação</b> com 1, 2 e 4 imóveis, encerrado, rolagem no celular</li>
+  </ul>
+
+  <!-- ===================== PERGUNTE ===================== -->
+  <section class="grupo"><h2>Ficha · aba Pergunte (F14)</h2><p>Conversa por imóvel. O balão preto é a pessoa; o cinza é a resposta, com as páginas citadas embaixo. O campo fica fixo no pé; a cota do mês aparece pequena acima dele e ganha destaque só perto do fim.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">P1 · Vazio <span>· sugestões</span></p><div class="cel branco cel-chat"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Pergunte"></x-secoes>
+        <div class="conversa" style="align-content:end">
+          <div style="display:grid;gap:8px"><h3 style="font-size:22px;line-height:28px">Pergunte sobre este imóvel</h3><p class="small muted">Respondo só com o edital e a matrícula, e mostro a página de cada resposta.</p></div>
+          <div class="sugs"><button class="chip">Quem paga as dívidas de IPTU?</button><button class="chip">Posso usar FGTS ou financiar?</button><button class="chip">Tem alguém morando no imóvel?</button><button class="chip">Qual é o prazo para pagar depois de ganhar?</button></div>
+        </div>
+        <div style="padding:0 16px 6px"><p class="cota"><span>12 de 300 perguntas este mês</span><span>Não substitui advogado</span></p></div>
+        <div class="compositor"><div class="busca">Escreva sua pergunta</div><button class="redondo is-disabled"><span data-i="enviar"></span></button></div></div></div></div>
+
+      <div class="est"><p class="rot">P2 · Respondendo</p><div class="cel branco cel-chat"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Pergunte"></x-secoes>
+        <div class="conversa" style="align-content:end">
+          <div class="balao balao-eu">Quem paga as dívidas de IPTU?</div>
+          <div class="balao balao-ia"><p>O edital diz que os débitos de IPTU anteriores à venda ficam com o comprador. O valor não é informado, então vale pedir a certidão de débitos na Prefeitura antes<span class="cursor"></span></p></div>
+          <p class="caption muted">Lendo o edital…</p>
+        </div>
+        <div style="padding:0 16px 6px"><p class="cota"><span>13 de 300 perguntas este mês</span></p></div>
+        <div class="compositor"><div class="busca">Escreva sua pergunta</div><button class="redondo is-disabled" aria-label="Parar"><span data-i="x"></span></button></div></div></div></div>
+
+      <div class="est"><p class="rot">P3 · Resposta <span>· citação aberta</span></p><div class="cel branco cel-chat"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Pergunte"></x-secoes>
+        <div class="conversa" style="align-content:end">
+          <div class="balao balao-eu">Posso usar FGTS ou financiar?</div>
+          <div class="balao balao-ia"><p>Sim, as duas coisas. O edital aceita <span class="termo">financiamento habitacional</span> da Caixa e uso do FGTS, desde que você se enquadre nas regras do fundo.</p><p>A entrada mínima é de 20% e o pagamento do restante sai depois da aprovação do crédito.</p>
+            <div class="cits"><button class="selo selo-sm s-cit is-aberto"><span data-i="doc"></span>Edital p. 11</button><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 12</button></div></div>
+          <div class="trecho">"…admite-se a utilização de <mark>recursos do FGTS</mark> e de <mark>financiamento habitacional</mark>, observadas as condições…"<div class="trecho-fonte"><span>Edital nº 0061/2026 · p. 11</span><a href="#">Abrir página 11</a></div></div>
+        </div>
+        <div style="padding:0 16px 6px"><p class="cota"><span>13 de 300 perguntas este mês</span></p></div>
+        <div class="compositor"><div class="busca">Escreva sua pergunta</div><button class="redondo is-disabled"><span data-i="enviar"></span></button></div></div></div></div>
+
+      <div class="est"><p class="rot">P4 · O edital não informa</p><div class="cel branco cel-chat"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Pergunte"></x-secoes>
+        <div class="conversa" style="align-content:end">
+          <div class="balao balao-eu">Quanto é o condomínio por mês?</div>
+          <div class="balao balao-ia nao-informa"><p><b style="font-weight:600">O edital não informa o valor mensal do condomínio.</b> Ele só diz que os atrasados ficam com o comprador.</p><p><b style="font-weight:600">O que conferir:</b> peça à administradora do condomínio a declaração de débitos e o valor da taxa. Na ficha, usamos R$ 600 por mês como estimativa.</p>
+            <div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 5</button><a class="caption" href="#" style="align-self:center">Ver a estimativa em Custos</a></div></div>
+          <div class="balao balao-eu">Vale a pena comprar?</div>
+          <div class="balao balao-ia"><p>Essa decisão é sua. Posso mostrar o que pesa: na sua conta, sobra uma margem estimada de 31%, e existe 1 risco alto (imóvel ocupado). Quer que eu explique a desocupação?</p></div>
+        </div>
+        <div style="padding:0 16px 6px"><p class="cota"><span>15 de 300 perguntas este mês</span></p></div>
+        <div class="compositor"><div class="busca">Escreva sua pergunta</div><button class="redondo is-disabled"><span data-i="enviar"></span></button></div></div></div></div>
+
+      <div class="est"><p class="rot">P5 · Cota esgotada <span>· e falha</span></p><div class="cel branco cel-chat"><div class="rol"><x-status></x-status>
+        <x-topo t="Casa, 2 quartos" fav></x-topo><x-secoes sel="Pergunte"></x-secoes>
+        <div class="conversa" style="align-content:end">
+          <div class="balao balao-eu">E a matrícula tem penhora?</div>
+          <div class="aviso a-risco"><span data-i="alerta"></span><div><strong>Não consegui responder agora</strong>A conexão caiu no meio da resposta. Esta pergunta não conta na sua cota. <a href="#" style="color:inherit;text-decoration:underline">Tentar de novo</a></div></div>
+          <div class="card" style="padding:16px;display:grid;gap:10px"><div><p class="cota" style="margin-bottom:6px"><span style="color:var(--color-warn-text);font-weight:600">300 de 300 perguntas este mês</span><span>renova em 01/01</span></p><div class="medidor cheio"><i style="width:100%"></i></div></div>
+            <p class="small">Você usou todas as perguntas deste mês. As respostas anteriores continuam aqui, e os riscos e custos da ficha seguem abertos.</p></div>
+        </div>
+        <div class="compositor"><div class="busca" style="color:var(--color-text-disabled)">Perguntas voltam em 01/01</div><button class="redondo is-disabled"><span data-i="enviar"></span></button></div></div></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · Pergunte com a página citada ao lado</p>
+      <div class="desk"><x-desktopo url="leiloes.app/imovel/jacana-casa-2q#pergunte" sel="0"></x-desktopo>
+        <div class="dpergunte"><div style="display:grid;gap:20px">
+          <div><h2 style="font-size:30px;line-height:36px">Casa, 2 quartos</h2><p class="imovel-local"><span data-i="pin"></span>Jaçanã, São Paulo · SP</p></div>
+          <div class="secoes"><button class="secao">Resumo</button><button class="secao">Custos</button><button class="secao">Riscos</button><button class="secao">Documentos</button><button class="secao is-sel">Pergunte</button></div>
+          <div class="conversa" style="max-width:640px">
+            <div class="balao balao-eu">Posso usar FGTS ou financiar?</div>
+            <div class="balao balao-ia"><p>Sim, as duas coisas. O edital aceita financiamento habitacional da Caixa e uso do FGTS, desde que você se enquadre nas regras do fundo. A entrada mínima é de 20%.</p><div class="cits"><button class="selo selo-sm s-cit is-aberto"><span data-i="doc"></span>Edital p. 11</button><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 12</button></div></div>
+            <div class="balao balao-eu">Quanto é o condomínio por mês?</div>
+            <div class="balao balao-ia nao-informa"><p><b style="font-weight:600">O edital não informa o valor mensal do condomínio.</b> Peça à administradora a declaração de débitos e o valor da taxa. Na ficha, usamos R$ 600 por mês como estimativa.</p><div class="cits"><button class="selo selo-sm s-cit"><span data-i="doc"></span>Edital p. 5</button></div></div>
+          </div>
+          <div style="max-width:640px;display:grid;gap:6px"><div class="sugs" style="display:flex;flex-wrap:wrap"><button class="chip" style="width:auto">Tem alguém morando?</button><button class="chip" style="width:auto">Qual o prazo para pagar?</button></div><div class="compositor" style="box-shadow:none;padding:8px 0 0"><div class="busca">Escreva sua pergunta</div><button class="redondo is-disabled"><span data-i="enviar"></span></button></div><p class="cota"><span>15 de 300 perguntas este mês</span><span>Respostas automáticas; não substitui advogado</span></p></div>
+        </div>
+        <aside class="card" style="padding:20px;display:grid;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:600">Edital · p. 11 de 31</b><button class="redondo cinza"><span data-i="x"></span></button></div>
+          <div style="background:var(--color-fill-1);border-radius:16px;padding:12px"><div class="pagina-doc"><b style="color:var(--color-text);font-size:12px">11. DO PAGAMENTO</b><i class="lin" style="width:92%"></i><i class="lin" style="width:84%"></i>11.3 Admite-se a utilização de <mark>recursos do FGTS e de financiamento habitacional</mark>, observadas as condições do agente financeiro.<i class="lin" style="width:88%"></i><i class="lin" style="width:70%"></i><i class="lin" style="width:94%"></i><i class="lin" style="width:80%"></i></div></div></aside></div>
+      </div></div>
+  </section>
+
+  <!-- ===================== UPLOAD ===================== -->
+  <section class="grupo"><h2>Analisar edital · /analisar (F8)</h2><p>Para leilões que não estão no feed, inclusive judiciais. PDF até 30 MB ou link. Mostra as etapas enquanto lê; a pessoa pode sair e recebe um e-mail quando terminar. O que foi enviado só a pessoa vê.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">U1 · Analisar <span>· início e histórico</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><button class="redondo"><span data-i="sino"></span></button></header>
+        <div class="pad">
+          <div><h2 class="titulo-passo">Analise o edital de qualquer leilão</h2><p class="small muted" style="margin-top:6px">Inclusive judicial. A gente lê, calcula o que cabe no seu bolso e mostra os riscos com a página de cada um.</p></div>
+          <div class="soltar" style="padding:24px 16px"><span class="vazio-ilu" style="width:56px;height:56px"><span data-i="upload"></span></span><strong>Escolher o PDF do edital</strong><p class="caption muted">Até 30 MB. Se tiver a matrícula, mande junto.</p><button class="btn btn-primary btn-block">Escolher arquivo</button></div>
+          <div class="campo"><label>Ou cole o link do edital</label><div class="entrada"><span data-i="link"></span><span class="ph">https://…</span></div></div>
+          <div><div class="sec" style="margin-bottom:4px"><h3 style="font-size:16px;font-weight:500">Suas análises</h3><span class="caption muted">3 este mês</span></div>
+            <div class="doc-linha"><span class="capa"><span data-i="doc"></span></span><div><strong>Apto 2q · Vila Prudente</strong><span>Judicial · 10/12 · Cabe</span></div><span data-i="direita"></span></div>
+            <div class="doc-linha"><span class="capa"><span data-i="doc"></span></span><div><strong>edital_leilao_lote_07_versao_final_revisada.pdf</strong><span>Lendo… página 8 de 44</span></div><span data-i="direita"></span></div></div>
+        </div></div><x-nav sel="1"></x-nav></div></div>
+
+      <div class="est"><p class="rot">U2 · Erros <span>· arquivo e link</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="logo"><i></i>leilões</span><button class="redondo"><span data-i="sino"></span></button></header>
+        <div class="pad">
+          <div class="soltar is-erro" style="padding:20px 16px"><span data-i="alerta"></span><strong>Este arquivo tem 48 MB</strong><p class="caption">O limite é 30 MB. Tente o PDF só do edital, sem anexos de fotos, ou mande o link.</p><button class="btn btn-secondary btn-block">Escolher outro arquivo</button></div>
+          <div class="soltar is-erro" style="padding:20px 16px"><span data-i="alerta"></span><strong>"planilha_lances.xlsx" não é PDF</strong><p class="caption">Só lemos editais em PDF.</p></div>
+          <div class="campo"><label>Ou cole o link do edital</label><div class="entrada is-erro"><span data-i="link"></span>https://site-do-leiloeiro.com.br/lote/…</div><p class="erro"><span data-i="alerta"></span>Não conseguimos abrir este link: a página pede login. Baixe o PDF e envie o arquivo.</p></div>
+        </div></div><x-nav sel="1"></x-nav></div></div>
+
+      <div class="est"><p class="rot">U3 · Processando <span>· escaneado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Analisando o edital" icone="x" sem-acao></x-topo>
+        <div class="pad">
+          <div class="arquivo"><span class="ic"><span data-i="doc"></span></span><div><strong>edital_leilao_lote_07_versao_final_revisada.pdf</strong><span class="caption muted">12,4 MB · 44 páginas</span></div></div>
+          <div class="card" style="padding:16px"><div class="passos" style="margin-bottom:12px"><i class="feito"></i><i class="feito"></i><i></i><i></i></div>
+            <div class="etapa feita"><span class="ponto"><span data-i="check"></span></span>Arquivo recebido</div><div class="etapa agora"><span class="ponto">2</span>Lendo o edital, página 8 de 44</div><div class="etapa"><span class="ponto">3</span>Conferindo cada número</div><div class="etapa"><span class="ponto">4</span>Calculando custos e riscos</div></div>
+          <div class="aviso a-neutro"><span data-i="relogio"></span><div><strong>30 páginas são imagem (escaneadas)</strong>Lemos página por página, então demora mais: uns 6 minutos. Pode sair da tela; mandamos um e-mail quando terminar.</div></div>
+          <button class="btn btn-secondary btn-block">Voltar ao início</button>
+        </div></div><x-nav sel="1"></x-nav></div></div>
+
+      <div class="est"><p class="rot">U4 · Falhou</p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Análise do edital" icone="x" sem-acao></x-topo>
+        <div class="pad">
+          <div class="arquivo"><span class="ic"><span data-i="doc"></span></span><div><strong>edital_3a_vara_civel.pdf</strong><span class="caption muted">2,1 MB · 18 páginas</span></div></div>
+          <div class="card centro" style="padding:24px 16px;display:grid;gap:10px;justify-items:center"><div class="vazio-ilu" style="width:64px;height:64px;background:var(--color-danger-bg);color:var(--color-danger)"><span data-i="alerta"></span></div><strong>Não conseguimos terminar a leitura</strong><p class="small muted">O serviço de leitura parou na página 12. O arquivo está guardado; tentar de novo começa de onde parou e não conta outra análise.</p><button class="btn btn-primary btn-block"><span data-i="atualizar"></span>Tentar de novo</button><a class="small" href="#">Enviar outro arquivo</a></div>
+          <p class="caption muted centro">Se falhar de novo, a equipe recebe um aviso e responde por e-mail.</p>
+        </div></div><x-nav sel="1"></x-nav></div></div>
+
+      <div class="est"><p class="rot">A1 · Ficha do edital enviado <span>· /analises/[id]</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Edital enviado" acao="lixo"></x-topo><x-secoes sel="Resumo"></x-secoes>
+        <div class="pad" style="padding-top:12px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="selo selo-sm s-neutro"><span data-i="cadeado"></span>Só você vê</span><span class="selo selo-sm s-neutro">Leilão judicial</span></div>
+          <div class="titulo-ficha"><div><h2>Apartamento, 2 quartos</h2><p class="imovel-local"><span data-i="pin"></span>Rua Ibitirama, Vila Prudente, São Paulo (do edital)</p></div><span class="selo s-cabe"><span data-i="check"></span>Cabe</span></div>
+          <dl class="nums"><div class="chave"><dt>Você precisa ter</dt><dd>R$ 44 mil</dd></div><div><dt>Margem estimada</dt><dd>22%</dd></div><div><dt>Lance mínimo (2ª praça)</dt><dd>R$ 176 mil</dd></div><div><dt>Lance máx. p/ sua margem</dt><dd>R$ 189 mil</dd></div></dl>
+          <div class="aviso a-atencao"><span data-i="alerta"></span><div><strong>Leilão judicial: regras do processo</strong>Quem paga dívidas e como se paga o lance seguem o que o juiz definiu no edital. Veja os 3 riscos encontrados.</div></div>
+          <p class="caption muted">Enviado em 10/12/2026 · apagamos o arquivo 90 dias depois do leilão. <a href="#">Apagar agora</a></p>
+        </div></div><x-nav sel="1"></x-nav></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">U5 · Desktop 1280 · arrastando o arquivo</p>
+      <div class="desk"><x-desktopo url="leiloes.app/analisar" sel="1"></x-desktopo>
+        <div class="dup"><div style="display:grid;gap:16px"><h2 style="font-size:40px;line-height:46px;letter-spacing:-0.03em">Analise o edital de qualquer leilão</h2><p class="muted">Inclusive judicial. A gente lê, calcula o que cabe no seu bolso e mostra os riscos com a página de cada um. O que você envia, só você vê.</p>
+            <div class="etapa feita"><span class="ponto"><span data-i="check"></span></span>Custo total com cada parcela explicada</div><div class="etapa feita"><span class="ponto"><span data-i="check"></span></span>Riscos com a página do edital</div><div class="etapa feita"><span class="ponto"><span data-i="check"></span></span>Perguntas sobre o edital</div></div>
+          <div style="display:grid;gap:16px"><div class="soltar is-arrastando" style="padding:56px 24px"><span class="vazio-ilu" style="width:64px;height:64px;background:#fff"><span data-i="upload"></span></span><strong style="font-size:18px">Solte o PDF aqui</strong><p class="small muted">edital_3a_vara_civel.pdf · 2,1 MB</p></div>
+            <div class="campo"><label>Ou cole o link do edital</label><div class="entrada"><span data-i="link"></span><span class="ph">https://…</span></div></div></div></div>
+      </div></div>
+  </section>
+
+  <!-- ===================== FAVORITOS ===================== -->
+  <section class="grupo"><h2>Favoritos · /favoritos (F10)</h2><p>Lista compacta com o que mudou desde que a pessoa salvou (preço caiu, 2º leilão, encerrado). Marcar 2 a 4 abre a comparação.</p>
+    <div class="fila">
+      <div class="est"><p class="rot">F1 · Favoritos <span>· mudanças, encerrado, seleção</span></p><div class="cel"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="titulo-tela" style="font-size:22px;font-weight:500">Favoritos</span><span class="caption muted">7 salvos</span></header>
+        <div class="pad" style="padding-top:0">
+          <div class="aviso a-neutro"><span data-i="colunas"></span><div>Marque de 2 a 4 para comparar.</div></div>
+          <div class="fav-item"><div data-card="{'f':'b','r':'cabe','p':'R$ 46 mil','m':'margem 31%','t':'Casa, 2 quartos','bairro':'Jaçanã','h':1}"></div><span class="marcar is-on"><span data-i="check"></span></span></div>
+          <div><span class="mudou" style="background:var(--color-cabe-bg);color:var(--color-cabe-text)"><span data-i="check"></span>Preço caiu R$ 21 mil · agora cabe</span></div>
+          <div class="fav-item"><div data-card="{'f':'a','r':'apertado','p':'R$ 58 mil','m':'margem 18%','t':'Apartamento, 2 quartos','bairro':'Vila Mariana','h':1}"></div><span class="marcar is-on"><span data-i="check"></span></span></div>
+          <div><span class="mudou" style="background:var(--color-fill-1)"><span data-i="relogio"></span>Foi para o 2º leilão · 18/12</span></div>
+          <div class="fav-item"><div data-card="{'f':'mapa','r':'cabe','p':'R$ 39 mil','m':'margem 25%','t':'Apartamento, 1 quarto, com terraço e vaga coberta','bairro':'Cidade Ademar','h':1}"></div><span class="marcar"></span></div>
+          <div class="fav-item"><div data-card="{'f':'c','r':'enc','p':'R$ 52 mil','m':'encerrado 05/12','t':'Apartamento, 3 quartos','bairro':'Santana','h':1,'enc':1}"></div><span class="marcar" style="opacity:.4"></span></div>
+        </div>
+        <div style="position:absolute;left:16px;right:16px;bottom:16px"><button class="btn btn-primary btn-block" style="box-shadow:var(--shadow)"><span data-i="colunas"></span>Comparar 2 imóveis</button></div>
+        </div><x-nav sel="2"></x-nav></div></div>
+
+      <div class="est"><p class="rot">F2 · Favoritos <span>· vazio</span></p><div class="cel"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="titulo-tela" style="font-size:22px;font-weight:500">Favoritos</span></header>
+        <div class="pad centro" style="display:grid;gap:12px;justify-items:center;margin-top:96px"><div class="vazio-ilu"><span data-i="coracao"></span></div><h3 style="font-size:22px">Nenhum favorito ainda</h3><p class="small muted" style="max-width:280px">Toque no coração de um imóvel para salvar. Avisamos se o preço cair, se for para o 2º leilão ou se encerrar.</p><a class="btn btn-primary" href="#">Ver os 23 que cabem</a></div>
+        </div><x-nav sel="2"></x-nav></div></div>
+
+      <div class="est"><p class="rot">F3 · Limite <span>· tentou marcar o 5º</span></p><div class="cel"><div class="rol"><x-status></x-status>
+        <header class="topo" style="position:static"><span class="titulo-tela" style="font-size:22px;font-weight:500">Favoritos</span><span class="caption muted">7 salvos</span></header>
+        <div class="pad" style="padding-top:0">
+          <div class="fav-item"><div data-card="{'f':'b','r':'cabe','p':'R$ 46 mil','m':'margem 31%','t':'Casa, 2 quartos','bairro':'Jaçanã','h':1}"></div><span class="marcar is-on"><span data-i="check"></span></span></div>
+          <div class="fav-item"><div data-card="{'f':'a','r':'apertado','p':'R$ 58 mil','m':'margem 18%','t':'Apartamento, 2 quartos','bairro':'Vila Mariana','h':1}"></div><span class="marcar is-on"><span data-i="check"></span></span></div>
+          <div class="fav-item"><div data-card="{'f':'d','r':'cabe','p':'R$ 38 mil','m':'margem 29%','t':'Sobrado, 3 quartos','bairro':'Tremembé','h':1}"></div><span class="marcar is-on"><span data-i="check"></span></span></div>
+          <div class="fav-item"><div data-card="{'f':'e','r':'cabe','p':'R$ 35 mil','m':'margem 22%','t':'Apartamento, 1 quarto','bairro':'Bela Vista','h':1}"></div><span class="marcar is-on"><span data-i="check"></span></span></div>
+        </div>
+        <div class="toast-pos" style="bottom:148px"><span class="toast">Dá para comparar até 4 por vez</span></div>
+        <div style="position:absolute;left:16px;right:16px;bottom:16px"><button class="btn btn-primary btn-block" style="box-shadow:var(--shadow)"><span data-i="colunas"></span>Comparar 4 imóveis</button></div>
+        </div><x-nav sel="2"></x-nav></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== COMPARAR ===================== -->
+  <section class="grupo"><h2>Comparar · /comparar (F10)</h2><p>Até 4 lado a lado. A primeira coluna (o que se compara) fica presa; no celular as colunas rolam para o lado. O melhor valor de cada linha fica em verde com um ✓ (também em texto). Encerrado fica cinza e fora do "melhor".</p>
+    <div class="fila">
+      <div class="est"><p class="rot">C1 · 2 imóveis</p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Comparar 2" acao="mais" ></x-topo>
+        <div class="cmp-wrap"><table class="cmp cmp-2"><thead><tr><th style="min-width:116px"></th>
+          <td><div class="cmp-cab"><div class="foto foto-b"></div><b>Casa 2q · Jaçanã</b><span class="selo selo-sm s-cabe"><span data-i="check"></span>Cabe</span></div></td>
+          <td><div class="cmp-cab"><div class="foto foto-a"></div><b>Apto 2q · Vila Mariana</b><span class="selo selo-sm s-apertado"><span data-i="alerta"></span>Apertado</span></div></td></tr></thead>
+          <tbody>
+            <tr><th>Precisa ter</th><td class="melhor">✓ R$ 46 mil</td><td>R$ 58 mil</td></tr>
+            <tr><th>Custo total</th><td class="melhor">✓ R$ 282 mil</td><td>R$ 341 mil</td></tr>
+            <tr><th>Margem</th><td class="melhor">✓ 31%</td><td>18%</td></tr>
+            <tr><th>Lance máximo</th><td>R$ 231 mil</td><td>R$ 268 mil</td></tr>
+            <tr><th>Riscos altos</th><td>1 · ocupado</td><td class="melhor">✓ nenhum</td></tr>
+            <tr><th>Não verificados</th><td>1</td><td class="melhor">✓ 0</td></tr>
+            <tr><th>Área</th><td>80 m²</td><td>68 m²</td></tr>
+            <tr><th>Data</th><td>até 22/12</td><td>18/12 · 2º leilão</td></tr>
+            <tr><th>Financiamento</th><td>sim</td><td>sim</td></tr>
+          </tbody></table></div></div></div></div>
+
+      <div class="est"><p class="rot">C2 · 4 imóveis <span>· rolando para o lado, 1 encerrado</span></p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Comparar 4" acao="mais"></x-topo>
+        <div class="cmp-wrap" style="position:relative"><table class="cmp"><thead><tr><th style="min-width:116px;position:sticky;left:0;background:#fff;box-shadow:1px 0 0 var(--color-divider)"></th>
+          <td><div class="cmp-cab"><div class="foto foto-a"></div><b>Apto 2q · Vila Mariana</b><span class="selo selo-sm s-apertado"><span data-i="alerta"></span>Apertado</span></div></td>
+          <td><div class="cmp-cab"><div class="foto foto-d"></div><b>Sobrado 3q · Tremembé</b><span class="selo selo-sm s-cabe"><span data-i="check"></span>Cabe</span></div></td>
+          <td class="enc"><div class="cmp-cab"><div class="foto foto-c" style="filter:grayscale(1);opacity:.6"></div><b>Apto 3q · Santana</b><span class="selo selo-sm s-neutro"><span data-i="x"></span>Encerrado</span></div></td></tr></thead>
+          <tbody>
+            <tr><th style="left:0">Precisa ter</th><td>R$ 58 mil</td><td class="melhor">✓ R$ 38 mil</td><td class="enc">R$ 52 mil</td></tr>
+            <tr><th>Custo total</th><td>R$ 341 mil</td><td>R$ 296 mil</td><td class="enc">R$ 318 mil</td></tr>
+            <tr><th>Margem</th><td>18%</td><td>29%</td><td class="enc">14%</td></tr>
+            <tr><th>Riscos altos</th><td class="melhor">✓ nenhum</td><td>1 · penhora</td><td class="enc">nenhum</td></tr>
+            <tr><th>Não verificados</th><td class="melhor">✓ 0</td><td>2</td><td class="enc">0</td></tr>
+            <tr><th>Área</th><td>68 m²</td><td>110 m²</td><td class="enc">74 m²</td></tr>
+            <tr><th>Data</th><td>18/12</td><td>07/01</td><td class="enc">encerrou 05/12</td></tr>
+          </tbody></table></div>
+        <div style="display:flex;justify-content:center;gap:6px;padding:12px"><i style="width:6px;height:6px;border-radius:50%;background:var(--color-fill-2)"></i><i style="width:18px;height:6px;border-radius:3px;background:var(--color-primary)"></i><i style="width:6px;height:6px;border-radius:50%;background:var(--color-fill-2)"></i></div>
+        <p class="caption muted centro">Arraste para o lado · 4 imóveis</p></div></div></div>
+
+      <div class="est"><p class="rot">C3 · 1 imóvel</p><div class="cel branco"><div class="rol"><x-status></x-status>
+        <x-topo t="Comparar" sem-acao></x-topo>
+        <div class="pad"><div data-card="{'f':'b','r':'cabe','p':'R$ 46 mil','m':'margem 31%','t':'Casa, 2 quartos','bairro':'Jaçanã','h':1}"></div>
+          <div class="card centro" style="padding:24px 16px;display:grid;gap:10px;justify-items:center;border:2px dashed var(--color-border-hover);box-shadow:none"><span data-i="mais"></span><strong>Escolha mais um para comparar</strong><p class="small muted">Dos seus favoritos ou dos que cabem.</p><button class="btn btn-secondary btn-sm">Abrir favoritos</button></div></div></div></div></div>
+    </div>
+
+    <div style="margin-top:40px"><p class="rot" style="font-size:13px;font-weight:700;margin-bottom:10px">Desktop 1280 · 4 imóveis, 1 encerrado</p>
+      <div class="desk"><x-desktopo url="leiloes.app/comparar?ids=…" sel="2"></x-desktopo>
+        <div class="dcmp"><div style="display:flex;justify-content:space-between;align-items:end"><div><h2 style="font-size:32px;line-height:38px">Comparar 4 imóveis</h2><p class="small muted">Perfil: Revender · R$ 50 mil · São Paulo</p></div><button class="btn btn-secondary btn-sm"><span data-i="compartilhar"></span>Compartilhar</button></div>
+          <table class="cmp"><thead><tr><th></th>
+            <td><div class="cmp-cab"><div class="foto foto-b"></div><b>Casa 2q · Jaçanã</b><span><span class="selo selo-sm s-cabe"><span data-i="check"></span>Cabe</span></span></div></td>
+            <td><div class="cmp-cab"><div class="foto foto-a"></div><b>Apto 2q · Vila Mariana</b><span><span class="selo selo-sm s-apertado"><span data-i="alerta"></span>Apertado</span></span></div></td>
+            <td><div class="cmp-cab"><div class="foto foto-d"></div><b>Sobrado 3q · Tremembé</b><span><span class="selo selo-sm s-cabe"><span data-i="check"></span>Cabe</span></span></div></td>
+            <td class="enc"><div class="cmp-cab"><div class="foto foto-c" style="filter:grayscale(1);opacity:.6"></div><b>Apto 3q · Santana</b><span><span class="selo selo-sm s-neutro"><span data-i="x"></span>Encerrado 05/12</span></span></div></td></tr></thead>
+            <tbody>
+              <tr><th>Você precisa ter</th><td>R$ 46.000</td><td>R$ 58.000</td><td class="melhor">✓ R$ 38.000</td><td class="enc">R$ 52.000</td></tr>
+              <tr><th>Custo total estimado</th><td class="melhor">✓ R$ 282.040</td><td>R$ 341.300</td><td>R$ 296.800</td><td class="enc">R$ 318.100</td></tr>
+              <tr><th>Margem estimada</th><td class="melhor">✓ 31%</td><td>18%</td><td>29%</td><td class="enc">14%</td></tr>
+              <tr><th>Lance máximo p/ sua margem</th><td>R$ 231.000</td><td>R$ 268.000</td><td>R$ 254.000</td><td class="enc">—</td></tr>
+              <tr><th>Riscos altos</th><td>1 · ocupado</td><td class="melhor">✓ nenhum</td><td>1 · penhora</td><td class="enc">nenhum</td></tr>
+              <tr><th>Campos não verificados</th><td>1</td><td class="melhor">✓ 0</td><td>2</td><td class="enc">0</td></tr>
+              <tr><th>Área · R$/m² do lance</th><td>80 m² · R$ 2.475</td><td>68 m² · R$ 3.820</td><td>110 m² · R$ 2.090</td><td class="enc">74 m² · R$ 3.510</td></tr>
+              <tr><th>Mercado no distrito</th><td>R$ 4.850/m²</td><td>R$ 11.200/m²</td><td>R$ 5.300/m²</td><td class="enc">R$ 7.200/m²</td></tr>
+              <tr><th>Modalidade · data</th><td>Venda direta · até 22/12</td><td>2º leilão · 18/12</td><td>1º leilão · 07/01</td><td class="enc">encerrou 05/12</td></tr>
+              <tr><th>FGTS · financiamento</th><td>sim · sim</td><td>sim · sim</td><td>não · não</td><td class="enc">sim · sim</td></tr>
+              <tr><th></th><td><a class="small" href="#">Abrir ficha</a></td><td><a class="small" href="#">Abrir ficha</a></td><td><a class="small" href="#">Abrir ficha</a></td><td><a class="small" href="#">Tirar da comparação</a></td></tr>
+            </tbody></table>
+          <p class="caption muted">Números com o seu perfil e os seus ajustes. Análise automática; não substitui advogado.</p></div>
+      </div></div>
+  </section>
+</main>
+</body>
+</html>
