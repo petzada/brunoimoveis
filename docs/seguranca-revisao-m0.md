@@ -164,6 +164,17 @@ encontrados. A camada de dados com dono (`shared/db/dono.ts`) e as guardas de se
 
 ## 6. Checks rodados
 
-Ver o relatório final da tarefa (resultado de `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`,
-`pnpm build:motor`, `pnpm e2e` com `PLAYWRIGHT_CANAL=msedge`, gitleaks e a busca de CPF no diff), copiado
-abaixo ao fim da revisão.
+Na máquina local, um job pesado por vez, depois de todas as correções:
+
+| Check | Resultado |
+|---|---|
+| `pnpm typecheck` (com `next typegen`) | ok |
+| `pnpm lint` | ok, sem aviso |
+| `pnpm test --maxWorkers=1` | 119 arquivos, 1.293 testes, todos passaram |
+| `pnpm build` (OpenNext) | ok |
+| `pnpm build:motor` (`--dry-run`) | ok (7.108 KiB, 1.428 KiB gzip) |
+| `PLAYWRIGHT_CANAL=msedge pnpm e2e` (sem `.dev.vars`, como o config exige) | 16 passaram |
+| `gitleaks git --redact` | 274 commits, nenhum vazamento |
+| `git diff main \| grep -E '[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}'` | vazio |
+| `pnpm audit --prod` | nenhuma vulnerabilidade |
+| `sharp`/`@img` e CLI do Sentry nos bundles (`.open-next/`, `motor/.wrangler/motor-dist/`) | ausentes (do `sharp` só sobram `detect-libc` e `semver`, MIT/ISC) |
