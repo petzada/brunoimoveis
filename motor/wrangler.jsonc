@@ -14,6 +14,12 @@
   // CPU cada) e a fila `analise` extrai matrícula e edital (pedido #61). Mais simples que uma fila
   // própria `editais`; se um dia não bastar, essa fila é a alternativa registrada no pedido.
   "limits": { "cpu_ms": 300000 },
+  // O `@react-email/render` importa o prettier sob demanda (só para `pretty: true`, que os e-mails não
+  // usam); sem o alias o bundle levava ~320 KiB à toa (shared/email/sem-prettier.ts).
+  "alias": {
+    "prettier/standalone": "../shared/email/sem-prettier.ts",
+    "prettier/plugins/html": "../shared/email/sem-prettier.ts",
+  },
   // Um cron só: o dispatcher decide, pelo minuto do dia em São Paulo, quais rotinas rodam
   // (motor/src/registro.ts). Padrão do Garimpo.
   "triggers": { "crons": ["* * * * *"] },
