@@ -23,7 +23,7 @@
 // Cada etapa roda em páginas de `MAXIMO_DE_ITENS_POR_MANUTENCAO` até acabar ou chegar a
 // `PAGINAS_POR_ETAPA` (o resto fica para o dia seguinte). Erro numa etapa é registrado e não impede
 // as outras. Os logs nunca levam e-mail, nome ou chave de arquivo de usuário.
-import type { AmbienteComum } from '../../../shared/contratos/ambiente'
+import { enderecoSoNoLocal, type AmbienteComum } from '../../../shared/contratos/ambiente'
 import {
   DIAS_ATE_APAGAR_ORFAO_DO_R2,
   MAXIMO_DE_ITENS_POR_MANUTENCAO,
@@ -57,6 +57,7 @@ export type AmbienteDaManutencao = Pick<
   | 'MILLIONSEND_API_KEY'
   | 'EMAIL_REMETENTE'
   | 'MILLIONSEND_BASE_URL'
+  | 'AMBIENTE'
   | 'TELEGRAM_BOT_TOKEN'
   | 'TELEGRAM_CHAT_ID'
   | 'TELEGRAM_BASE_URL'
@@ -260,7 +261,7 @@ async function etapaRastreio(
     conferido = await conferirRastreioDaMillionSend(
       {
         apiKey: ambiente.MILLIONSEND_API_KEY,
-        baseUrl: ambiente.MILLIONSEND_BASE_URL,
+        baseUrl: enderecoSoNoLocal(ambiente, ambiente.MILLIONSEND_BASE_URL),
         fetch: opcoes.fetch,
       },
       ambiente.EMAIL_REMETENTE,

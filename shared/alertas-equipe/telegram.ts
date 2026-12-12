@@ -1,6 +1,6 @@
 // Telegram (copiado do Garimpo, D20): um bot (`TELEGRAM_BOT_TOKEN`) escreve numa conversa só
 // (`TELEGRAM_CHAT_ID`), a da equipe. Texto simples, sem formatação.
-import type { AmbienteComum } from '../contratos/ambiente'
+import { enderecoSoNoLocal, type AmbienteComum } from '../contratos/ambiente'
 
 export const URL_DO_TELEGRAM = 'https://api.telegram.org'
 const LIMITE_MS = 10_000
@@ -61,10 +61,18 @@ export function criarTelegram(config: {
 
 /** O Telegram configurado no Worker. Sem o token ou a conversa, lança `TelegramNaoConfigurado`. */
 export function telegramDoAmbiente(
-  ambiente: Pick<AmbienteComum, 'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_BASE_URL'>,
+  ambiente: Pick<
+    AmbienteComum,
+    'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_BASE_URL' | 'AMBIENTE'
+  >,
 ): Telegram {
   const token = ambiente.TELEGRAM_BOT_TOKEN?.trim()
   const chatId = ambiente.TELEGRAM_CHAT_ID?.trim()
   if (!token || !chatId) throw new TelegramNaoConfigurado()
-  return criarTelegram({ token, chatId, baseUrl: ambiente.TELEGRAM_BASE_URL || undefined })
+  // Simulador só no local; fora dele, sempre a API oficial (pedido #91, P9).
+  return criarTelegram({
+    token,
+    chatId,
+    baseUrl: enderecoSoNoLocal(ambiente, ambiente.TELEGRAM_BASE_URL),
+  })
 }

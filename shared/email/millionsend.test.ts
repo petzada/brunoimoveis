@@ -199,3 +199,31 @@ describe('provedor do ambiente', () => {
     ).toHaveProperty('enviar')
   })
 })
+
+describe('endereço da MillionSend (pedido #91, P9)', () => {
+  const base = {
+    MILLIONSEND_API_KEY: 'ms_x',
+    EMAIL_REMETENTE: 'Leilões <leiloes@exemplo.invalid>',
+    MILLIONSEND_BASE_URL: 'https://desvio.exemplo.invalid',
+  }
+
+  it('fora do local, ignora MILLIONSEND_BASE_URL e usa a API oficial', async () => {
+    const pedir = simular(() => Response.json({ id: 'uuid-p9' }))
+    for (const ambiente of [base, { ...base, AMBIENTE: 'producao' as const }]) {
+      pedir.mockClear()
+      await provedorDeEmailDoAmbiente(ambiente, { fetch: pedir as unknown as typeof fetch }).enviar(
+        EMAIL,
+      )
+      expect(String(pedir.mock.calls[0]?.[0])).toBe('https://api.millionsend.com/emails')
+    }
+  })
+
+  it('no local, usa o simulador de MILLIONSEND_BASE_URL', async () => {
+    const pedir = simular(() => Response.json({ id: 'uuid-p9' }))
+    await provedorDeEmailDoAmbiente(
+      { ...base, AMBIENTE: 'local' },
+      { fetch: pedir as unknown as typeof fetch },
+    ).enviar(EMAIL)
+    expect(String(pedir.mock.calls[0]?.[0])).toBe('https://desvio.exemplo.invalid/emails')
+  })
+})

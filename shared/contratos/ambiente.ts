@@ -112,3 +112,17 @@ export interface AmbienteDaWeb extends AmbienteComum {
   LIMITE_UPLOAD?: LimiteDeTaxa
   LIMITE_CHAT?: LimiteDeTaxa
 }
+
+/**
+ * Endereço de simulador (`MILLIONSEND_BASE_URL`, `TELEGRAM_BASE_URL`, `WHATSMIAU_BASE_URL`): só vale com
+ * `AMBIENTE=local`. Fora dele devolve `undefined` e o cliente usa o endereço oficial, como
+ * `enderecoDoServico` (./mercado) faz com o DataJud e o OpenCage: um segredo `*_BASE_URL` esquecido num
+ * Worker de produção não desvia a chave nem o conteúdo de e-mails e alertas (pedido #91, P9).
+ */
+export function enderecoSoNoLocal(
+  ambiente: Pick<AmbienteComum, 'AMBIENTE'>,
+  valor: string | undefined,
+): string | undefined {
+  if (ambiente.AMBIENTE !== 'local') return undefined
+  return valor?.trim() || undefined
+}

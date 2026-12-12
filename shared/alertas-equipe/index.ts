@@ -36,7 +36,10 @@ export function textoDoAlerta(tipo: TipoAlertaEquipe, dados: DadosDoAlerta = {})
 export async function alertarEquipe(
   tipo: TipoAlertaEquipe,
   dados: DadosDoAlerta,
-  ambiente: Pick<AmbienteComum, 'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_BASE_URL'>,
+  ambiente: Pick<
+    AmbienteComum,
+    'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_BASE_URL' | 'AMBIENTE'
+  >,
   telegram?: Telegram,
 ): Promise<boolean> {
   const texto = textoDoAlerta(tipo, dados)
