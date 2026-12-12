@@ -174,7 +174,10 @@ describe('PUT /api/conta', () => {
   it('com o WhatsApp já ligado, mudar só a frequência não pede a flag de novo', async () => {
     const usuario = await criarUsuarioDeTeste(d1, 'zap-ja')
     await comWhatsapp(async () => {
-      await gravarPreferencias(d1, usuario, { whatsappLigado: true, whatsappE164: '+5511988880000' })
+      await gravarPreferencias(d1, usuario, {
+        whatsappLigado: true,
+        whatsappE164: '+5511988880000',
+      })
     })
     const resposta = await alterar(usuario, {
       preferencias: { whatsappLigado: true, frequencia: 'imediato' },
@@ -263,12 +266,24 @@ describe('isolamento entre usuários: /api/conta', () => {
 
 describe('GET /api/glossario (público)', () => {
   it('lista só os publicados, em ordem alfabética, com cache curto', async () => {
-    const sufixo = novoId('t').slice(-6).toLowerCase()
+    const sufixo = crypto.randomUUID().slice(0, 8)
     const termos: TermoGlossario[] = [
-      { chave: `zz-teste-b-${sufixo}`, termo: 'Zz teste bê', curto: 'B.', longoMd: 'B', publicado: true },
-      { chave: `zz-teste-a-${sufixo}`, termo: 'zz teste a', curto: 'A.', longoMd: 'A', publicado: true },
       {
-        chave: `zz-teste-rascunho-${sufixo}`,
+        chave: `zz_teste_b_${sufixo}`,
+        termo: 'Zz teste bê',
+        curto: 'B.',
+        longoMd: 'B',
+        publicado: true,
+      },
+      {
+        chave: `zz_teste_a_${sufixo}`,
+        termo: 'zz teste a',
+        curto: 'A.',
+        longoMd: 'A',
+        publicado: true,
+      },
+      {
+        chave: `zz_teste_rascunho_${sufixo}`,
         termo: 'Zz teste rascunho',
         curto: 'R.',
         longoMd: 'R',
@@ -282,10 +297,10 @@ describe('GET /api/glossario (público)', () => {
       expect(resposta.headers.get('Cache-Control')).toBe(CACHE_DO_GLOSSARIO)
       const lista = await corpo<TermoGlossario[]>(resposta)
       const chaves = lista.map((t) => t.chave)
-      expect(chaves).not.toContain(`zz-teste-rascunho-${sufixo}`)
+      expect(chaves).not.toContain(`zz_teste_rascunho_${sufixo}`)
       expect(lista.every((t) => t.publicado)).toBe(true)
-      const a = chaves.indexOf(`zz-teste-a-${sufixo}`)
-      const b = chaves.indexOf(`zz-teste-b-${sufixo}`)
+      const a = chaves.indexOf(`zz_teste_a_${sufixo}`)
+      const b = chaves.indexOf(`zz_teste_b_${sufixo}`)
       expect(a).toBeGreaterThanOrEqual(0)
       expect(b).toBe(a + 1)
     } finally {
