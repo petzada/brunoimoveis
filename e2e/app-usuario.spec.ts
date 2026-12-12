@@ -82,8 +82,8 @@ const IMOVEIS = [
 async function entrar(page: Page) {
   await page.goto('/entrar?volta=/inicio')
   await page.getByLabel('E-mail').fill(FUNDADOR_E2E)
-  await page.getByRole('button', { name: 'Receber link de acesso' }).click()
-  await expect(page.getByRole('status')).toContainText('Link enviado')
+  await page.getByRole('button', { name: 'Receber link', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible()
   const email = await page.request.get(`${SIMULADOR}/millionsend/ultimo?para=${FUNDADOR_E2E}`)
   const { texto } = (await email.json()) as { texto: string }
   await page.goto(texto.match(/https?:\/\/\S+/)![0])
@@ -108,11 +108,17 @@ test.beforeAll(() => {
 })
 
 test('onboarding → feed → ficha → ajuste de reforma', async ({ page }) => {
+  // Fluxo longo (login, 4 passos, feed, busca, ficha, ajuste): o triplo do tempo padrão.
+  test.setTimeout(180_000)
   await entrar(page)
   await expect(page).toHaveURL(/\/comecar$/)
 
-  // Onboarding em 4 passos.
-  await page.getByRole('radio', { name: /Revender/ }).click()
+  // Onboarding em 4 passos. O primeiro clique repete até a página hidratar (máquina lenta: o clique
+  // antes da hidratação se perde e o Continuar fica desabilitado).
+  await expect(async () => {
+    await page.getByRole('radio', { name: /Revender/ }).click()
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled({ timeout: 2_000 })
+  }).toPass({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'R$ 50 mil' }).click()
   await page.getByRole('button', { name: 'Continuar' }).click()
