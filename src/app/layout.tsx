@@ -1,6 +1,8 @@
 // Layout raiz (serial). As telas de verdade são das frentes I1–I3, depois dos mockups aprovados (D31).
 import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
+import { Toaster } from '@/componentes/ui/sonner'
+import { TooltipProvider } from '@/componentes/ui/tooltip'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' })
@@ -21,7 +23,10 @@ export const viewport: Viewport = {
 export default function LayoutRaiz({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={geist.variable}>
-      <body>{children}</body>
+      <body>
+        <TooltipProvider>{children}</TooltipProvider>
+        <Toaster position="top-center" />
+      </body>
     </html>
   )
 }
