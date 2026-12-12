@@ -3,7 +3,7 @@
 > Mantido pelo orquestrador ([orquestracao.md](orquestracao.md)). Atualize e faça commit a cada passo.
 
 - **Fatia atual:** 6 — Integração e beta (Z)
-- **Passo:** Z.4 — revisão de segurança (Z.1 pronto: 0011 sementes, #89 técnicos, deploy-producao.md, M0 local sem falhas — itens de tela bloqueados por D31, Google bloqueado sem chave)
+- **Passo:** 5 — PR da fatia 6 (Z.1 e Z.4 prontos; 1293 testes; deploy bloqueado só pelas chaves do fundador)
 - **Branch da fatia:** fatia-6-integracao-beta
 - **Branches de subagentes:** —
 - **PR:** —
