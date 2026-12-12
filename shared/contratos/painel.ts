@@ -49,9 +49,18 @@ export function valorDePremissaValido(
       ? nivel
       : null
   }
-  const numero = typeof valor === 'number' ? valor : Number(String(valor).replace(',', '.'))
-  return Number.isFinite(numero) ? String(numero) : null
+  // Nenhuma premissa é negativa (alíquotas, custos em centavos, meses, pesos, fatores). Texto só em
+  // decimal simples: `Number()` aceitaria "0x10", "1e3" e " " (= 0). A faixa de cada chave (ex.:
+  // alíquota até 1) é decisão do fundador (pedido #89).
+  if (typeof valor === 'string' && !/^\d+([.,]\d+)?$/.test(valor.trim())) return null
+  const numero = typeof valor === 'number' ? valor : Number(valor.trim().replace(',', '.'))
+  return Number.isFinite(numero) && numero >= 0 && numero <= MAXIMO_DE_PREMISSA
+    ? String(numero)
+    : null
 }
+
+/** Teto de sanidade de qualquer premissa numérica (R$ 10 bilhões em centavos). */
+export const MAXIMO_DE_PREMISSA = 1e12
 
 // Regras de modalidade e glossário ---------------------------------------------------------------
 

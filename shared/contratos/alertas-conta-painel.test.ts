@@ -88,6 +88,13 @@ describe('painel', () => {
     expect(valorDePremissaValido('comissao_leiloeiro', '0,05')).toBe('0.05')
     expect(valorDePremissaValido('comissao_leiloeiro', 0.05)).toBe('0.05')
     expect(valorDePremissaValido('comissao_leiloeiro', 'x')).toBeNull()
+    expect(valorDePremissaValido('meses_reforma', 0)).toBe('0')
+    expect(valorDePremissaValido('meses_reforma', -3)).toBeNull()
+    expect(valorDePremissaValido('meses_reforma', '-3')).toBeNull()
+    expect(valorDePremissaValido('juros_financiamento_anual', 1e300)).toBeNull()
+    expect(valorDePremissaValido('itbi_aliquota_sp', '0x10')).toBeNull()
+    expect(valorDePremissaValido('itbi_aliquota_sp', '1e3')).toBeNull()
+    expect(valorDePremissaValido('itbi_aliquota_sp', ' ')).toBeNull()
     expect(valorDePremissaValido('reforma_padrao', 'media')).toBe('media')
     expect(valorDePremissaValido('reforma_padrao', 'nenhuma')).toBeNull()
     expect(pedidoDePremissaSchema.safeParse({ valor: Number.POSITIVE_INFINITY }).success).toBe(
