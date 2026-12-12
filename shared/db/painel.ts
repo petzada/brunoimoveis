@@ -53,7 +53,8 @@ export async function listarPremissas(d1: D1Database): Promise<PremissaEditavel[
 }
 
 export type ResultadoDaPremissa =
-  | { ok: true; premissa: PremissaEditavel }
+  /** `valorMudou`: `false` quando só a fonte/descrição mudou (o recálculo dos perfis é dispensável). */
+  | { ok: true; premissa: PremissaEditavel; valorMudou: boolean }
   | { ok: false; motivo: 'chave_desconhecida' | 'valor_invalido' }
 
 /**
@@ -71,6 +72,7 @@ export async function gravarPremissa(
   if (!ehChaveEditavel(chave)) return { ok: false, motivo: 'chave_desconhecida' }
   const valor = valorDePremissaValido(chave, pedido.valor)
   if (valor === null) return { ok: false, motivo: 'valor_invalido' }
+  const anterior = await global(d1).primeiro(premissa, eq(premissa.chave, chave))
   const [linha] = (await global(d1)
     .atualizar(
       premissa,
@@ -85,7 +87,7 @@ export async function gravarPremissa(
     )
     .returning()) as (typeof premissa.$inferSelect)[]
   if (!linha) return { ok: false, motivo: 'chave_desconhecida' }
-  return { ok: true, premissa: { ...linha, chave } }
+  return { ok: true, premissa: { ...linha, chave }, valorMudou: anterior?.valor !== linha.valor }
 }
 
 /**
@@ -185,7 +187,8 @@ export async function listarGlossario(
     .map(termoDaLinha)
     .sort(
       (a, b) =>
-        ORDEM_DO_PORTUGUES.compare(a.termo, b.termo) || (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0),
+        ORDEM_DO_PORTUGUES.compare(a.termo, b.termo) ||
+        (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0),
     )
 }
 

@@ -205,12 +205,37 @@ describe('premissas', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { sessao } = await especialista({ compatibilidade: true })
     const resposta = await alterarPremissaRota(
-      pedido('/api/interno/premissas/itbi_aliquota_sp', 'PUT', { valor: 0.03 }),
+      pedido('/api/interno/premissas/itbi_aliquota_sp', 'PUT', { valor: 0.032 }),
       sessao,
       comParam('chave', 'itbi_aliquota_sp'),
     )
     expect(resposta.status).toBe(200)
-    expect(await corpo(resposta)).toMatchObject({ valor: '0.03', recalculoEnfileirado: false })
+    expect(await corpo(resposta)).toMatchObject({ valor: '0.032', recalculoEnfileirado: false })
+  })
+
+  it('mesmo valor (só a fonte muda): grava sem recalcular os perfis (pedido #89 d)', async () => {
+    const { sessao, compatibilidade } = await especialista()
+    const url = '/api/interno/premissas/meses_reforma'
+    const primeira = await alterarPremissaRota(
+      pedido(url, 'PUT', { valor: 3 }),
+      sessao,
+      comParam('chave', 'meses_reforma'),
+    )
+    expect(await corpo(primeira)).toMatchObject({ valor: '3' })
+    compatibilidade.length = 0
+    const resposta = await alterarPremissaRota(
+      pedido(url, 'PUT', { valor: 3, fonte: 'Fonte revisada (sintética)' }),
+      sessao,
+      comParam('chave', 'meses_reforma'),
+    )
+    expect(resposta.status).toBe(200)
+    expect(await corpo(resposta)).toMatchObject({
+      valor: '3',
+      fonte: 'Fonte revisada (sintética)',
+      perfisEnfileirados: 0,
+      recalculoEnfileirado: true,
+    })
+    expect(compatibilidade).toEqual([])
   })
 })
 
