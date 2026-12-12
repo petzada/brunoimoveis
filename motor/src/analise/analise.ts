@@ -101,6 +101,8 @@ async function preparar(
 
 // Custo --------------------------------------------------------------------------------------------
 
+const LINHAS_DE_CUSTO_POR_INSERT = 8
+
 const diaEmSaoPaulo = (agora: Date) =>
   new Date(agora.getTime() - DESLOCAMENTO_DE_SAO_PAULO_MS).toISOString().slice(0, 10)
 
@@ -113,10 +115,11 @@ export async function registrarCustos(
   if (chamadas.length === 0) return
   const dia = diaEmSaoPaulo(agora)
   const antes = await custoIaDoDia(ambiente.DB, dia)
-  await registrarCustoIa(
-    ambiente.DB,
-    chamadas.map((chamada) => ({ ...chamada, em: chamada.em ?? agora.toISOString() })),
-  )
+  const linhas = chamadas.map((chamada) => ({ ...chamada, em: chamada.em ?? agora.toISOString() }))
+  // O D1 aceita até 100 variáveis por consulta (12 colunas por linha): grava em blocos de 8 (#60).
+  for (let i = 0; i < linhas.length; i += LINHAS_DE_CUSTO_POR_INSERT) {
+    await registrarCustoIa(ambiente.DB, linhas.slice(i, i + LINHAS_DE_CUSTO_POR_INSERT))
+  }
   const depois = antes + chamadas.reduce((soma, c) => soma + c.custoUsd, 0)
   const limite = (await carregarPremissas(ambiente.DB)).numeros.custo_ia_alerta_usd_dia
   if (limite > 0 && antes <= limite && depois > limite) {

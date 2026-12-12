@@ -16,8 +16,24 @@ function escapar(texto: string): string {
   return texto.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
 }
 
+/** Linhas com no máximo `largura` caracteres (quebra nos espaços): o pdf.js não lê o que passa da página. */
+function quebrarLinhas(texto: string, largura = 95): string[] {
+  return texto.split('\n').flatMap((linha) => {
+    const partes: string[] = []
+    let atual = ''
+    for (const palavra of linha.split(' ')) {
+      if (atual && atual.length + 1 + palavra.length > largura) {
+        partes.push(atual)
+        atual = palavra
+      } else atual = atual ? `${atual} ${palavra}` : palavra
+    }
+    partes.push(atual)
+    return partes
+  })
+}
+
 function conteudoDaPagina(texto: string): string {
-  const linhas = texto.split('\n')
+  const linhas = quebrarLinhas(texto)
   const comandos = ['BT', '/F1 10 Tf', '12 TL', '50 800 Td']
   linhas.forEach((linha, i) => {
     comandos.push(`${i === 0 ? '' : 'T* '}(${escapar(linha)}) Tj`)

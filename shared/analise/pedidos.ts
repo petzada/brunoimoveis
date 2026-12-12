@@ -77,7 +77,12 @@ export function recortarDocumento(
       const recorte = ehLista
         ? texto
             .split('\n')
-            .filter((linha, i, linhas) => daChave.test(linha) || daChave.test(linhas[i - 1] ?? ''))
+            // A linha do imóvel e a continuação dela (linha seguinte que não começa outro imóvel).
+            .filter(
+              (linha, i, linhas) =>
+                daChave.test(linha) ||
+                (daChave.test(linhas[i - 1] ?? '') && !new RegExp(IDS_DE_IMOVEL.source).test(linha)),
+            )
             .join('\n')
         : texto
       escolhidas.push({ pagina, texto: recorte, prioridade: 0 })
