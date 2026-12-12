@@ -14,6 +14,7 @@ import {
   type ResultadoFinanceiro,
 } from '@shared/contratos/regras'
 import { analiseDoImovel } from '@shared/db/analises'
+import { quaisSaoFavoritos } from '@shared/db/favoritos'
 import { processosDoImovel } from '@shared/db/processos'
 import { ajustesDasLinhas, imovelDaLinha, linhasDosAjustes } from '@shared/db/conversores'
 import { doUsuario, global } from '@shared/db/dono'
@@ -94,6 +95,8 @@ export interface Ficha {
     porM2: Record<'leve' | 'media' | 'pesada', number>
     padrao: 'leve' | 'media' | 'pesada'
   }
+  /** Está nos favoritos do usuário (o coração da ficha). */
+  favorito: boolean
 }
 
 /** Ajustes do usuário naquele imóvel. */
@@ -124,7 +127,8 @@ export async function carregarFicha(
   const linha = await catalogo.primeiro(imovel, eq(imovel.id, imovelId))
   if (!linha) throw naoEncontrado('Não encontramos esse imóvel. Ele pode ter saído do catálogo.')
 
-  const [situacao, regra, ajustes, premissas, gravadas, mercado, processos] = await Promise.all([
+  const [situacao, regra, ajustes, premissas, gravadas, mercado, processos, favoritos] =
+    await Promise.all([
     analiseDoImovel(DB, imovelId),
     catalogo.primeiro(regraModalidade, eq(regraModalidade.modalidade, linha.modalidade)),
     ajustesDoImovel(sessao, imovelId),
@@ -134,6 +138,7 @@ export async function carregarFicha(
     ),
     dadosMercado(DB, imovelDaLinha(linha)),
     processosDoImovel(DB, imovelId),
+    quaisSaoFavoritos(DB, sessao.usuarioId, [imovelId]),
   ])
   const leitura = await carregarLeitura(DB, imovelId, situacao)
   const estado: EstadoDaAnalise = leitura.estado
@@ -233,6 +238,7 @@ export async function carregarFicha(
       },
       padrao: premissas.reformaPadrao,
     },
+    favorito: favoritos.has(imovelId),
   }
 }
 
