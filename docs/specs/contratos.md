@@ -167,8 +167,15 @@ export interface Analise {
   custoUsd: number;
   status: 'pendente' | 'em_lote' | 'concluida' | 'falhou';
   criadaEm: string;
+  paginasSemTexto?: { documentoId: string; tipo: TipoDocumento; paginas: number[] }[];
+  // páginas escaneadas que ficaram sem texto (flag `transcricao_llm` desligada): a ficha avisa à
+  // parte; o resumo não leva esse aviso (integração da fatia 2, pedido #55)
 }
 ```
+
+No mesmo arquivo (preparo da fatia 2): `MOTIVOS_REVISAO` (`valor_fora_do_trecho`, `sem_citacao`, `fora_do_enum`,
+`divergencia_jev`, `outro`; o `campo_revisao.motivo`), `ETAPAS_DO_LOTE` (`extracao`, `riscos`), `STATUS_LOTE`
+(`montando`, `enviado`, `concluido`, `falhou`) e `MAXIMO_DE_PEDIDOS_POR_LOTE` (500, analise.md §3).
 
 ### Perfil, premissas e resultados (`shared/contratos/regras.ts`)
 
@@ -300,6 +307,10 @@ export interface VerificadorCategorico {                            // Jev (D39)
   verificar(campo: string, valor: string, opcoes: string[], trechos: string[]): Promise<{ escolha: string; probabilidade: number }>;
 }
 
+export interface Transcritor {                                      // páginas escaneadas (B1; analise.md §2)
+  transcrever(entrada: { pdf: Uint8Array; paginas: number[] }): Promise<{ paginas: { numero: number; texto: string }[]; custoUsd: number }>;
+}
+
 export interface Notifier {                                         // D9
   canal: 'email' | 'whatsapp';
   enviar(msg: MensagemSaida): Promise<{ id: string; status: 'enviado' | 'falhou' | 'suprimido' }>;
@@ -316,6 +327,26 @@ export interface Geocoder {                                         // fallback 
 }
 export type PrecisaoGeo = 'numero' | 'logradouro' | 'cep' | 'bairro' | 'municipio';
 ```
+
+`extrairTexto(pdf, { transcritor })` (`shared/analise/texto.ts`, frente B) recebe o `Transcritor` como opção: o teste
+passa um falso e o motor passa o que chama o Claude Haiku. Outros contratos da fatia 2:
+
+- `shared/contratos/arquivos.ts`: chaves do R2 (`chaveDoPdf(sha256)`, `chaveDoTexto(sha256)`,
+  `chaveDaFoto(imovelId, ordem)`), `sha256DoConteudo(bytes)` e o formato do objeto `textos/{sha256}.json`:
+  `TextoDoDocumento { paginas: string[]; escaneadas: number[]; mapaCifrado: string | null }` (texto já mascarado; o mapa
+  de placeholders vai cifrado com `CHAVE_CIFRA_PII`), validado por `textoDoDocumentoSchema`. Os placeholders são
+  `[CPF_n]`, `[RG_n]` e `[NOME_n]` (nome de pessoa física em contexto claro; pedido #67).
+- Uma extração por PDF (pedido #64): `guardarTexto`/`lerTextoGuardado` (`shared/analise/texto-guardado.ts`). Quem
+  extrai primeiro (o indexador de editais SFI da A ou a fila `analise` da B) guarda o texto mascarado em
+  `textos/{sha256}.json`; o outro reaproveita. O indexador chama `extrairTexto(pdf, {})`, sem transcritor (o edital SFI
+  tem texto nativo e só os IDs interessam).
+- `shared/contratos/ia.ts`: `enderecoDaIa(env, 'anthropic' | 'openrouter')` dá o `baseURL` do cliente (oficial com IA
+  real, isto é, fora do local ou com `IA_REAL=1`; senão `ANTHROPIC_BASE_URL`/`OPENROUTER_BASE_URL`, o simulador, e lança
+  se estiver vazio); `OPERACOES_DE_IA` (`transcricao`, `extracao`, `reextracao`, `jev`, `riscos`, `chat`) para o
+  `custo_ia`. Os pedidos à Anthropic **não** levam `temperature` (Haiku 5.5 e Sonnet 5.5 recusam sampling fora do
+  padrão; pedido #59); o Jev (OpenRouter) usa `temperature: 0`.
+- `shared/contratos/conteudo.ts` (frente G): `TermoGlossario` e `RegraModalidade`, com os schemas dos seeds
+  (`seedGlossarioSchema`, `seedRegrasModalidadeSchema`: chaves e modalidades únicas).
 
 A frente C expõe só funções puras (`shared/regras/index.ts`, ver `regras.md`). O T0 cria esse arquivo como **stub**
 com estas assinaturas (lançando `Error('não implementado')`, mais um `avaliarCompatibilidadeFalsa` determinístico para
@@ -340,17 +371,17 @@ globais (catálogo); 👤 são por usuário.
 
 | Tabela | Colunas principais | Índices |
 |---|---|---|
-| 🌐 `fonte` | id (FonteId), nome, ativa, robots_ok, tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro | — |
-| 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade) |
+| 🌐 `fonte` | id (FonteId), nome, ativa (a última coleta respondeu normalmente; falso em bloqueio ou erro), robots_ok (o robots.txt lido na última coleta permite a lista), tos_revisado_em, ultima_coleta_em, ultima_coleta_itens, ultima_coleta_erro. O liga/desliga do coletor é só a flag `coletor_<fonte>` (D44) | — |
+| 🌐 `imovel` | id, fonte_id, chave_fonte, natureza, modalidade, status, uf, cidade, bairro, distrito, endereco, endereco_normalizado, cep, lat, lng, geo_precisao, geohash6, tipo, area_privativa_m2, area_total_m2, quartos, vagas, preco_centavos, avaliacao_centavos, desconto, aceita_financiamento, data_leilao_1, data_leilao_2, comitente, leiloeiro, link_oficial, edital_id, analise_id, analise_pedida_em, analise_pedida_documentos (json: ids ordenados; a fila `documentos` enfileira `analise` uma vez por conjunto, com `marcarAnalisePedida`), visto_primeiro_em, visto_ultimo_em, hash_conteudo | único (fonte_id, chave_fonte); (uf, cidade, status); (geohash6); (status, modalidade) |
 | 🌐 `imovel_fts` | FTS5: `imovel_id UNINDEXED`, endereco, bairro, cidade, descricao; tokenizer `unicode61 remove_diacritics 2`. Uma linha por imóvel; acesso só por `shared/db/busca.ts` (`indexarNaBusca`/`tirarDaBusca` pela frente A, `buscarPorTexto` pelo feed) | — |
 | 🌐 `imovel_evento` | id, imovel_id, tipo (`novo`/`preco`/`praca`/`status`/`documento`), antes (json), depois (json), em | (imovel_id, em) |
 | 🌐 `imovel_foto` | id, imovel_id, r2_key, url_origem, credito, ordem, apagar_em | (imovel_id) |
 | 🌐 `edital_caixa` | numero (ex. `00610226`), url, documento_id, leiloeiro, site_leiloeiro, data_leilao_1, data_leilao_2, ids_imoveis (json), indexado_em | — |
 | 🌐/👤 `documento` | id, usuario_id (só upload), tipo, origem (`coleta`/`upload`), url_origem, sha256, r2_key, paginas, paginas_escaneadas, texto_r2_key, texto_status (`pendente`/`pronto`/`falhou`), criado_em, apagar_em | `sha256` único **por dono**: único (usuario_id, sha256) onde usuario_id não é nulo; único (sha256) onde usuario_id é nulo (catálogo). Dois usuários podem subir o mesmo PDF, e um upload pode repetir um edital coletado. Upsert pelos alvos `ALVO_DOCUMENTO_DO_USUARIO`/`_DO_CATALOGO` de `shared/db/dono.ts` |
 | 🌐 `imovel_documento` | imovel_id, documento_id, papel (`edital`/`matricula`/`regras_modalidade`/`outro`) | PK (imovel_id, documento_id); (documento_id) |
-| 🌐 `lote_analise` | id, batch_id_anthropic, status (`montando`/`enviado`/`concluido`/`falhou`), itens (json: analiseIds), enviado_em, concluido_em, custo_usd | (status) |
-| 🌐/👤 `analise` | id, imovel_id, usuario_id (upload), documento_ids (json), campos (json), riscos (json), resumo, versao_prompt, modelos (json), custo_usd, status, lote_id, criada_em | (imovel_id), (status) |
-| 🌐 `campo_revisao` | id, analise_id, campo, motivo, valor_sugerido (json), valor_corrigido (json), revisado_por, revisado_em | (revisado_em nulo) |
+| 🌐 `lote_analise` | id, batch_id_anthropic, etapa (`extracao`/`riscos`), status (`montando`/`enviado`/`concluido`/`falhou`), itens (json: analiseIds), criado_em, enviado_em, concluido_em, custo_usd, erro | (status) |
+| 🌐/👤 `analise` | id, imovel_id, usuario_id (upload), documento_ids (json), campos (json), riscos (json), resumo, versao_prompt, modelos (json), custo_usd, status, lote_id, erro (motivo da falha, sem dado pessoal), criada_em, concluida_em, paginas_sem_texto (json `Analise.paginasSemTexto`; nulo = todas lidas) | (imovel_id), (status) |
+| 🌐 `campo_revisao` | id, analise_id (só análise do catálogo), campo, motivo (`MotivoRevisao`), valor_sugerido (json), valor_corrigido (json), revisado_por, revisado_em, criado_em | (revisado_em nulo); (analise_id); único (analise_id, campo) onde revisado_em é nulo |
 | 🌐 `processo_citado` | id, analise_id, numero_cnj, tribunal, classe, ultimo_movimento, ultimo_movimento_em, consultado_em | (analise_id) |
 | 🌐 `preco_m2` | id, municipio, distrito, tipo, natureza (`mercado`/`arrematacao`), mediana_centavos_m2, n, periodo_inicio, periodo_fim, fonte | único (municipio, distrito, tipo, natureza, periodo_fim) |
 | 🌐 `aluguel_m2` | municipio, uf, dormitorios (`0` = todos os dormitórios), centavos_m2, referencia (AAAA-MM) | PK (municipio, uf, dormitorios, referencia) |
@@ -373,6 +404,7 @@ globais (catálogo); 👤 são por usuário.
 | `lead` | id, origem (`isca_a`/`isca_b`), nome, whatsapp, email, optin_em, validado_em, usuario_id (M1) | único (whatsapp) |
 | `notificacao` | id, destino_tipo (`usuario`/`lead`/`lista_espera`/`convite`), destino_id, canal, modelo, chave_idempotencia, status, enviado_em, erro | único (chave_idempotencia) |
 | `rastreio_evento` | copiado do Garimpo: id, usuario_id, nome, props (json), em | (nome, em) |
+| 🌐 `custo_ia` | id, em, provedor (`anthropic`/`openrouter`), modelo, operacao (`OperacaoDeIa`), analise_id, imovel_id, lote (Batch API), tokens_entrada, tokens_saida, tokens_em_cache, custo_usd. Uma linha por chamada; o alerta `custo_ia_alerta_usd_dia` soma o dia de São Paulo (`custoIaDoDia`) | (em); (imovel_id) |
 | `mensagem_morta` | id, fila, corpo (json), tentativas, erro, recebida_em, resolvida_em. O motor grava o que chega às filas de mortas (§5) e alerta a equipe; o `/saude` conta as não resolvidas; o painel (I3) mostra e resolve | (resolvida_em, recebida_em) |
 
 Migrations em expand/contract (regra do Garimpo). Texto completo dos PDFs **não** vai para o D1: fica no R2 em
@@ -380,6 +412,25 @@ Migrations em expand/contract (regra do Garimpo). Texto completo dos PDFs **não
 
 Premissas para as regras: `carregarPremissas(d1)` em `shared/db/premissas.ts`; `imovelDaLinha` em
 `shared/db/conversores.ts` monta o `Imovel` do contrato.
+
+Camada de dados da fatia 2 (migrations `0005_documentos_e_ia` e `0006_avisos_e_transcricao`: `analise.paginas_sem_texto`
+e a semente da flag `transcricao_llm`, desligada). O dono é `usuarioId | null` (`null` = catálogo):
+
+- `shared/db/documentos.ts`: `gravarDocumento` (reaproveita pelo sha256 no escopo do dono; devolve `{ documento, novo }`),
+  `ligarDocumentoAoImovel` (só documento do catálogo), `documentosDoImovel`, `gravarTextoDoDocumento` e
+  `marcarAnalisePedida` (atômico: `true` só na primeira vez de cada conjunto de documentos).
+- `shared/db/analises.ts`: `criarAnalise`, `analisePorId`, `gravarResultadoDaAnalise` (valida com `analiseSchema`; no
+  catálogo, concluída, aponta `imovel.analise_id` no mesmo lote), `marcarAnaliseFalhou`, `analiseDoImovel` (para a
+  ficha: concluída, em andamento, última falhou), `loteMontando(etapa)` (um lote `montando` com menos de 500 itens, ou
+  um novo), `adicionarAoLote` (atômico; `false` se o lote já foi enviado), `lotesPendentes`, `lotePorId`,
+  `marcarLoteEnviado` (`false` se outro já enviou), `concluirLote`, `analisesDoCatalogo(ids)`, `analiseExistente`
+  (mesmo conjunto rodando ou concluído na mesma versão), `contextoDoImovel` (dados públicos do CSV), `resumoDaFila`,
+  `lotesRecentes` e `analisesQueFalharam` (painel), `registrarCustoIa` (em blocos de 8 linhas: limite de 100 variáveis
+  do D1), `custoIaDoDia('AAAA-MM-DD')` e `custoIaDoImovel`. Em `documentos.ts`, também `documentosPorIds(dono, ids)`.
+- `shared/db/revisoes.ts`: `abrirRevisoes` (só catálogo; idempotente por campo aberto; em blocos), `revisoesAbertas`
+  (com o campo atual e o imóvel; cursor pelo id), `revisaoPorId` e `totalDeRevisoesFechadas` (painel; só catálogo) e
+  `corrigirCampo` (fecha a revisão e grava o campo como `corrigido`/`especialista`
+  no mesmo lote; quem chama enfileira `compatibilidade` com o `imovelId` devolvido).
 
 ### R2
 | Prefixo | Visibilidade | Conteúdo |
@@ -396,7 +447,7 @@ Premissas para as regras: `carregarPremissas(d1)` em `shared/db/premissas.ts`; `
 |---|---|---|
 | `coleta` | `{ fonte: FonteId }` | cron 05:00 → coletor da fonte |
 | `documentos` | `{ imovelId, tipo, url }` | coletor (A) → baixa o PDF no R2, cria `documento` + `imovel_documento`; quando **todos** os documentos esperados do imóvel existem, enfileira `analise` **uma vez** por imóvel (frente A) |
-| `analise` | `{ imovelId \| null, documentoIds, modo }` | documentos / upload F8 → frente B: extrai o texto de cada documento ainda `pendente` (grava `textos/`, `paginas`, `texto_status`) e analisa (lote ou imediato) |
+| `analise` | `{ imovelId \| null, documentoIds, modo, usuarioId? }` | documentos / upload F8 → frente B: extrai o texto de cada documento ainda `pendente` (grava `textos/`, `paginas`, `texto_status`; reaproveita `textos/{sha256}.json` se já existir) e analisa (lote ou imediato). `usuarioId` é o dono no upload: obrigatório quando `imovelId` é nulo (pedido #58) |
 | `lote_analise` | `{ loteId }` | cron a cada 30 min → envia e coleta lotes da Batch API |
 | `enriquecer` | `{ imovelId }` | análise concluída → frente D: DataJud e dados de mercado |
 | `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada depois do lote offline → frente A: fallback OpenCage |
@@ -414,6 +465,13 @@ Premissas para as regras: `carregarPremissas(d1)` em `shared/db/premissas.ts`; `
 Toda mensagem tem `tentativas` com backoff exponencial e uma fila de mensagens mortas (DLQ) **por fila**,
 `leiloes-<fila>-mortas` (ex.: `leiloes-coleta-mortas`), para saber a origem sem ler o corpo (`filaDeMortas()` em
 `shared/contratos/filas.ts`). O motor consome todas, grava em `mensagem_morta` e alerta a equipe; o painel mostra.
+
+Os consumidores de `coleta`, `documentos` e `lote_analise` rodam com `max_concurrency: 1` (`motor/wrangler.jsonc`): uma
+fonte não é coletada duas vezes ao mesmo tempo, o rate limit por domínio vale por execução e um lote não é enviado duas
+vezes.
+
+O motor roda com `limits.cpu_ms: 300000` (5 min por invocação; pedido #61): o indexador de editais SFI extrai até 20
+editais de ~120 páginas por coleta e a fila `analise` extrai matrícula e edital.
 
 ---
 
@@ -439,6 +497,8 @@ da conta), `perfil_criado`, `perfil_editado`,
 | `/api/mapa` | GET | usuário | `?perfil=&bbox=` → pontos leves (id, lat, lng, resultado, preço) |
 | `/api/imoveis/:id` | GET | usuário | Ficha: imóvel + análise + financeiro (com ajustes) + enriquecimento |
 | `/api/imoveis/:id/ajustes` | PUT | usuário | Ajustes de premissas daquele imóvel → recalcula |
+| `/api/imoveis/:id/documentos` | GET | usuário | Documentos do catálogo ligados ao imóvel (papel, páginas, estado do texto, quantas citações) — frente I2 |
+| `/api/imoveis/:id/documentos/:documentoId/paginas/:pagina` | GET | usuário | Texto **mascarado** da página (R2), com os trechos citados e quem cita; 404 se o documento não for do catálogo ligado ao imóvel. O PDF original não é servido (tem os dados sem máscara): o original é o link do site oficial — frente I2 |
 | `/api/imoveis/:id/chat` | POST (stream) | usuário | Pergunta F14 → resposta com citações (cota) |
 | `/api/uploads` | POST | usuário | PDF ou link → `{ analiseId }` (cota) |
 | `/api/analises/:id` | GET | dono | Estado e resultado de upload |

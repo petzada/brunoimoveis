@@ -1,9 +1,11 @@
 // Frente A (coleta.md). Módulo do motor:
 // - rotina (05:00 em São Paulo): enfileira `coleta` para cada fonte com coletor e com a flag
 //   `coletor_<fonte>` ligada (D44).
-// - fila `coleta`: roda a coleta da fonte (`./coleta.ts`).
-// - filas `documentos` (A2) e `geocodificar` (A5): chegam nas próximas fatias. Até lá ninguém
-//   produz essas mensagens; se aparecer uma, ela falha e vai para as mortas (não se perde calada).
+// - fila `coleta`: roda a coleta da fonte (`./coleta.ts`); na Caixa, também o indexador de editais
+//   SFI (A3) e o envio das matrículas que faltam à fila `documentos`.
+// - fila `documentos` (A2): baixa o PDF, grava no R2 e em `documento`, pede a `analise` (`./documentos.ts`).
+// - fila `geocodificar` (A5): chega numa próxima fatia. Até lá ninguém produz essa mensagem; se
+//   aparecer uma, ela falha e vai para as mortas (não se perde calada).
 //
 // Popular o D1 local com os imóveis reais da Caixa (faz UMA coleta de verdade, dentro das regras):
 //   pnpm db:migrate:local
@@ -13,8 +15,10 @@
 // enfileira `coleta` (flag `coletor_caixa` ligada). O `pnpm dev` (web) lê o mesmo D1 em `.wrangler/state`.
 import { FONTES_COLETADAS } from '../../../shared/contratos/dominio'
 import { flagLigada } from '../../../shared/flags'
+import type { MensagemDaFila } from '../../../shared/contratos/filas'
 import type { ModuloDoMotor } from '../modulo'
 import { COLETORES, executarColeta } from './coleta'
+import { consumirDocumento } from './documentos'
 
 export const modulo: ModuloDoMotor = {
   nome: 'coleta',
@@ -35,6 +39,10 @@ export const modulo: ModuloDoMotor = {
         return
       }
       await executarColeta(fonte as (typeof FONTES_COLETADAS)[number], { ambiente })
+      return
+    }
+    if (fila === 'documentos') {
+      await consumirDocumento(mensagem as MensagemDaFila<'documentos'>, { ambiente })
       return
     }
     throw new Error(`fila ${fila}: consumidor da frente A ainda não implementado nesta fatia`)

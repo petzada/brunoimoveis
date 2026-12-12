@@ -26,6 +26,7 @@ export const PREFIXOS = {
   notificacao: 'ntf',
   rastreio: 'ras',
   mensagemMorta: 'mrt',
+  custoIa: 'cia',
 } as const
 export type PrefixoId = (typeof PREFIXOS)[keyof typeof PREFIXOS]
 

@@ -9,6 +9,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
+  // CPU por invocação: 5 min (o padrão é 30 s; exige o plano pago, que as Queues já exigem). O
+  // indexador de editais SFI extrai o texto de até 20 editais de ~120 páginas por coleta (~6 s de
+  // CPU cada) e a fila `analise` extrai matrícula e edital (pedido #61). Mais simples que uma fila
+  // própria `editais`; se um dia não bastar, essa fila é a alternativa registrada no pedido.
+  "limits": { "cpu_ms": 300000 },
   // Um cron só: o dispatcher decide, pelo minuto do dia em São Paulo, quais rotinas rodam
   // (motor/src/registro.ts). Padrão do Garimpo.
   "triggers": { "crons": ["* * * * *"] },
@@ -37,16 +42,22 @@
     // Toda fila: 5 tentativas (TENTATIVAS_DA_FILA) com backoff feito pelo consumidor
     // (`atrasoDaNovaTentativa`), depois a fila de mortas dela (`filaDeMortas`), que o próprio motor
     // consome: grava em `mensagem_morta` e alerta a equipe. Coleta e análise: uma mensagem por vez.
+    // `max_concurrency: 1` onde duas execuções ao mesmo tempo dariam problema: coleta (pedido #47:
+    // duas coletas da mesma fonte baixariam o CSV duas vezes e bateriam no índice único),
+    // documentos (o rate limit por domínio é por execução: duas em paralelo passariam de 1 req/s na
+    // Caixa) e lotes da Batch API (dois consumidores enviariam o mesmo lote).
     "consumers": [
       {
         "queue": "leiloes-coleta",
         "max_batch_size": 1,
+        "max_concurrency": 1,
         "max_retries": 5,
         "dead_letter_queue": "leiloes-coleta-mortas",
       },
       {
         "queue": "leiloes-documentos",
         "max_batch_size": 5,
+        "max_concurrency": 1,
         "max_retries": 5,
         "dead_letter_queue": "leiloes-documentos-mortas",
       },
@@ -59,6 +70,7 @@
       {
         "queue": "leiloes-lote-analise",
         "max_batch_size": 1,
+        "max_concurrency": 1,
         "max_retries": 5,
         "dead_letter_queue": "leiloes-lote-analise-mortas",
       },

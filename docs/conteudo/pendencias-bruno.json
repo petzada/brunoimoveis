@@ -1,0 +1,59 @@
+{
+  "_leia": "Revisão do Bruno (fatia 2, G1/G2). Todo o glossário e todas as regras por modalidade são rascunho até o Bruno revisar: as regras ficam com revisadoPor/revisadoEm nulos e os termos com dúvida ficam com publicado = false. Abaixo, os pontos em que o rascunho pede confirmação. Resolvido o ponto, apague a linha (o teste em shared/glossario exige que todo termo não publicado tenha uma linha aqui).",
+  "glossario": [
+    {
+      "chave": "itbi",
+      "duvida": "Base de cálculo: o texto cita o STJ Tema 1113 (base = valor da transação) e diz que algumas prefeituras ainda usam o valor de referência. Como a Prefeitura de São Paulo trata hoje o ITBI de arrematação em leilão extrajudicial (valor do lance ou valor venal de referência)? Ajustar o parágrafo antes de publicar."
+    },
+    {
+      "chave": "imissao_na_posse",
+      "duvida": "A Lei 9.514/97 (art. 30) fala em reintegração de posse para o arrematante; o texto diz que, na prática, advogados usam imissão ou reintegração conforme o caso. Confirmar a prática e o prazo típico em SP para citar (ou não) um intervalo de tempo."
+    },
+    {
+      "chave": "fgts",
+      "duvida": "Regras de uso do FGTS escritas de forma genérica (imóvel residencial, limites sobre ter outro imóvel ou financiamento). Confirmar se vale listar as condições do Conselho Curador (ex.: 3 anos de trabalho sob o FGTS, não ter imóvel na cidade, não ter financiamento SFH ativo) ou manter genérico."
+    },
+    {
+      "chave": "condominio_atrasado",
+      "duvida": "É comum o anúncio da Caixa (Venda Online / Venda Direta Online) dizer que o comprador paga o condomínio até um limite (ex.: 10% da avaliação) e a Caixa o excedente? As Regras da Venda Online não citam esse limite, só remetem ao anúncio; por isso o texto não cita percentual."
+    },
+    {
+      "chave": "taxa_de_ocupacao",
+      "duvida": "O texto diz que o arrematante tem direito à taxa de 1% ao mês (art. 37-A) mas que receber costuma exigir cobrança judicial. Confirmar se é isso que se vê na prática, ou se convém dizer algo sobre acordos de desocupação."
+    },
+    {
+      "chave": "arrependimento",
+      "duvida": "O prazo de 7 dias com devolução integral vem das Regras da Venda Online (item 14.1). Confirmar se a Licitação Aberta também tem esse prazo (no edital consultado de 2025 não havia)."
+    },
+    {
+      "chave": "desconto_sobre_avaliacao",
+      "duvida": "Chave escolhida no lugar de 'desagio'. Se o painel ou a ficha preferirem 'deságio' como termo principal, trocar o termo (a chave pode ficar)."
+    }
+  ],
+  "regrasModalidade": [
+    {
+      "modalidade": "venda_direta_online",
+      "duvida": "As regras atuais da Caixa chamam a modalidade de 'Compra Direta'; o CSV e o anúncio ainda usam 'Venda Direta Online'? O texto usa os dois nomes."
+    },
+    {
+      "modalidade": "licitacao_aberta",
+      "duvida": "Fonte é um edital de outubro de 2025 (modelo 19.185 v045), de outro estado. Conferir com um edital recente de SP: formas de pagamento (no consultado, só à vista com recursos próprios e/ou FGTS), prazos, se há sessão presencial e se existe prazo de arrependimento."
+    },
+    {
+      "modalidade": "leilao_sfi",
+      "duvida": "Fonte é o edital nº 0040/0226 (modelo 19.570 v055). Conferir se as condições gerais (comissão de 5%, débitos de condomínio e IPTU sempre do comprador, multa de 5% do lance, sem arrependimento) valem para todos os editais SFI de SP, e se algum edital SFI aceita financiamento na prática."
+    },
+    {
+      "modalidade": "leilao_1_praca",
+      "duvida": "Texto genérico (só a lei) para leilões de outros credores por leiloeiros. Há condições que se repetem em quase todo edital de banco (prazo de pagamento, multa por desistência, quem paga condomínio) e que valeria acrescentar?"
+    },
+    {
+      "modalidade": "leilao_2_praca",
+      "duvida": "Mesmo ponto do 1º leilão. Confirmar também se, no 2º leilão, os editais costumam usar a metade da avaliação como lance mínimo divulgado."
+    },
+    {
+      "modalidade": "leilao_judicial",
+      "duvida": "Condomínio atrasado no leilão judicial: o texto não afirma se é pago com o lance ou pelo arrematante (depende do edital e da jurisprudência). Confirmar se convém detalhar."
+    }
+  ]
+}

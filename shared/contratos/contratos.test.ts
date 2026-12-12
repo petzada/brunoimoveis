@@ -20,6 +20,15 @@ describe('contratos', () => {
     expect(camposAnaliseSchema.safeParse(vazios).success).toBe(true)
   })
 
+  it('mensagem analise: upload (imovelId nulo) exige usuarioId (pedido #58)', () => {
+    const base = { documentoIds: ['doc_1'], modo: 'imediato' as const }
+    expect(SCHEMAS_DAS_FILAS.analise.safeParse({ ...base, imovelId: 'imv_1' }).success).toBe(true)
+    expect(SCHEMAS_DAS_FILAS.analise.safeParse({ ...base, imovelId: null }).success).toBe(false)
+    expect(
+      SCHEMAS_DAS_FILAS.analise.safeParse({ ...base, imovelId: null, usuarioId: 'usr_1' }).success,
+    ).toBe(true)
+  })
+
   it('IDs têm prefixo e ULID', () => {
     expect(novoId('imv')).toMatch(/^imv_[0-9A-HJKMNP-TV-Z]{26}$/)
   })

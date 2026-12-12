@@ -39,6 +39,8 @@ describe('conversores do banco para o contrato', () => {
       linkOficial: 'https://exemplo.invalid',
       editalId: null,
       analiseId: null,
+      analisePedidaEm: null,
+      analisePedidaDocumentos: null,
       vistoPrimeiroEm: '2026-12-12T00:00:00.000Z',
       vistoUltimoEm: '2026-12-12T00:00:00.000Z',
       hashConteudo: null,

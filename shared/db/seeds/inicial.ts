@@ -2,7 +2,12 @@
 // ignore`, para não pisar no que o painel já mudou); `sementes.test.ts` confere que os dois batem.
 // Valores de docs/premissas.md (proposta, aguardando validação do Bruno): dinheiro em centavos,
 // percentuais em fração.
-import { CHAVES_FLAG, FLAGS_LIGADAS_NO_INICIO, type ChaveFlag } from '../../contratos/flags'
+import {
+  CHAVES_FLAG,
+  FLAGS_DE_MIGRATIONS_POSTERIORES,
+  FLAGS_LIGADAS_NO_INICIO,
+  type ChaveFlag,
+} from '../../contratos/flags'
 import type { ChavePremissa, NivelReforma } from '../../contratos/regras'
 import { FONTES_COLETADAS, type FonteColetada } from '../../contratos/dominio'
 
@@ -88,6 +93,7 @@ export function sqlDasSementes(): string {
     `insert or ignore into premissa (chave, valor, descricao, fonte) values ('reforma_padrao', ${texto(REFORMA_PADRAO_INICIAL.valor)}, ${texto(REFORMA_PADRAO_INICIAL.descricao)}, ${texto(REFORMA_PADRAO_INICIAL.fonte)});`,
   )
   for (const [chave, ligada] of Object.entries(FLAGS_INICIAIS)) {
+    if (chave in FLAGS_DE_MIGRATIONS_POSTERIORES) continue
     linhas.push(`insert or ignore into flag (chave, ligada) values (${texto(chave)}, ${ligada ? 1 : 0});`)
   }
   for (const fonte of FONTES_COLETADAS) {

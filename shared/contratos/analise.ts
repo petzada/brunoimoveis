@@ -6,9 +6,11 @@ import {
   campoExtraidoSchema,
   citacaoSchema,
   modalidadeSchema,
+  tipoDocumentoSchema,
   type CampoExtraido,
   type Citacao,
   type Modalidade,
+  type TipoDocumento,
 } from './dominio'
 
 // Valores categóricos ------------------------------------------------------------------------
@@ -245,7 +247,24 @@ export interface Analise {
   custoUsd: number
   status: 'pendente' | 'em_lote' | 'concluida' | 'falhou'
   criadaEm: string
+  /**
+   * Páginas que eram imagem e ficaram sem texto (flag `transcricao_llm` desligada; pedido #55). A
+   * ficha avisa à parte, fora do resumo. Ausente ou vazio: todas as páginas foram lidas.
+   */
+  paginasSemTexto?: PaginasSemTexto[]
 }
+
+/** Páginas sem texto de um documento da análise (1-based). */
+export interface PaginasSemTexto {
+  documentoId: string
+  tipo: TipoDocumento
+  paginas: number[]
+}
+export const paginasSemTextoSchema = z.object({
+  documentoId: z.string().min(1),
+  tipo: tipoDocumentoSchema,
+  paginas: z.array(z.number().int().positive()).min(1),
+}) satisfies z.ZodType<PaginasSemTexto>
 
 export const analiseSchema = z.object({
   id: z.string().min(1),
@@ -259,7 +278,33 @@ export const analiseSchema = z.object({
   custoUsd: z.number().nonnegative(),
   status: z.enum(STATUS_ANALISE),
   criadaEm: z.string(),
+  paginasSemTexto: z.array(paginasSemTextoSchema).optional(),
 })
+
+// Revisão de campo e lotes -------------------------------------------------------------------------
+
+/**
+ * Por que um campo foi para a fila do especialista (`campo_revisao.motivo`, analise.md §4–5). A B
+ * grava; o painel (I3) mostra em português.
+ */
+export const MOTIVOS_REVISAO = [
+  'valor_fora_do_trecho', // número, data ou R$ não aparece no trecho citado, nem depois do Sonnet
+  'sem_citacao', // valor diferente de `nao_informado` sem citação
+  'fora_do_enum', // valor categórico fora das opções
+  'divergencia_jev', // Jev discorda (ou fica abaixo do limiar) mesmo depois do Sonnet
+  'outro',
+] as const
+export type MotivoRevisao = (typeof MOTIVOS_REVISAO)[number]
+
+/** Etapa de um lote da Batch API (`lote_analise.etapa`): extração (Haiku) ou riscos e resumo (Sonnet). */
+export const ETAPAS_DO_LOTE = ['extracao', 'riscos'] as const
+export type EtapaDoLote = (typeof ETAPAS_DO_LOTE)[number]
+
+export const STATUS_LOTE = ['montando', 'enviado', 'concluido', 'falhou'] as const
+export type StatusLote = (typeof STATUS_LOTE)[number]
+
+/** Máximo de pedidos num lote da Batch API (analise.md §3). */
+export const MAXIMO_DE_PEDIDOS_POR_LOTE = 500
 
 /** Campos todos `nao_informado`, sem citação: ponto de partida do parser e dos testes. */
 export function camposVazios(origem: CampoExtraido<unknown>['origem'] = 'regra'): CamposAnalise {

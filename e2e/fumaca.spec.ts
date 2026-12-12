@@ -5,6 +5,14 @@ import { FUNDADOR_E2E } from '../playwright.config'
 
 const SIMULADOR = 'http://localhost:8788'
 
+// Pedido de link mágico: no máximo 5 por minuto por IP (o `magicLink` do Better Auth, pelo
+// `x-forwarded-for`, e o `LIMITE_LOGIN`, pelo `cf-connecting-ip`). A suíte faz mais que isso em menos
+// de um minuto e o último teste do site caía em "Muitas tentativas": cada arquivo que pede link
+// além do site usa um IP de documentação (RFC 5737) próprio.
+test.use({
+  extraHTTPHeaders: { 'cf-connecting-ip': '192.0.2.10', 'x-forwarded-for': '192.0.2.10' },
+})
+
 test('o /saude responde com D1, R2 e filas', async ({ request }) => {
   const resposta = await request.get('/saude')
   expect(resposta.status()).toBe(200)

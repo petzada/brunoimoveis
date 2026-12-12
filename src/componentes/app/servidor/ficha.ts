@@ -14,28 +14,19 @@ import {
   type ResultadoCompatibilidade,
   type ResultadoFinanceiro,
 } from '@shared/contratos/regras'
-import {
-  ajustesDasLinhas,
-  analiseDaLinha,
-  imovelDaLinha,
-  linhasDosAjustes,
-} from '@shared/db/conversores'
-import { doUsuario, global, type Linha } from '@shared/db/dono'
+import { analiseDoImovel } from '@shared/db/analises'
+import { ajustesDasLinhas, imovelDaLinha, linhasDosAjustes } from '@shared/db/conversores'
+import { doUsuario, global } from '@shared/db/dono'
 import { carregarPremissas } from '@shared/db/premissas'
-import {
-  ajusteUsuario,
-  analise,
-  compatibilidade,
-  documento,
-  imovel,
-  imovelDocumento,
-  regraModalidade,
-} from '@shared/db/schema'
+import { ajusteUsuario, compatibilidade, imovel, regraModalidade } from '@shared/db/schema'
 import { avaliarCompatibilidade, lanceMaximo } from '@shared/regras'
 import { pedirRecalculo } from '@shared/notificacoes/compatibilidade'
 import { rastrear } from '@shared/rastreio'
 import { etapaDoLeilao, nomeDaModalidade, tituloDoImovel } from '../formato'
 import { naoEncontrado, type SessaoDoApp } from './http'
+import { carregarLeitura, type EstadoDaAnalise, type LeituraDaFicha } from './leitura'
+
+export type { EstadoDaAnalise } from './leitura'
 
 /** Funções da frente C (injetáveis nos testes, enquanto C não entrega o corpo real). */
 export interface Regras {
@@ -43,8 +34,6 @@ export interface Regras {
   lanceMaximo: (e: EntradaRegras) => { lanceCentavos: number | null; motivo?: string }
 }
 const REGRAS_REAIS: Regras = { avaliarCompatibilidade, lanceMaximo }
-
-export type EstadoDaAnalise = 'concluida' | 'pendente' | 'falhou' | 'sem_analise'
 
 export interface Ficha {
   imovel: {
@@ -74,8 +63,10 @@ export interface Ficha {
     estado: EstadoDaAnalise
     temEdital: boolean
     riscosAltos: { titulo: string; explicacao: string }[]
-    regraModalidade: string | null
+    regraModalidade: { texto: string; revisadoEm: string | null } | null
   }
+  /** Resumo, riscos, campos com selo e documentos (fatia 2). */
+  leitura: LeituraDaFicha
   /** `null` quando não deu para calcular (regras indisponíveis e nada gravado). */
   calculo: {
     resultado: ResultadoCompatibilidade
@@ -92,27 +83,6 @@ export interface Ficha {
     porM2: Record<'leve' | 'media' | 'pesada', number>
     padrao: 'leve' | 'media' | 'pesada'
   }
-}
-
-function estadoDaAnalise(linha: Linha<typeof analise> | null): EstadoDaAnalise {
-  if (!linha) return 'sem_analise'
-  if (linha.status === 'pendente' || linha.status === 'em_lote') return 'pendente'
-  if (linha.status === 'falhou') return 'falhou'
-  return linha.campos ? 'concluida' : 'sem_analise'
-}
-
-async function edital(
-  sessao: SessaoDoApp,
-  imovelId: string,
-): Promise<{ tem: boolean; url: string | null }> {
-  const catalogo = global(sessao.ambiente.DB)
-  const ligacao = await catalogo.primeiro(
-    imovelDocumento,
-    and(eq(imovelDocumento.imovelId, imovelId), eq(imovelDocumento.papel, 'edital')),
-  )
-  if (!ligacao) return { tem: false, url: null }
-  const doc = await catalogo.primeiro(documento, eq(documento.id, ligacao.documentoId))
-  return { tem: true, url: doc?.urlOrigem ?? null }
 }
 
 /** Ajustes do usuário naquele imóvel. */
@@ -143,9 +113,8 @@ export async function carregarFicha(
   const linha = await catalogo.primeiro(imovel, eq(imovel.id, imovelId))
   if (!linha) throw naoEncontrado('Não encontramos esse imóvel. Ele pode ter saído do catálogo.')
 
-  const [linhaAnalise, doc, regra, ajustes, premissas, gravadas] = await Promise.all([
-    linha.analiseId ? catalogo.primeiro(analise, eq(analise.id, linha.analiseId)) : null,
-    edital(sessao, imovelId),
+  const [situacao, regra, ajustes, premissas, gravadas] = await Promise.all([
+    analiseDoImovel(DB, imovelId),
     catalogo.primeiro(regraModalidade, eq(regraModalidade.modalidade, linha.modalidade)),
     ajustesDoImovel(sessao, imovelId),
     carregarPremissas(DB),
@@ -153,9 +122,10 @@ export async function carregarFicha(
       and(eq(compatibilidade.perfilId, perfil.id), eq(compatibilidade.imovelId, imovelId)),
     ),
   ])
-  const estado = estadoDaAnalise(linhaAnalise)
-  const analiseDoContrato =
-    linhaAnalise && estado === 'concluida' ? analiseDaLinha(linhaAnalise) : null
+  const leitura = await carregarLeitura(DB, imovelId, situacao)
+  const estado: EstadoDaAnalise = leitura.estado
+  const analiseDoContrato = situacao.concluida
+  const edital = leitura.documentos.find((doc) => doc.papel === 'edital') ?? null
   // Valor de mercado por distrito é da frente D (fatia 3): até lá as regras usam a avaliação, com aviso.
   const mercado: DadosMercado = {}
   const entrada: EntradaRegras = {
@@ -202,7 +172,6 @@ export async function carregarFicha(
     }
   }
 
-  const riscos = analiseDoContrato?.riscos ?? []
   return {
     imovel: {
       id: linha.id,
@@ -223,7 +192,7 @@ export async function carregarFicha(
       status: linha.status,
       encerradoEm: linha.status === 'encerrado' ? linha.vistoUltimoEm : null,
       linkOficial: linha.linkOficial,
-      editalUrl: doc.url,
+      editalUrl: edital?.urlOrigem ?? null,
       semCoordenada: linha.lat === null || linha.lng === null,
     },
     perfil: {
@@ -233,12 +202,13 @@ export async function carregarFicha(
     },
     analise: {
       estado,
-      temEdital: doc.tem || !!linha.editalId,
-      riscosAltos: riscos
+      temEdital: !!edital || !!linha.editalId,
+      riscosAltos: leitura.riscos
         .filter((risco) => risco.nivel === 'alto')
         .map((risco) => ({ titulo: risco.titulo, explicacao: risco.explicacao })),
-      regraModalidade: regra?.textoMd ?? null,
+      regraModalidade: regra ? { texto: regra.textoMd, revisadoEm: regra.revisadoEm } : null,
     },
+    leitura,
     calculo,
     ajustes,
     reforma: {

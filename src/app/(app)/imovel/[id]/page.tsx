@@ -1,9 +1,11 @@
-// Ficha do imóvel (F6; mockup docs/telas/fatia1-feed-ficha.html › Ficha). Nesta fatia: abas Resumo e
-// Custos (Riscos, Documentos e Pergunte chegam nas fatias 2 e 4). Todo número mostra a origem; os
-// ajustes do usuário recalculam e ficam marcados, com "Desfazer" e "Voltar ao padrão".
+// Ficha do imóvel (F6; mockup docs/telas/fatia1-feed-ficha.html › Ficha). Abas Resumo, Custos,
+// Riscos e Documentos (Pergunte chega na fatia 4). Todo número mostra a origem: a citação do edital
+// abre o trecho e a página dentro do app (com nomes e CPFs ocultos); os ajustes do usuário recalculam
+// e ficam marcados, com "Desfazer" e "Voltar ao padrão".
 import { cx } from '@/componentes/app/classes'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import type { Citacao as CitacaoDoContrato } from '@shared/contratos/dominio'
 import type { ItemCusto, ResultadoFinanceiro } from '@shared/contratos/regras'
 import { rastrear } from '@shared/rastreio'
 import {
@@ -22,10 +24,28 @@ import {
   resumoDoPerfil,
   textoDaEtapa,
 } from '@/componentes/app/formato'
+import {
+  AbaDocumentos,
+  AbaRiscos,
+  Citacao,
+  LeituraPendente,
+  PaginaDoDocumento,
+  ResumoDaLeitura,
+  SeloDoStatus,
+  SemLeitura,
+  type LinkDaPagina,
+} from '@/componentes/app/ficha-leitura'
 import { Icone } from '@/componentes/app/icone'
 import { AVISO_LEGAL, Aviso, LugarDaFoto, SeloResultado, TopoDoApp } from '@/componentes/app/pecas'
 import { carregarFicha, type Ficha } from '@/componentes/app/servidor/ficha'
 import { ErroDoApp } from '@/componentes/app/servidor/http'
+import { nomeDoPapel } from '@/componentes/app/leitura'
+import { ocultarDadosPessoais } from '@/componentes/app/mascara'
+import {
+  carregarPagina,
+  type CitacaoDaTela,
+  type PaginaDaTela,
+} from '@/componentes/app/servidor/leitura'
 import { contextoDaPagina } from '@/componentes/app/servidor/pagina'
 
 export const metadata = { title: 'Imóvel' }
@@ -38,14 +58,21 @@ type Props = {
 const ABAS = [
   { valor: 'resumo', rotulo: 'Resumo' },
   { valor: 'custos', rotulo: 'Custos' },
+  { valor: 'riscos', rotulo: 'Riscos' },
+  { valor: 'documentos', rotulo: 'Documentos' },
 ] as const
 type Aba = (typeof ABAS)[number]['valor']
+
+const ehAba = (valor: unknown): valor is Aba => ABAS.some((aba) => aba.valor === valor)
+const texto = (valor: string | string[] | undefined) => (typeof valor === 'string' ? valor : null)
 
 export default async function PaginaDaFicha({ params, searchParams }: Props) {
   const { id } = await params
   const busca = await searchParams
   const pedido = typeof busca.perfil === 'string' ? busca.perfil : null
-  const aba: Aba = busca.aba === 'custos' ? 'custos' : 'resumo'
+  const aba: Aba = ehAba(busca.aba) ? busca.aba : 'resumo'
+  const docPedido = aba === 'documentos' ? texto(busca.doc) : null
+  const paginaPedida = Number(texto(busca.p) ?? '1')
   const { sessao, perfis } = await contextoDaPagina(`/imovel/${id}`, pedido)
   if (!perfis) redirect('/comecar')
   const perfil = perfis.ativo
@@ -64,11 +91,37 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
     sessao.usuarioId,
   ).catch(() => undefined)
 
-  const { imovel, calculo, analise } = ficha
+  const { imovel, calculo, analise, leitura } = ficha
   const contexto = { imovelId: imovel.id, perfilId: perfil.id, ajustes: ficha.ajustes }
   const voltar = `/inicio?perfil=${perfil.id}`
   const linkDaAba = (valor: Aba) =>
     `/imovel/${imovel.id}?perfil=${perfil.id}${valor === 'resumo' ? '' : `&aba=${valor}`}`
+  const linkDaPagina: LinkDaPagina = (documentoId, numero) =>
+    `${linkDaAba('documentos')}&doc=${encodeURIComponent(documentoId)}&p=${numero}#pagina`
+
+  // Página de um documento (aba Documentos): só documento do catálogo ligado a este imóvel.
+  let pagina: PaginaDaTela | null = null
+  let paginaNaoExiste = false
+  if (docPedido) {
+    try {
+      pagina = await carregarPagina(sessao.ambiente, imovel.id, docPedido, paginaPedida)
+    } catch (erro) {
+      if (!(erro instanceof ErroDoApp && erro.status === 404)) throw erro
+      paginaNaoExiste = true
+    }
+  }
+  const semLeitura =
+    analise.estado === 'pendente' ? (
+      <LeituraPendente />
+    ) : (
+      <SemLeitura
+        estado={analise.estado}
+        temEdital={analise.temEdital}
+        regraModalidade={analise.regraModalidade}
+        nomeModalidade={imovel.nomeModalidade}
+        linkOficial={imovel.linkOficial}
+      />
+    )
   const encerrado = imovel.status === 'encerrado'
   const pendente = analise.estado === 'pendente'
   const local = [imovel.bairro, `${imovel.cidade} · ${imovel.uf}`].filter(Boolean).join(', ')
@@ -160,15 +213,50 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
                 <VoltarAoPadrao contexto={contexto} />
               </Aviso>
             )}
-            {aba === 'resumo' ? (
+            {aba === 'resumo' && (
               <Resumo
                 ficha={ficha}
                 contexto={contexto}
                 dataDoLeilao={<div className="so-celular">{dataDoLeilao}</div>}
+                linkDaPagina={linkDaPagina}
+                linkDosRiscos={linkDaAba('riscos')}
+                semLeitura={semLeitura}
               />
-            ) : (
-              <Custos ficha={ficha} contexto={contexto} />
             )}
+            {aba === 'custos' && (
+              <Custos ficha={ficha} contexto={contexto} linkDaPagina={linkDaPagina} />
+            )}
+            {aba === 'riscos' && (
+              <AbaRiscos leitura={leitura} linkDaPagina={linkDaPagina} semLeitura={semLeitura} />
+            )}
+            {aba === 'documentos' &&
+              (pagina ? (
+                <PaginaDoDocumento
+                  pagina={pagina}
+                  linkDaPagina={linkDaPagina}
+                  linkDaLista={linkDaAba('documentos')}
+                />
+              ) : (
+                <>
+                  {paginaNaoExiste && (
+                    <Aviso
+                      tipo="atencao"
+                      icone="alerta"
+                      titulo="Não achamos essa página"
+                      papel="alert"
+                    >
+                      O documento ou a página não existe mais neste imóvel. Escolha um documento
+                      abaixo.
+                    </Aviso>
+                  )}
+                  <AbaDocumentos
+                    leitura={leitura}
+                    linkDaPagina={linkDaPagina}
+                    linkOficial={imovel.linkOficial}
+                    semLeitura={semLeitura}
+                  />
+                </>
+              ))}
           </div>
         </div>
         <aside className="card lateral so-desktop" aria-label="Seu bolso">
@@ -381,43 +469,22 @@ function Resumo({
   ficha,
   contexto,
   dataDoLeilao,
+  linkDaPagina,
+  linkDosRiscos,
+  semLeitura,
 }: {
   ficha: Ficha
   contexto: Contexto
   dataDoLeilao: React.ReactNode
+  linkDaPagina: LinkDaPagina
+  linkDosRiscos: string
+  semLeitura: React.ReactNode
 }) {
-  const { analise, calculo, imovel } = ficha
+  const { analise, calculo } = ficha
   const riscos = analise.riscosAltos
   return (
     <>
-      {analise.estado === 'pendente' && (
-        <>
-          <div
-            className="card"
-            style={{ padding: 16, boxShadow: 'none', border: '1px solid var(--color-border)' }}
-            role="status"
-          >
-            <div className="etapa feita">
-              <span className="ponto">
-                <Icone nome="check" pequeno />
-              </span>
-              Edital baixado
-            </div>
-            <div className="etapa agora">
-              <span className="ponto">2</span>Lendo o edital e conferindo cada número
-            </div>
-            <div className="etapa">
-              <span className="ponto">3</span>Calculando custos e riscos
-            </div>
-            <p className="caption muted" style={{ marginTop: 8 }}>
-              Leva alguns minutos. Pode sair da tela; os números se atualizam sozinhos.
-            </p>
-          </div>
-          <Aviso tipo="neutro" icone="info">
-            Até terminar, a estimativa usa custos médios de SP, sem dívidas nem riscos do edital.
-          </Aviso>
-        </>
-      )}
+      {analise.estado === 'pendente' && semLeitura}
       {analise.estado === 'concluida' &&
         (riscos.length > 0 ? (
           <Aviso
@@ -429,51 +496,22 @@ function Resumo({
                 : `${riscos.length} riscos altos`
             }
           >
-            {riscos.length === 1 ? riscos[0]!.explicacao : riscos.map((r) => r.titulo).join(' · ')}
+            {riscos.length === 1 ? riscos[0]!.explicacao : riscos.map((r) => r.titulo).join(' · ')}{' '}
+            <Link
+              href={linkDosRiscos}
+              scroll={false}
+              style={{ color: 'inherit', textDecoration: 'underline' }}
+            >
+              Ver riscos
+            </Link>
           </Aviso>
         ) : (
           <Aviso tipo="ok" icone="escudo" titulo="Nenhum risco alto encontrado">
             A leitura do edital não achou risco alto. Os médios e baixos aparecem na seção Riscos.
           </Aviso>
         ))}
-      {(analise.estado === 'sem_analise' || analise.estado === 'falhou') && (
-        <div
-          className="card"
-          style={{
-            padding: 20,
-            boxShadow: 'none',
-            background: 'var(--color-fill-1)',
-            textAlign: 'center',
-            display: 'grid',
-            gap: 10,
-            justifyItems: 'center',
-          }}
-        >
-          <div className="vazio-ilu" style={{ width: 64, height: 64 }}>
-            <Icone nome="doc" />
-          </div>
-          <strong>
-            {analise.estado === 'falhou'
-              ? 'Não conseguimos ler o edital'
-              : analise.temEdital
-                ? 'O edital ainda não foi lido'
-                : 'O leiloeiro não publicou o edital'}
-          </strong>
-          <p className="small muted">
-            Sem a leitura, não dá para saber dívidas, ocupação nem regras deste imóvel. Os custos
-            usam médias de SP.
-          </p>
-          {analise.regraModalidade && (
-            <p className="small" style={{ textAlign: 'left', whiteSpace: 'pre-line' }}>
-              <b>Regra desta modalidade: </b>
-              {analise.regraModalidade}
-            </p>
-          )}
-          <a className="small" href={imovel.linkOficial} target="_blank" rel="noopener noreferrer">
-            Ver o anúncio no site oficial
-          </a>
-        </div>
-      )}
+      {(analise.estado === 'sem_analise' || analise.estado === 'falhou') && semLeitura}
+      <ResumoDaLeitura leitura={ficha.leitura} linkDaPagina={linkDaPagina} />
       {!calculo && (
         <Aviso
           tipo="atencao"
@@ -521,7 +559,22 @@ const AJUSTE_DO_ITEM: Record<string, 'nivelReforma' | 'lanceCentavos'> = {
   lance: 'lanceCentavos',
 }
 
-function Custos({ ficha, contexto }: { ficha: Ficha; contexto: Contexto }) {
+/** Linhas de custo em que "o edital não fala" explica por que a conta usou uma premissa. */
+const CUSTO_COM_SILENCIO_DO_EDITAL = new Set([
+  'iptu_atrasado',
+  'condominio_atrasado',
+  'desocupacao',
+])
+
+function Custos({
+  ficha,
+  contexto,
+  linkDaPagina,
+}: {
+  ficha: Ficha
+  contexto: Contexto
+  linkDaPagina: LinkDaPagina
+}) {
   const { calculo } = ficha
   if (!calculo) {
     return (
@@ -534,6 +587,19 @@ function Custos({ ficha, contexto }: { ficha: Ficha; contexto: Contexto }) {
   const { financeiro, padrao } = calculo
   const anteriores = new Map(padrao?.itens.map((item) => [item.chave, item.valorCentavos]))
   const retorno = retornoDoObjetivo(ficha.perfil.objetivo, financeiro)
+  // A citação das regras vem crua (contrato `Citacao`): o selo, o trecho sem dado pessoal e o link
+  // da página saem da leitura (documento ligado ao imóvel e com texto).
+  const documentos = new Map(ficha.leitura.documentos.map((doc) => [doc.id, doc]))
+  const citacaoDaTela = (citacao: CitacaoDoContrato): CitacaoDaTela => {
+    const doc = documentos.get(citacao.documentoId)
+    return {
+      documentoId: citacao.documentoId,
+      pagina: citacao.pagina,
+      trecho: ocultarDadosPessoais(citacao.trecho),
+      rotulo: `${nomeDoPapel(doc?.papel ?? 'edital')} p. ${citacao.pagina}`,
+      podeAbrir: !!doc && doc.textoStatus === 'pronto',
+    }
+  }
 
   return (
     <>
@@ -542,6 +608,7 @@ function Custos({ ficha, contexto }: { ficha: Ficha; contexto: Contexto }) {
           const chaveDoAjuste = AJUSTE_DO_ITEM[item.chave]
           const ajustado = chaveDoAjuste ? contexto.ajustes[chaveDoAjuste] !== undefined : false
           const era = anteriores.get(item.chave)
+          const statusDoItem = ficha.leitura.custos[item.chave]
           return (
             <li key={item.chave} className="custo">
               <span className="custo-rotulo">{item.rotulo}</span>
@@ -549,27 +616,7 @@ function Custos({ ficha, contexto }: { ficha: Ficha; contexto: Contexto }) {
               <div className="custo-origem">
                 {item.origem === 'edital' && item.citacoes?.length ? (
                   item.citacoes.map((citacao, i) => (
-                    <details key={i} className="origem-citada">
-                      <summary className="selo selo-sm s-cit">
-                        <Icone nome="doc" />
-                        Edital p. {citacao.pagina}
-                      </summary>
-                      <div className="trecho">
-                        &ldquo;{citacao.trecho}&rdquo;
-                        {ficha.imovel.editalUrl && (
-                          <div className="trecho-fonte">
-                            <span>Edital</span>
-                            <a
-                              href={ficha.imovel.editalUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              Abrir o edital
-                            </a>
-                          </div>
-                        )}
-                      </div>
-                    </details>
+                    <Citacao key={i} citacao={citacaoDaTela(citacao)} linkDaPagina={linkDaPagina} />
                   ))
                 ) : item.origem === 'usuario' || ajustado ? (
                   <span className="selo selo-sm s-ajuste">
@@ -582,6 +629,18 @@ function Custos({ ficha, contexto }: { ficha: Ficha; contexto: Contexto }) {
                     {ORIGEM[item.origem]}
                   </span>
                 )}
+                {statusDoItem &&
+                  (statusDoItem.status === 'nao_informado'
+                    ? item.origem !== 'edital' &&
+                      item.origem !== 'usuario' &&
+                      CUSTO_COM_SILENCIO_DO_EDITAL.has(item.chave)
+                    : item.origem === 'edital') && (
+                    <SeloDoStatus
+                      status={statusDoItem.status === 'verificado' ? null : statusDoItem.status}
+                      conferidoEm={statusDoItem.conferidoEm}
+                      oQueConferir={`o valor de "${item.rotulo.toLowerCase()}" no edital oficial.`}
+                    />
+                  )}
                 {(item.origem === 'usuario' || ajustado) &&
                   era !== undefined &&
                   era !== item.valorCentavos && (

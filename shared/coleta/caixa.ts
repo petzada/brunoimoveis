@@ -11,7 +11,7 @@ import {
   semAcento,
   simOuNao,
 } from './numeros'
-import { permitidoPeloRobots, regrasDaResposta } from './robots'
+import { criarLeitorDeRobots, permitidoPeloRobots, type LeitorDeRobots } from './robots'
 
 export const BASE_CAIXA = 'https://venda-imoveis.caixa.gov.br'
 export const COMITENTE_CAIXA = 'Caixa Econômica Federal'
@@ -211,6 +211,8 @@ export interface OpcoesDoColetorCaixa {
    * na fonte, então a sincronização não pode encerrá-lo (coleta.md §5).
    */
   aoRejeitar?: (chaveFonte: string) => void
+  /** Leitor de robots.txt da execução (o indexador de editais reaproveita a mesma leitura). */
+  robots?: LeitorDeRobots
 }
 
 /** Coletor da Caixa para as UFs pedidas. Linhas que não normalizam vão para o log e são puladas. */
@@ -218,13 +220,20 @@ export function coletorCaixa(ufs: string[], opcoes: OpcoesDoColetorCaixa = {}): 
   return {
     fonte: 'caixa',
     async *listar(ctx: ContextoColeta) {
-      const respostaRobots = await ctx.fetch(`${BASE_CAIXA}/robots.txt`)
       // 5xx no robots.txt é falha passageira da fonte: volta para a fila (não é bloqueio nem "o
       // robots proíbe"; tratar como bloqueio desligaria o coletor por um erro do servidor).
-      if (respostaRobots.status >= 500) {
-        throw new Error(`robots.txt da Caixa respondeu ${respostaRobots.status}`)
-      }
-      const regras = await regrasDaResposta(respostaRobots)
+      const lerRobots = opcoes.robots ?? criarLeitorDeRobots()
+      const regras = await lerRobots(ctx.fetch, BASE_CAIXA).catch((erro: unknown) => {
+        // Bloqueio (403, perfdrive) passa como veio; só o 5xx ganha o nome da fonte.
+        if (
+          erro instanceof Error &&
+          erro.constructor === Error &&
+          /^robots\.txt de /.test(erro.message)
+        ) {
+          throw new Error(erro.message.replace(/^robots\.txt de \S+/, 'robots.txt da Caixa'))
+        }
+        throw erro
+      })
       for (const uf of ufs) {
         const url = urlDoCsv(uf)
         const caminho = new URL(url).pathname
