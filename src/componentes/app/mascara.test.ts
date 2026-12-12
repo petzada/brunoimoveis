@@ -52,6 +52,8 @@ describe('ocultarDadosPessoais', () => {
       'alienação fiduciária em favor de Caixa Econômica Federal',
       'cabendo ao adquirente as providências e despesas relativas à desocupação',
       'O imóvel fica na Rua Sintética, 10, Penha.',
+      // Achado no ponta a ponta da integração (edital SFI real): "Re" casava a palavra "ré".
+      'Alô CAIXA: 4004 0 104 (Capitais e Regiões Metropolitanas)',
     ]
     for (const frase of frases) expect(ocultarDadosPessoais(frase)).toBe(frase)
   })
