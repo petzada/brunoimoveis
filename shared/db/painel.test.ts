@@ -207,11 +207,16 @@ describe('regras de modalidade e glossário', () => {
     await gravarTermo(d1, termo('zona', 'Zona', true))
     await gravarTermo(d1, termo('arrematacao', 'arrematação', true))
     await gravarTermo(d1, termo('rascunho', 'Rascunho', false))
+    // Inicial acentuada fica na letra dela (o `collate nocase` do SQLite a mandaria para o fim).
+    await gravarTermo(d1, termo('onus', 'Ônus', true))
+    await gravarTermo(d1, termo('agio', 'Ágio', true))
     expect((await listarGlossario(d1, { soPublicados: true })).map((t) => t.chave)).toEqual([
+      'agio',
       'arrematacao',
+      'onus',
       'zona',
     ])
-    expect(await listarGlossario(d1)).toHaveLength(3)
+    expect(await listarGlossario(d1)).toHaveLength(5)
     expect(await termoDoGlossario(d1, 'rascunho', { soPublicado: true })).toBeNull()
     expect((await termoDoGlossario(d1, 'rascunho'))?.termo).toBe('Rascunho')
     await gravarTermo(d1, termo('rascunho', 'Rascunho', true))

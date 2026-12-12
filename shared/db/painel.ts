@@ -165,15 +165,28 @@ function termoDaLinha(linha: typeof glossario.$inferSelect): TermoGlossario {
   return { ...linha, longoMd: linha.longoMd ?? '' }
 }
 
-/** Termos em ordem alfabética do termo. Público (`/glossario`): `soPublicados: true`. */
+/** Ordem alfabética do português: acento e caixa não separam ("Ágio" fica no "A"; pedido #83). */
+const ORDEM_DO_PORTUGUES = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+
+/**
+ * Termos em ordem alfabética do termo, em português (o `collate nocase` do SQLite compara bytes e
+ * mandaria "Ágio" e "Ônus" para depois do "Z"; o glossário tem ~60 termos, ordenar aqui é barato).
+ * Público (`/glossario`): `soPublicados: true`.
+ */
 export async function listarGlossario(
   d1: D1Database,
   opcoes: { soPublicados?: boolean } = {},
 ): Promise<TermoGlossario[]> {
-  const linhas = await global(d1)
-    .selecionar(glossario, opcoes.soPublicados ? eq(glossario.publicado, true) : undefined)
-    .orderBy(sql`${glossario.termo} collate nocase`, asc(glossario.chave))
-  return linhas.map(termoDaLinha)
+  const linhas = await global(d1).selecionar(
+    glossario,
+    opcoes.soPublicados ? eq(glossario.publicado, true) : undefined,
+  )
+  return linhas
+    .map(termoDaLinha)
+    .sort(
+      (a, b) =>
+        ORDEM_DO_PORTUGUES.compare(a.termo, b.termo) || (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0),
+    )
 }
 
 /** Um termo pela chave (`/glossario/[termo]`); com `soPublicado`, rascunho vira `null`. */
