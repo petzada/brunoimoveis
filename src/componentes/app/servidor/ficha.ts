@@ -4,7 +4,6 @@
 // eles (o "era R$ …" de cada linha). Se as regras falharem e não houver ajuste, vale o que o motor
 // gravou em `compatibilidade` (o mesmo número do feed).
 import { and, eq } from 'drizzle-orm'
-import type { Analise } from '@shared/contratos/analise'
 import {
   ajustesUsuarioSchema,
   type AjustesUsuario,
@@ -15,7 +14,12 @@ import {
   type ResultadoCompatibilidade,
   type ResultadoFinanceiro,
 } from '@shared/contratos/regras'
-import { ajustesDasLinhas, imovelDaLinha, linhasDosAjustes } from '@shared/db/conversores'
+import {
+  ajustesDasLinhas,
+  analiseDaLinha,
+  imovelDaLinha,
+  linhasDosAjustes,
+} from '@shared/db/conversores'
 import { doUsuario, global, type Linha } from '@shared/db/dono'
 import { carregarPremissas } from '@shared/db/premissas'
 import {
@@ -28,6 +32,7 @@ import {
   regraModalidade,
 } from '@shared/db/schema'
 import { avaliarCompatibilidade, lanceMaximo } from '@shared/regras'
+import { pedirRecalculo } from '@shared/notificacoes/compatibilidade'
 import { rastrear } from '@shared/rastreio'
 import { etapaDoLeilao, nomeDaModalidade, tituloDoImovel } from '../formato'
 import { naoEncontrado, type SessaoDoApp } from './http'
@@ -86,23 +91,6 @@ export interface Ficha {
   reforma: {
     porM2: Record<'leve' | 'media' | 'pesada', number>
     padrao: 'leve' | 'media' | 'pesada'
-  }
-}
-
-function analiseDaLinha(linha: Linha<typeof analise>): Analise | null {
-  if (!linha.campos) return null
-  return {
-    id: linha.id,
-    imovelId: linha.imovelId,
-    documentoIds: linha.documentoIds,
-    campos: linha.campos,
-    riscos: linha.riscos ?? [],
-    resumo: linha.resumo ?? '',
-    versaoPrompt: linha.versaoPrompt,
-    modelos: linha.modelos,
-    custoUsd: linha.custoUsd,
-    status: linha.status as Analise['status'],
-    criadaEm: linha.criadaEm,
   }
 }
 
@@ -299,4 +287,7 @@ export async function salvarAjustes(
       await rastrear(DB, 'ajuste_feito', { chave }, sessao.usuarioId)
     }
   }
+  // O feed lê a compatibilidade gravada pelo motor: o ajuste muda o custo, então o imóvel volta para
+  // o job (notificacoes.md §1: perfil, imóvel ou ajuste alterado → recalcula).
+  await pedirRecalculo(sessao.ambiente, { imovelId })
 }

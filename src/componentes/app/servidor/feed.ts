@@ -1,8 +1,9 @@
 // Feed "cabe no seu bolso" (F5, contratos.md §7 `/api/feed`). Lê a compatibilidade que o motor
-// gravou (frente H) para o perfil do usuário — pela porta `doUsuario().compatibilidades`, que só
-// enxerga os perfis dele — e cruza com o catálogo (`global`). Os filtros de imóvel viram subconsulta
-// no SQL; contagem, ordem e página saem da lista do perfil em memória (alguns milhares por UF no M0).
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm'
+// gravou (frente H) para o perfil do usuário — pela porta `doUsuario()`, que só enxerga os perfis
+// dele — e cruza com o catálogo (`global`). Os filtros de imóvel viram subconsulta no SQL; a contagem
+// das abas (`contarCompatibilidades`) e a página ordenada (`paginaDeCompatibilidades`) também saem
+// do SQL (pedido serial #42), sem trazer o `financeiro` de todas as linhas para a memória.
+import { and, eq, inArray, ne, sql, type SQL } from 'drizzle-orm'
 import type { TipoImovel } from '@shared/contratos/dominio'
 import {
   RESULTADOS_COMPATIBILIDADE,
@@ -14,6 +15,7 @@ import { buscarPorTexto } from '@shared/db/busca'
 import { doUsuario, global, type Linha } from '@shared/db/dono'
 import { carregarPremissas } from '@shared/db/premissas'
 import { analise, compatibilidade, imovel } from '@shared/db/schema'
+import { cidadeComparavel } from '@shared/notificacoes/compatibilidade'
 import { etapaDoLeilao, textoDaEtapa, tituloDoImovel } from '../formato'
 import type { SessaoDoApp } from './http'
 
@@ -113,18 +115,6 @@ export interface Feed {
 }
 
 type LinhaCompat = Linha<typeof compatibilidade>
-
-function necessario(linha: LinhaCompat): number {
-  return (linha.financeiro as ResultadoFinanceiro).dinheiroNecessarioCentavos
-}
-
-function ordenar(linhas: LinhaCompat[], ordem: OrdemDoFeed): LinhaCompat[] {
-  return [...linhas].sort((a, b) =>
-    ordem === 'nota'
-      ? b.nota - a.nota || necessario(a) - necessario(b)
-      : necessario(a) - necessario(b) || b.nota - a.nota,
-  )
-}
 
 function retornoDoPerfil(
   objetivo: PerfilFinanceiro['objetivo'],
@@ -247,6 +237,28 @@ async function cards(
   })
 }
 
+/**
+ * Há imóvel ativo em alguma cidade do perfil? A grafia do catálogo (CSV da Caixa: "SAO PAULO") difere
+ * da do perfil ("São Paulo"): compara sem acento e sem caixa, como o job de compatibilidade.
+ */
+async function temImovelAtivo(sessao: SessaoDoApp, perfil: PerfilFinanceiro): Promise<boolean> {
+  const ufs = [...new Set(perfil.cidades.map((cidade) => cidade.uf))]
+  if (ufs.length === 0) return false
+  const cidades = await global(sessao.ambiente.DB)
+    .selecionarCampos(
+      { uf: imovel.uf, cidade: imovel.cidade },
+      imovel,
+      and(eq(imovel.status, 'ativo'), inArray(imovel.uf, ufs)),
+    )
+    .groupBy(imovel.uf, imovel.cidade)
+  return cidades.some((linha) =>
+    perfil.cidades.some(
+      (alvo) =>
+        alvo.uf === linha.uf && cidadeComparavel(alvo.cidade) === cidadeComparavel(linha.cidade),
+    ),
+  )
+}
+
 /** O feed de um perfil do usuário (o perfil já foi conferido como dele). */
 export async function carregarFeed(
   sessao: SessaoDoApp,
@@ -267,45 +279,43 @@ export async function carregarFeed(
 
   const filtroDeImovel = await subconsultaDeImoveis(sessao, filtros)
   if (!filtroDeImovel) return vazio
-  const [linhas, premissas] = await Promise.all([
-    doUsuario(DB, sessao.usuarioId).compatibilidades(
-      and(eq(compatibilidade.perfilId, perfil.id), filtroDeImovel),
-    ),
+  const escopo = doUsuario(DB, sessao.usuarioId)
+  const doPerfil = and(eq(compatibilidade.perfilId, perfil.id), filtroDeImovel)!
+  const [contadas, premissas] = await Promise.all([
+    escopo.contarCompatibilidades(doPerfil),
     carregarPremissas(DB),
   ])
+  Object.assign(contagens, contadas)
+  const total = contagens.cabe + contagens.apertado + contagens.nao_cabe
 
-  if (linhas.length === 0 && !temFiltroDeImovel(filtros)) {
+  if (total === 0 && !temFiltroDeImovel(filtros)) {
     // Nada calculado para este perfil: ou o motor ainda não rodou, ou não há imóvel na cidade.
-    const ativos = await global(DB).contar(
-      imovel,
-      and(
-        eq(imovel.status, 'ativo'),
-        inArray(
-          imovel.cidade,
-          perfil.cidades.map((cidade) => cidade.cidade),
-        ),
-      ),
-    )
-    return { ...vazio, estado: ativos > 0 ? 'calculando' : 'catalogo_vazio' }
+    return {
+      ...vazio,
+      estado: (await temImovelAtivo(sessao, perfil)) ? 'calculando' : 'catalogo_vazio',
+    }
   }
 
-  for (const linha of linhas) contagens[linha.resultado as ResultadoCompatibilidade] += 1
   const reserva = premissas.numeros.reserva_seguranca
-  const daAba = ordenar(
-    linhas.filter((linha) => linha.resultado === filtros.resultado),
-    filtros.ordem,
-  )
-  const pagina = daAba.slice(filtros.cursor, filtros.cursor + filtros.limite)
+  const naAba = contagens[filtros.resultado]
   const proximoCursor =
-    filtros.cursor + filtros.limite < daAba.length ? filtros.cursor + filtros.limite : null
-
-  const quaseCabem =
+    filtros.cursor + filtros.limite < naAba ? filtros.cursor + filtros.limite : null
+  const [pagina, quaseCabem] = await Promise.all([
+    escopo.paginaDeCompatibilidades(
+      and(doPerfil, eq(compatibilidade.resultado, filtros.resultado)),
+      {
+        ordem: filtros.ordem,
+        limite: filtros.limite,
+        deslocamento: filtros.cursor,
+      },
+    ),
     filtros.resultado === 'cabe' && contagens.cabe === 0 && filtros.cursor === 0
-      ? ordenar(
-          linhas.filter((linha) => linha.resultado !== 'cabe'),
-          'folga',
-        ).slice(0, 3)
-      : []
+      ? escopo.paginaDeCompatibilidades(and(doPerfil, ne(compatibilidade.resultado, 'cabe')), {
+          ordem: 'folga',
+          limite: 3,
+        })
+      : Promise.resolve([] as LinhaCompat[]),
+  ])
 
   const [itens, maisProximos] = await Promise.all([
     cards(sessao, perfil, pagina, reserva, agora),

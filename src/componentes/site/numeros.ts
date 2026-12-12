@@ -3,7 +3,7 @@
 // camada de dados (`global`), em tabelas globais do catálogo. Se o banco não responder, a landing
 // mostra só o que não depende dele.
 import 'server-only'
-import { and, eq, max } from 'drizzle-orm'
+import { and, eq, inArray, max } from 'drizzle-orm'
 import { global } from '@shared/db/dono'
 import { fonte, imovel } from '@shared/db/schema'
 import { ambiente } from '@/lib/ambiente'
@@ -23,7 +23,12 @@ export async function numerosDaLanding(): Promise<NumerosDaLanding | null> {
     const [imoveisSp, fontes, ultima] = await Promise.all([
       banco.contar(
         imovel,
-        and(eq(imovel.status, 'ativo'), eq(imovel.uf, 'SP'), eq(imovel.cidade, 'São Paulo')),
+        and(
+          eq(imovel.status, 'ativo'),
+          eq(imovel.uf, 'SP'),
+          // O CSV da Caixa grava "SAO PAULO" (sem acento, maiúsculas); aceita as duas grafias.
+          inArray(imovel.cidade, ['São Paulo', 'SAO PAULO']),
+        ),
       ),
       banco.contar(fonte, eq(fonte.ativa, true)),
       banco.selecionarCampos({ em: max(fonte.ultimaColetaEm) }, fonte, eq(fonte.ativa, true)),

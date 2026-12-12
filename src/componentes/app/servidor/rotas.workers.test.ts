@@ -332,9 +332,10 @@ describe('/api/imoveis/:id', () => {
 
   it('PUT /ajustes troca o conjunto, volta ao padrão com {} e registra ajuste_feito', async () => {
     const usuario = await criarUsuarioDeTeste(d1, 'ajuste')
-    const { sessao } = sessaoDe(usuario)
+    const { sessao, enviados } = sessaoDe(usuario)
     await criarPerfil(sessao, { ...ENTRADA_BASICA, bairros: [] })
     const id = await criarImovel(d1)
+    enviados.length = 0
     const caminho = `/api/imoveis/${id}/ajustes`
     const r1 = await ajustesRota(
       pedido(caminho, 'PUT', { ajustes: { nivelReforma: 'leve', lanceCentavos: 21_000_000 } }),
@@ -360,6 +361,8 @@ describe('/api/imoveis/:id', () => {
       eq(rastreioEvento.nome, 'ajuste_feito'),
     )
     expect(eventos).toHaveLength(2)
+    // Cada troca de ajuste devolve o imóvel ao job de compatibilidade (o feed lê o que ele grava).
+    expect(enviados).toEqual([{ imovelId: id }, { imovelId: id }])
   })
 })
 
