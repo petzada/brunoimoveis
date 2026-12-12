@@ -9,7 +9,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // CPU por invocação: 5 min (o padrão é 30 s; exige o plano pago, que as Queues já exigem). O
+  // CPU por invocação: 5 min (o padrão é 30 s; só o Workers Paid aceita `limits`). O
   // indexador de editais SFI extrai o texto de até 20 editais de ~120 páginas por coleta (~6 s de
   // CPU cada) e a fila `analise` extrai matrícula e edital (pedido #61). Mais simples que uma fila
   // própria `editais`; se um dia não bastar, essa fila é a alternativa registrada no pedido.

@@ -37,6 +37,7 @@ describe('simulador local', () => {
       {
         MILLIONSEND_API_KEY: 'simulador',
         EMAIL_REMETENTE: 'Leilões <leiloes@exemplo.invalid>',
+        AMBIENTE: 'local',
         MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
       },
       { fetch: buscarNo(env) },
@@ -60,6 +61,7 @@ describe('simulador local', () => {
       {
         MILLIONSEND_API_KEY: 'simulador',
         EMAIL_REMETENTE: 'Leilões <leiloes@exemplo.invalid>',
+        AMBIENTE: 'local',
         MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
       },
       { fetch: buscarNo(env) },
@@ -99,6 +101,7 @@ describe('simulador local', () => {
       {
         MILLIONSEND_API_KEY: 'simulador',
         EMAIL_REMETENTE: 'L <l@exemplo.invalid>',
+        AMBIENTE: 'local',
         MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
       },
       { fetch: buscarNo(env) },
@@ -115,6 +118,7 @@ describe('simulador local', () => {
       {
         MILLIONSEND_API_KEY: 'outra',
         EMAIL_REMETENTE: 'L <l@exemplo.invalid>',
+        AMBIENTE: 'local',
         MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
       },
       { fetch: buscarNo(ambiente()) },
@@ -168,6 +172,7 @@ describe('simulador local', () => {
       {
         MILLIONSEND_API_KEY: 'simulador',
         EMAIL_REMETENTE: remetente,
+        AMBIENTE: 'local',
         MILLIONSEND_BASE_URL: `${BASE}/millionsend`,
       },
       { fetch: fetchDoSimulador },

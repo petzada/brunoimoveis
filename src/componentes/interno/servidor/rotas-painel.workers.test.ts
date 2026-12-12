@@ -205,12 +205,37 @@ describe('premissas', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { sessao } = await especialista({ compatibilidade: true })
     const resposta = await alterarPremissaRota(
-      pedido('/api/interno/premissas/itbi_aliquota_sp', 'PUT', { valor: 0.03 }),
+      pedido('/api/interno/premissas/itbi_aliquota_sp', 'PUT', { valor: 0.032 }),
       sessao,
       comParam('chave', 'itbi_aliquota_sp'),
     )
     expect(resposta.status).toBe(200)
-    expect(await corpo(resposta)).toMatchObject({ valor: '0.03', recalculoEnfileirado: false })
+    expect(await corpo(resposta)).toMatchObject({ valor: '0.032', recalculoEnfileirado: false })
+  })
+
+  it('mesmo valor (só a fonte muda): grava sem recalcular os perfis (pedido #89 d)', async () => {
+    const { sessao, compatibilidade } = await especialista()
+    const url = '/api/interno/premissas/meses_reforma'
+    const primeira = await alterarPremissaRota(
+      pedido(url, 'PUT', { valor: 3 }),
+      sessao,
+      comParam('chave', 'meses_reforma'),
+    )
+    expect(await corpo(primeira)).toMatchObject({ valor: '3' })
+    compatibilidade.length = 0
+    const resposta = await alterarPremissaRota(
+      pedido(url, 'PUT', { valor: 3, fonte: 'Fonte revisada (sintética)' }),
+      sessao,
+      comParam('chave', 'meses_reforma'),
+    )
+    expect(resposta.status).toBe(200)
+    expect(await corpo(resposta)).toMatchObject({
+      valor: '3',
+      fonte: 'Fonte revisada (sintética)',
+      perfisEnfileirados: 0,
+      recalculoEnfileirado: true,
+    })
+    expect(compatibilidade).toEqual([])
   })
 })
 
@@ -319,6 +344,17 @@ describe('glossário', () => {
     }
     const resposta = await apagarTermoRota(pedido('/x', 'DELETE'), sessao, comParam('chave', 'A B'))
     expect(resposta.status).toBe(404)
+  })
+
+  it('413 para corpo acima de 64 KiB, sem gravar nada (pedido #91, P5)', async () => {
+    const { sessao } = await especialista()
+    const grande = { ...termo, chave: 'termo_grande', longoMd: 'a'.repeat(70 * 1024) }
+    const resposta = await salvarTermoRota(pedido('/x', 'POST', grande), sessao, {})
+    expect(resposta.status).toBe(413)
+    const lista = await corpo<{ chave: string }[]>(
+      await listarGlossarioRota(pedido('/api/interno/glossario'), sessao, {}),
+    )
+    expect(lista.map((t) => t.chave)).not.toContain('termo_grande')
   })
 })
 

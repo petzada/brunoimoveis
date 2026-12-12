@@ -1,6 +1,6 @@
 // Alertas para a equipe por Telegram (operacao.md §3). Módulo serial (T0); quem dispara cada tipo:
 // coletor bloqueado ou queda de volume → frente A; DLQ → motor; custo de IA → frente B; erro de
-// pagamento → M1; rastreio de e-mail ligado → manutenção (H). Nunca dado pessoal nos dados (nada de e-mail, nome, CPF, valores de perfil).
+// pagamento → M1; rastreio de e-mail ligado → manutenção (H); chave do DataJud recusada → enriquecimento (D). Nunca dado pessoal nos dados (nada de e-mail, nome, CPF, valores de perfil).
 import type { AmbienteComum } from '../contratos/ambiente'
 import type { TipoAlertaEquipe } from '../contratos/alertas-equipe'
 import { mascarar } from '../sentry/opcoes'
@@ -15,6 +15,8 @@ const TITULOS: Record<TipoAlertaEquipe, string> = {
   custo_ia: 'Custo de IA do dia acima do limite',
   erro_pagamento: 'Erro de pagamento',
   rastreio_email: 'Rastreio de e-mail ligado na MillionSend (desligue no painel)',
+  datajud_chave:
+    'DataJud recusou a chave (troque a DATAJUD_API_KEY pela chave pública atual do CNJ)',
 }
 
 export type DadosDoAlerta = Record<string, string | number | boolean | null | undefined>
@@ -34,7 +36,10 @@ export function textoDoAlerta(tipo: TipoAlertaEquipe, dados: DadosDoAlerta = {})
 export async function alertarEquipe(
   tipo: TipoAlertaEquipe,
   dados: DadosDoAlerta,
-  ambiente: Pick<AmbienteComum, 'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_BASE_URL'>,
+  ambiente: Pick<
+    AmbienteComum,
+    'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_BASE_URL' | 'AMBIENTE'
+  >,
   telegram?: Telegram,
 ): Promise<boolean> {
   const texto = textoDoAlerta(tipo, dados)

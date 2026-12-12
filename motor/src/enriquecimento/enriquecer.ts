@@ -12,7 +12,12 @@
 // mercado) lê as tabelas na hora do cálculo.
 //
 // Rotina (06:30): enfileira `enriquecer` dos imóveis ativos com processo a consultar de novo.
+//
+// Chave recusada (401/403): o CNJ troca a chave pública de tempos em tempos. Os processos ficam
+// `tribunal_indisponivel` (a rotina tenta de novo), o resto da mensagem não é consultado (todos
+// falhariam) e a equipe recebe o alerta `datajud_chave` no máximo uma vez a cada 6 h por instância.
 import { eq } from 'drizzle-orm'
+import { alertarEquipe, type Telegram } from '../../../shared/alertas-equipe'
 import { z } from 'zod'
 import type { ProcessoCitado } from '../../../shared/contratos/analise'
 import type { AmbienteDoMotor } from '../../../shared/contratos/ambiente'
@@ -27,7 +32,7 @@ import {
   registrarProcessosCitados,
 } from '../../../shared/db/processos'
 import { numeroCnjValido } from '../../../shared/enriquecimento/cnj'
-import { consultarDatajud } from '../../../shared/enriquecimento/datajud'
+import { MOTIVO_CHAVE_RECUSADA, consultarDatajud } from '../../../shared/enriquecimento/datajud'
 import { imovel, processoCitado } from '../../../shared/db/schema'
 
 export interface DependenciasDoEnriquecimento {
@@ -35,6 +40,17 @@ export interface DependenciasDoEnriquecimento {
   fetchDoDatajud?: typeof fetch
   agora?: () => Date
   log?: (evento: string, dados?: Record<string, unknown>) => void
+  /** Canal do alerta da equipe (testes observam; padrão: o Telegram do ambiente). */
+  telegram?: Telegram
+}
+
+/** Intervalo mínimo entre dois alertas de chave recusada (por instância do motor). */
+export const INTERVALO_DO_ALERTA_DE_CHAVE_MS = 6 * 60 * 60 * 1000
+let ultimoAlertaDeChave = Number.NEGATIVE_INFINITY
+
+/** Só para testes: esquece o último alerta de chave recusada. */
+export function esquecerAlertaDeChave(): void {
+  ultimoAlertaDeChave = Number.NEGATIVE_INFINITY
 }
 
 export interface ResumoDoEnriquecimento {
@@ -112,6 +128,20 @@ export async function consumirEnriquecer(
         tribunal: consulta.tribunal,
         erro: consulta.erro,
       })
+      if (consulta.erro.startsWith(MOTIVO_CHAVE_RECUSADA)) {
+        const instante = agora().getTime()
+        if (instante - ultimoAlertaDeChave >= INTERVALO_DO_ALERTA_DE_CHAVE_MS) {
+          ultimoAlertaDeChave = instante
+          await alertarEquipe(
+            'datajud_chave',
+            { tribunal: consulta.tribunal, erro: consulta.erro },
+            ambiente,
+            dependencias.telegram,
+          )
+        }
+        // Os outros processos da mensagem dariam o mesmo 401/403: ficam para a próxima rodada.
+        break
+      }
     }
   }
   return resumo

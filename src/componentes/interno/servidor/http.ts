@@ -2,6 +2,11 @@
 // tratador com `comPapel('especialista', …)` (sessão + papel + mesma origem, src/lib/sessao.ts) e o
 // tratador recebe só o que precisa da sessão, para os testes chamarem direto com o D1 do Miniflare.
 import type { AmbienteComum } from '@shared/contratos/ambiente'
+import {
+  CorpoGrandeDemais,
+  lerJsonComLimite,
+  MENSAGEM_DE_CORPO_GRANDE,
+} from '@shared/contratos/corpo-json'
 import type { Papel } from '@shared/contratos/conta'
 import { z } from 'zod'
 
@@ -44,15 +49,16 @@ export function validar<S extends z.ZodType>(schema: S, bruto: unknown): z.outpu
   throw new ErroDoPainel(400, primeira, detalhes)
 }
 
-/** Lê o corpo JSON e valida. */
+/** Lê o corpo JSON (até 64 KiB; acima, 413) e valida. */
 export async function lerCorpo<S extends z.ZodType>(
   requisicao: Request,
   schema: S,
 ): Promise<z.output<S>> {
   let bruto: unknown
   try {
-    bruto = await requisicao.json()
-  } catch {
+    bruto = await lerJsonComLimite(requisicao)
+  } catch (erro) {
+    if (erro instanceof CorpoGrandeDemais) throw new ErroDoPainel(413, MENSAGEM_DE_CORPO_GRANDE)
     throw new ErroDoPainel(400, 'Não entendemos o pedido. Recarregue a página e tente de novo.')
   }
   return validar(schema, bruto)

@@ -92,6 +92,10 @@ export async function alterarPremissa(
     )
   }
   console.info('premissa alterada no painel', { chave, por: sessao.usuarioId })
+  // Mesmo valor (só fonte ou descrição mudou): nenhum número muda, sem recálculo (pedido #89 d).
+  if (!resultado.valorMudou) {
+    return { ...resultado.premissa, perfisEnfileirados: 0, recalculoEnfileirado: true }
+  }
   const { enfileirados, falhou } = await enfileirarRecalculoDeTodosOsPerfis(sessao.ambiente)
   return { ...resultado.premissa, perfisEnfileirados: enfileirados, recalculoEnfileirado: !falhou }
 }

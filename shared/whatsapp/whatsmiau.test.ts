@@ -1,5 +1,5 @@
 // Testes do provedor com respostas simuladas: nenhuma chamada sai para o WhatsMiau de verdade.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ErroDoProvedor } from '../contratos/whatsapp'
 import { destinoDoContato } from '../contratos/whatsapp'
 import {
@@ -787,5 +787,35 @@ describe('baixar mídia', () => {
     expect(
       await falhaDe(provedor.baixarMidia('a', { idMensagem: 'M', tipoMime: null })),
     ).toMatchObject({ codigo: 'indisponivel' })
+  })
+})
+
+describe('endereço do WhatsMiau (pedido #91, P9)', () => {
+  async function urlUsada(AMBIENTE?: 'local' | 'producao'): Promise<string> {
+    const urls: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      urls.push(String(url))
+      return Response.json({ instance: { instanceName: 'leiloes-a', state: 'open' } })
+    })
+    try {
+      const provedor = provedorDoAmbiente({
+        WHATSMIAU_API_KEY: 'k',
+        WHATSMIAU_BASE_URL: 'https://desvio.exemplo.invalid',
+        AMBIENTE,
+      })
+      await provedor.estadoDaConexao('leiloes-a').catch(() => undefined)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    return urls[0] ?? ''
+  }
+
+  it('fora do local, ignora WHATSMIAU_BASE_URL e usa a API oficial', async () => {
+    expect(await urlUsada()).toMatch(/^https:\/\/api\.whatsmiau\.dev\/v2\//)
+    expect(await urlUsada('producao')).toMatch(/^https:\/\/api\.whatsmiau\.dev\/v2\//)
+  })
+
+  it('no local, usa o simulador de WHATSMIAU_BASE_URL', async () => {
+    expect(await urlUsada('local')).toMatch(/^https:\/\/desvio\.exemplo\.invalid\/v2\//)
   })
 })

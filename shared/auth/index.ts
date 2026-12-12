@@ -95,6 +95,16 @@ async function contaExiste(d1: D1Database, email: string): Promise<boolean> {
   return linhas.length > 0
 }
 
+/** Código do erro quando o provedor não confirmou o e-mail (Google com `email_verified` falso). */
+export const ERRO_EMAIL_NAO_VERIFICADO = 'EMAIL_NAO_VERIFICADO'
+
+function emailNaoVerificado(): APIError {
+  return new APIError('FORBIDDEN', {
+    message: 'Confirme o seu e-mail no Google ou entre pelo link enviado por e-mail.',
+    code: ERRO_EMAIL_NAO_VERIFICADO,
+  })
+}
+
 function semConvite(): APIError {
   return new APIError('FORBIDDEN', {
     message: 'Este e-mail ainda não tem convite. Entre na lista de espera.',
@@ -174,6 +184,10 @@ export function criarAuth(ambiente: AmbienteDoLogin, opcoes: OpcoesDoLogin = {})
       },
     },
     advanced: {
+      // IP do cliente pelo cabeçalho que a Cloudflare põe e o cliente não forja. O padrão
+      // (`x-forwarded-for`) aceita o valor que o cliente manda: o limite por IP e o `ip` gravado na
+      // sessão ficariam nas mãos de quem pede (revisão de segurança Z.4).
+      ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
       database: {
         // IDs com prefixo e ULID (contratos.md §2): `usr_`, `ses_`; o resto da biblioteca, `cnt_`/`vrf_`.
         generateId: ({ model }) => {
@@ -210,6 +224,11 @@ export function criarAuth(ambiente: AmbienteDoLogin, opcoes: OpcoesDoLogin = {})
       user: {
         create: {
           async before(novo) {
+            // Só cria conta com e-mail confirmado pelo provedor (o link mágico sempre confirma).
+            // Sem isso, uma conta Google com o e-mail de outra pessoa ainda não confirmado criaria
+            // a conta antes do dono (que depois entraria nela pelo link mágico), usaria o convite
+            // dele ou nasceria `fundador` se o e-mail fosse de `EMAILS_FUNDADORES` (Z.4).
+            if (novo.emailVerified !== true) throw emailNaoVerificado()
             if (!(await podeCriarConta(ambiente, novo.email))) throw semConvite()
             return {
               data: {

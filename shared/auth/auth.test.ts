@@ -8,7 +8,7 @@ import { entreUsuarios, global } from '../db/dono'
 import { convite, rastreioEvento, usuario } from '../db/schema'
 import { apagarConta } from '../conta'
 import { gravarFlag } from '../flags'
-import { criarAuth, ERRO_SEM_CONVITE } from './index'
+import { criarAuth, ERRO_EMAIL_NAO_VERIFICADO, ERRO_SEM_CONVITE } from './index'
 
 const BASE = 'http://localhost:3000'
 
@@ -40,7 +40,7 @@ function pedirLink(auth: ReturnType<typeof criarAuth>, email: string, ip = '203.
   return auth.handler(
     new Request(`${BASE}/api/auth/sign-in/magic-link`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': ip },
+      headers: { 'content-type': 'application/json', origin: BASE, 'cf-connecting-ip': ip },
       body: JSON.stringify({ email, callbackURL: '/inicio' }),
     }),
   )
@@ -150,5 +150,71 @@ describe('login por link mágico', () => {
       }),
     )
     expect(resposta.status).toBeGreaterThanOrEqual(400)
+  })
+
+  it('o limite por IP usa o cf-connecting-ip, e um x-forwarded-for forjado não o contorna (Z.4)', async () => {
+    const { auth } = montar()
+    const pedir = (forjado: string) =>
+      auth.handler(
+        new Request(`${BASE}/api/auth/sign-in/magic-link`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            origin: BASE,
+            'cf-connecting-ip': '203.0.113.99',
+            'x-forwarded-for': forjado,
+          },
+          body: JSON.stringify({ email: 'fundadora@exemplo.invalid', callbackURL: '/inicio' }),
+        }),
+      )
+    const status: number[] = []
+    for (let i = 1; i <= 6; i++) status.push((await pedir(`198.51.100.${i}`)).status)
+    expect(status.slice(0, 5)).toEqual([200, 200, 200, 200, 200])
+    expect(status[5]).toBe(429)
+  })
+})
+
+/** Criação como o retorno do Google faz (`handleOAuthUserInfo` → `createUser`). */
+const COMO_O_GOOGLE = { method: 'oauth' } as Parameters<
+  Awaited<ReturnType<typeof criarAuth>['$context']>['internalAdapter']['createUser']
+>[1]
+
+describe('conta só com e-mail confirmado pelo provedor (Z.4)', () => {
+  it('Google sem e-mail confirmado não cria conta, nem de fundador nem com convite', async () => {
+    const { auth } = montar({ EMAILS_FUNDADORES: 'fundador-google@exemplo.invalid' })
+    const contexto = await auth.$context
+    await global(env.DB).inserir(convite, { id: novoId('cnv'), email: 'alvo@exemplo.invalid' })
+    for (const email of ['fundador-google@exemplo.invalid', 'alvo@exemplo.invalid']) {
+      await expect(
+        contexto.internalAdapter.createUser(
+          { email, name: 'Intrusa', emailVerified: false },
+          COMO_O_GOOGLE,
+        ),
+      ).rejects.toMatchObject({ body: { code: ERRO_EMAIL_NAO_VERIFICADO } })
+      const linhas = await entreUsuarios(env.DB, 'teste').selecionar(
+        usuario,
+        eq(usuario.email, email),
+      )
+      expect(linhas).toHaveLength(0)
+    }
+    const [aindaValido] = await global(env.DB).selecionar(
+      convite,
+      eq(convite.email, 'alvo@exemplo.invalid'),
+    )
+    expect(aindaValido?.usadoPor).toBeNull()
+  })
+
+  it('com o e-mail confirmado, o fundador nasce fundador', async () => {
+    const { auth } = montar({ EMAILS_FUNDADORES: 'fundador-confirmado@exemplo.invalid' })
+    const contexto = await auth.$context
+    const criado = await contexto.internalAdapter.createUser(
+      {
+        email: 'fundador-confirmado@exemplo.invalid',
+        name: 'Fundadora',
+        emailVerified: true,
+      },
+      COMO_O_GOOGLE,
+    )
+    expect(criado).toMatchObject({ papel: 'fundador' })
   })
 })

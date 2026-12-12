@@ -26,7 +26,10 @@ import { tribunalDoNumeroCnj } from './cnj'
 export const TEMPO_LIMITE_DATAJUD_MS = 15_000
 
 export interface DependenciasDoDatajud {
-  ambiente: Pick<AmbienteComum, 'AMBIENTE' | 'DATAJUD_BASE_URL' | 'OPENCAGE_BASE_URL' | 'DATAJUD_API_KEY'>
+  ambiente: Pick<
+    AmbienteComum,
+    'AMBIENTE' | 'DATAJUD_BASE_URL' | 'OPENCAGE_BASE_URL' | 'DATAJUD_API_KEY'
+  >
   /** `fetch` (o do simulador em memória nos testes). */
   fetch?: typeof fetch
   tempoLimiteMs?: number
@@ -56,10 +59,7 @@ export function dataIsoDoDatajud(texto: string | undefined | null): string | nul
  * O processo como a ficha mostra, a partir da resposta do `_search`. Com mais de um hit (um por grau
  * ou sistema), vale o que tem o movimento mais novo; os movimentos podem vir fora de ordem.
  */
-export function resumirResposta(
-  tribunal: string,
-  resposta: RespostaDatajud,
-): ConsultaDatajud {
+export function resumirResposta(tribunal: string, resposta: RespostaDatajud): ConsultaDatajud {
   const hits = resposta.hits.hits
   if (hits.length === 0) return { situacao: 'nao_encontrado', tribunal }
   let melhor: { classe: string | null; movimento: string | null; em: string | null } | null = null
@@ -85,6 +85,12 @@ export function resumirResposta(
     ultimoMovimentoEm: melhor!.em,
   }
 }
+
+/**
+ * Começo do `erro` de `tribunal_indisponivel` quando o DataJud recusa a chave (401/403): o CNJ troca a
+ * chave pública de tempos em tempos. O enriquecimento alerta a equipe (`datajud_chave`).
+ */
+export const MOTIVO_CHAVE_RECUSADA = 'chave do DataJud recusada'
 
 /**
  * Consulta um processo no DataJud pelo número CNJ (com ou sem máscara). Não lança por erro do
@@ -133,7 +139,7 @@ export async function consultarDatajud(
     await resposta.body?.cancel()
     const motivo =
       resposta.status === 401 || resposta.status === 403
-        ? 'chave do DataJud recusada'
+        ? MOTIVO_CHAVE_RECUSADA
         : resposta.status === 429
           ? 'limite de consultas do DataJud'
           : 'tribunal fora do ar'

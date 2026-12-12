@@ -13,6 +13,7 @@ import {
   type ReferenciaDeMidia,
   type SituacaoDaConexao,
 } from '../contratos/whatsapp'
+import { enderecoSoNoLocal, type AmbienteComum } from '../contratos/ambiente'
 import { estadoDoProvedor, normalizarAviso } from './avisos'
 import { ehConversaIgnorada, ehLid, mesmoNumero, soDigitos, telefoneDoJid } from './numero'
 
@@ -593,13 +594,17 @@ export function criarProvedorWhatsmiau(config: ConfigDoWhatsmiau): ProvedorWhats
   return new ProvedorWhatsmiau(config)
 }
 
-/** Provedor a partir das variáveis do Worker (`WHATSMIAU_API_KEY`, `WHATSMIAU_BASE_URL`). */
+/**
+ * Provedor a partir das variáveis do Worker (`WHATSMIAU_API_KEY`, `WHATSMIAU_BASE_URL`). O
+ * `WHATSMIAU_BASE_URL` (simulador) só vale com `AMBIENTE=local`; fora dele, a API oficial (pedido #91, P9).
+ */
 export function provedorDoAmbiente(ambiente: {
   WHATSMIAU_API_KEY: string
   WHATSMIAU_BASE_URL?: string
+  AMBIENTE?: AmbienteComum['AMBIENTE']
 }): ProvedorWhatsmiau {
   return new ProvedorWhatsmiau({
     apiKey: ambiente.WHATSMIAU_API_KEY,
-    baseUrl: ambiente.WHATSMIAU_BASE_URL,
+    baseUrl: enderecoSoNoLocal(ambiente, ambiente.WHATSMIAU_BASE_URL),
   })
 }

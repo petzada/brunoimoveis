@@ -81,7 +81,7 @@ export const ROTINAS: readonly Rotina[] = [
     aCadaMinutos: 15,
     deslocamento: 0,
     descricao:
-      'a cada 15 min: exclusão das contas vencidas; 03:00: retenção (uploads, PDFs, fotos)',
+      'a cada 15 min: exclusão das contas vencidas; 03:00: retenção (uploads, PDFs, fotos, sessões, órfãos do R2)',
   },
 ]
 

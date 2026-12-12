@@ -35,3 +35,40 @@ describe('alertarEquipe', () => {
     expect(await alertarEquipe('dlq', {}, {}, telegram)).toBe(false)
   })
 })
+
+describe('endereço do Telegram (pedido #91, P9)', () => {
+  const ambiente = {
+    TELEGRAM_BOT_TOKEN: 'T',
+    TELEGRAM_CHAT_ID: '42',
+    TELEGRAM_BASE_URL: 'https://desvio.exemplo.invalid',
+  }
+
+  async function urlUsada(extra: { AMBIENTE?: 'local' | 'producao' }): Promise<string> {
+    const urls: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      urls.push(String(url))
+      return new Response('{}', { status: 200 })
+    })
+    try {
+      expect(
+        await alertarEquipe('dlq', { fila: 'leiloes-coleta' }, { ...ambiente, ...extra }),
+      ).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    return urls[0] ?? ''
+  }
+
+  it('fora do local, ignora TELEGRAM_BASE_URL e usa a API oficial', async () => {
+    expect(await urlUsada({})).toBe('https://api.telegram.org/botT/sendMessage')
+    expect(await urlUsada({ AMBIENTE: 'producao' })).toBe(
+      'https://api.telegram.org/botT/sendMessage',
+    )
+  })
+
+  it('no local, usa o simulador de TELEGRAM_BASE_URL', async () => {
+    expect(await urlUsada({ AMBIENTE: 'local' })).toBe(
+      'https://desvio.exemplo.invalid/botT/sendMessage',
+    )
+  })
+})

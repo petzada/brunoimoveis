@@ -2,7 +2,7 @@
 // (`shared/contratos/email.ts`) e pega a implementação por `provedorDeEmailDoAmbiente(env)`.
 // Local e testes: `MILLIONSEND_BASE_URL` aponta para o simulador (`simulador/`, porta 8788), que
 // guarda o e-mail e mostra o link no painel em vez de enviar.
-import type { AmbienteComum } from '../contratos/ambiente'
+import { enderecoSoNoLocal, type AmbienteComum } from '../contratos/ambiente'
 import { ErroDoEmail, type ProvedorDeEmail } from '../contratos/email'
 import { criarProvedorMillionSend } from './millionsend'
 
@@ -14,7 +14,10 @@ export { htmlDoTexto, tituloDoAssunto } from './modelo-html'
  * com `sem_configuracao` e uma mensagem clara (quem chama decide se o e-mail é obrigatório).
  */
 export function provedorDeEmailDoAmbiente(
-  ambiente: Pick<AmbienteComum, 'MILLIONSEND_API_KEY' | 'EMAIL_REMETENTE' | 'MILLIONSEND_BASE_URL'>,
+  ambiente: Pick<
+    AmbienteComum,
+    'MILLIONSEND_API_KEY' | 'EMAIL_REMETENTE' | 'MILLIONSEND_BASE_URL' | 'AMBIENTE'
+  >,
   opcoes: { fetch?: typeof fetch } = {},
 ): ProvedorDeEmail {
   const apiKey = ambiente.MILLIONSEND_API_KEY?.trim()
@@ -34,7 +37,8 @@ export function provedorDeEmailDoAmbiente(
   return criarProvedorMillionSend({
     apiKey,
     remetente,
-    baseUrl: ambiente.MILLIONSEND_BASE_URL?.trim() || undefined,
+    // Simulador só no local; fora dele, sempre a API oficial (pedido #91, P9).
+    baseUrl: enderecoSoNoLocal(ambiente, ambiente.MILLIONSEND_BASE_URL),
     fetch: opcoes.fetch,
   })
 }

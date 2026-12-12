@@ -14,4 +14,15 @@ describe('destino depois do login', () => {
     expect(destinoSeguro('https://malicioso.invalid')).toBe('/inicio')
     expect(destinoSeguro(null)).toBe('/inicio')
   })
+
+  it('caractere de controle ou barra invertida que o navegador apagaria não leva a outro site', () => {
+    // O navegador tira TAB, CR e LF do endereço: "/\t/site" viraria "//site".
+    expect(destinoSeguro('/\t/malicioso.invalid')).toBe('/inicio')
+    expect(destinoSeguro('/\n/malicioso.invalid')).toBe('/inicio')
+    expect(destinoSeguro('/\r/malicioso.invalid')).toBe('/inicio')
+    expect(destinoSeguro('/x\\..\\..\\/malicioso.invalid')).toBe('/inicio')
+    expect(destinoSeguro('/imovel/imv_1?perfil=prf_1#ficha')).toBe(
+      '/imovel/imv_1?perfil=prf_1#ficha',
+    )
+  })
 })

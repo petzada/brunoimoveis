@@ -8,6 +8,10 @@
 //    `destinoAtualDoAlerta`), tudo do usuário sai (cascata) e os arquivos dos uploads saem do R2.
 // 5. Rastreio de abertura e clique da MillionSend conferido no domínio do remetente (só leitura;
 //    ligado → alerta para a equipe desligar no painel; pedido #87).
+// 6. Links mágicos vencidos e sessões vencidas há mais de 6 meses (com IP) saem do D1 (pedido #89 c).
+// 7. Varredura de órfãos no R2: `pdfs/` e `textos/` sem nenhuma linha de `documento` com aquele
+//    `sha256` e com mais de 7 dias (sobras de um `delete` do R2 que falhou depois de apagar as linhas
+//    no D1; pedido #89 b).
 //
 // O R2 é endereçado pelo conteúdo (`pdfs/{sha256}.pdf`, `textos/{sha256}.json`) e o mesmo arquivo pode
 // ser de vários donos (dois usuários, ou um upload que repete um edital do catálogo). Ordem segura:
@@ -19,13 +23,20 @@
 // Cada etapa roda em páginas de `MAXIMO_DE_ITENS_POR_MANUTENCAO` até acabar ou chegar a
 // `PAGINAS_POR_ETAPA` (o resto fica para o dia seguinte). Erro numa etapa é registrado e não impede
 // as outras. Os logs nunca levam e-mail, nome ou chave de arquivo de usuário.
-import type { AmbienteComum } from '../../../shared/contratos/ambiente'
-import { MAXIMO_DE_ITENS_POR_MANUTENCAO } from '../../../shared/contratos/retencao'
+import { enderecoSoNoLocal, type AmbienteComum } from '../../../shared/contratos/ambiente'
+import {
+  DIAS_ATE_APAGAR_ORFAO_DO_R2,
+  MAXIMO_DE_ITENS_POR_MANUTENCAO,
+  MAXIMO_DE_OBJETOS_NA_VARREDURA,
+} from '../../../shared/contratos/retencao'
+import { DIA_MS } from '../../../shared/contratos/tempo'
 import { doUsuario } from '../../../shared/db/dono'
 import {
   apagarContaMarcada,
   apagarDocumentosDoCatalogo,
+  apagarSessoesVencidas,
   apagarUploads,
+  apagarVerificacoesVencidas,
   contasParaApagar,
   documentosDoCatalogoVencidos,
   fotosVencidas,
@@ -46,6 +57,7 @@ export type AmbienteDaManutencao = Pick<
   | 'MILLIONSEND_API_KEY'
   | 'EMAIL_REMETENTE'
   | 'MILLIONSEND_BASE_URL'
+  | 'AMBIENTE'
   | 'TELEGRAM_BOT_TOKEN'
   | 'TELEGRAM_CHAT_ID'
   | 'TELEGRAM_BASE_URL'
@@ -81,6 +93,12 @@ export interface ResumoDaManutencao {
    * `ligado` (alerta à equipe), `dominio_ausente` (alerta), `erro` ou `sem_configuracao`.
    */
   rastreio: string
+  /** Links mágicos vencidos apagados (`verificacao`). */
+  linksVencidos: number
+  /** Sessões vencidas há mais de 6 meses apagadas. */
+  sessoesVencidas: number
+  /** Objetos órfãos (`pdfs/`, `textos/` sem `documento`) apagados do R2 na varredura. */
+  orfaosApagados: number
   /** Etapas que falharam (as outras rodaram). */
   falhas: string[]
 }
@@ -243,7 +261,7 @@ async function etapaRastreio(
     conferido = await conferirRastreioDaMillionSend(
       {
         apiKey: ambiente.MILLIONSEND_API_KEY,
-        baseUrl: ambiente.MILLIONSEND_BASE_URL,
+        baseUrl: enderecoSoNoLocal(ambiente, ambiente.MILLIONSEND_BASE_URL),
         fetch: opcoes.fetch,
       },
       ambiente.EMAIL_REMETENTE,
@@ -269,6 +287,55 @@ async function etapaRastreio(
   }
 }
 
+async function etapaAcessos(
+  ambiente: AmbienteDaManutencao,
+  agora: Date,
+  resumo: ResumoDaManutencao,
+): Promise<void> {
+  resumo.linksVencidos = await apagarVerificacoesVencidas(ambiente.DB, agora)
+  resumo.sessoesVencidas = await apagarSessoesVencidas(ambiente.DB, agora)
+}
+
+/** `pdfs/{sha256}.pdf` ou `textos/{sha256}.json` → o `sha256`; outra chave → `null`. */
+export function sha256DaChave(chave: string): string | null {
+  const achou = /^(?:pdfs\/([0-9a-f]{64})\.pdf|textos\/([0-9a-f]{64})\.json)$/.exec(chave)
+  return achou ? (achou[1] ?? achou[2] ?? null) : null
+}
+
+/**
+ * Varre `pdfs/` e `textos/` e apaga o objeto cujo `sha256` nenhuma linha de `documento` usa (de
+ * qualquer dono ou do catálogo) e que tem mais de `DIAS_ATE_APAGAR_ORFAO_DO_R2` dias: a idade mínima
+ * protege o arquivo que acabou de subir e ainda não ganhou a linha. Confere de novo antes de apagar.
+ */
+async function etapaOrfaos(
+  ambiente: AmbienteDaManutencao,
+  agora: Date,
+  resumo: ResumoDaManutencao,
+): Promise<void> {
+  const corte = agora.getTime() - DIAS_ATE_APAGAR_ORFAO_DO_R2 * DIA_MS
+  for (const prefixo of ['pdfs/', 'textos/']) {
+    let cursor: string | undefined
+    let vistos = 0
+    do {
+      const pagina = await ambiente.ARQUIVOS.list({ prefix: prefixo, cursor, limit: 1000 })
+      vistos += pagina.objects.length
+      const porSha = new Map<string, string[]>()
+      for (const objeto of pagina.objects) {
+        const sha256 = sha256DaChave(objeto.key)
+        if (!sha256 || objeto.uploaded.getTime() > corte) continue
+        porSha.set(sha256, [...(porSha.get(sha256) ?? []), objeto.key])
+      }
+      const emUso = await sha256sEmUso(ambiente.DB, [...porSha.keys()])
+      for (const [sha256, chaves] of porSha) {
+        if (emUso.has(sha256) || (await sha256sEmUso(ambiente.DB, [sha256])).has(sha256)) continue
+        await ambiente.ARQUIVOS.delete(chaves)
+        resumo.orfaosApagados += chaves.length
+      }
+      cursor = pagina.truncated ? pagina.cursor : undefined
+    } while (cursor && vistos < MAXIMO_DE_OBJETOS_NA_VARREDURA)
+  }
+}
+
 /** Roda a manutenção inteira. Erro numa etapa vai para `falhas` e as outras seguem. */
 export async function rodarManutencao(
   ambiente: AmbienteDaManutencao,
@@ -285,6 +352,9 @@ export async function rodarManutencao(
     objetosMantidos: 0,
     emailsNaoEnviados: 0,
     rastreio: 'nao_conferido',
+    linksVencidos: 0,
+    sessoesVencidas: 0,
+    orfaosApagados: 0,
     falhas: [],
   }
   const etapas: [string, () => Promise<void>][] = [
@@ -293,6 +363,9 @@ export async function rodarManutencao(
     ['fotos', () => etapaFotos(ambiente, agora, porPagina, resumo)],
     ['contas', () => etapaContas(ambiente, agora, porPagina, resumo)],
     ['rastreio', () => etapaRastreio(ambiente, resumo, opcoes)],
+    ['acessos', () => etapaAcessos(ambiente, agora, resumo)],
+    // Por último: o que as etapas acima apagaram do D1 e não conseguiram tirar do R2 vira órfão.
+    ['orfaos', () => etapaOrfaos(ambiente, agora, resumo)],
   ]
   for (const [nome, etapa] of etapas) {
     if (opcoes.soContas && nome !== 'contas') continue
