@@ -16,6 +16,43 @@ describe('registro do motor', () => {
     for (const rotina of ROTINAS) expect(MODULOS[rotina.modulo]).toBeDefined()
   })
 
+  it('nenhum handler vazio: toda fila tem `consumir` e toda rotina tem `rotina` de verdade', () => {
+    for (const fila of NOMES_DAS_FILAS) {
+      const modulo = MODULOS[CONSUMIDORES[fila]]
+      expect(typeof modulo.consumir, `fila ${fila} → ${modulo.nome}`).toBe('function')
+    }
+    for (const rotina of ROTINAS) {
+      expect(typeof MODULOS[rotina.modulo].rotina, `rotina de ${rotina.modulo}`).toBe('function')
+      expect(rotina.aCadaMinutos).toBeGreaterThan(0)
+      expect(rotina.deslocamento).toBeGreaterThanOrEqual(0)
+      expect(rotina.deslocamento).toBeLessThan(rotina.aCadaMinutos)
+    }
+    // Todo módulo com handler está ligado a uma fila ou rotina (handler solto não roda nunca).
+    const ligados = new Set([...Object.values(CONSUMIDORES), ...ROTINAS.map((r) => r.modulo)])
+    for (const [nome, modulo] of Object.entries(MODULOS)) {
+      expect(modulo.nome).toBe(nome)
+      if (modulo.consumir || modulo.rotina) expect(ligados.has(modulo.nome), nome).toBe(true)
+    }
+    // Só o `mercado` fica sem job no M0 (bases offline em ferramentas/; mercado.md).
+    const semJob = Object.values(MODULOS)
+      .filter((modulo) => !modulo.consumir && !modulo.rotina)
+      .map((modulo) => modulo.nome)
+    expect(semJob).toEqual(['mercado'])
+  })
+
+  it('cada horário de contratos.md §5 tem a sua rotina', () => {
+    const porModulo = (modulo: string) => ROTINAS.filter((r) => r.modulo === modulo)
+    expect(porModulo('coleta')).toMatchObject([{ aCadaMinutos: 24 * 60, deslocamento: 5 * 60 }])
+    expect(porModulo('enriquecimento')).toMatchObject([
+      { aCadaMinutos: 24 * 60, deslocamento: 6 * 60 + 30 },
+    ])
+    expect(porModulo('analise')).toMatchObject([{ aCadaMinutos: 30, deslocamento: 0 }])
+    expect(porModulo('alertas')).toMatchObject([{ aCadaMinutos: 15, deslocamento: 0 }])
+    // A cada 15 min (contas, pedido #89); às 03:00 a completa (o módulo decide pelo minuto).
+    expect(porModulo('manutencao')).toMatchObject([{ aCadaMinutos: 15, deslocamento: 0 }])
+    expect(rotinasDoMinuto(emSaoPaulo(3, 0)).map((r) => r.modulo)).toContain('manutencao')
+  })
+
   it('os horários seguem São Paulo', () => {
     expect(minutoDoDiaEmSaoPaulo(emSaoPaulo(0, 0))).toBe(0)
     const nomes = (instante: number) => rotinasDoMinuto(instante).map((rotina) => rotina.modulo)
