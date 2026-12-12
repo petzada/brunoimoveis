@@ -1,9 +1,12 @@
 // Frente H (notificacoes.md). Módulo `alertas` do motor:
-// - fila `compatibilidade` (H1): recalcula perfil × imóveis com as regras da frente C e grava.
-// - fila `notificar`: envia a mensagem pelo `Notifier` de e-mail, uma vez por chave de idempotência
-//   (hoje com os modelos `lista_espera` e `convite`; os de alerta chegam com H2/H3).
-// - rotina (08:00): resumo diário e, às segundas, semanal (H2, ainda vazia).
+// - fila `compatibilidade` (H1): recalcula perfil × imóveis com as regras da frente C e grava; o
+//   recálculo por imóvel registra os itens `novo`/`passou_a_caber`.
+// - fila `notificar`: envia a mensagem pelo `Notifier` de e-mail, uma vez por chave de idempotência.
+//   Alertas e resumos conferem de novo, na hora, se a pessoa ainda quer receber.
+// - rotina (a cada 15 min; H2): alerta imediato agrupado na janela; às 08:00 o resumo diário e, às
+//   segundas, o semanal (`shared/notificacoes/alertas.ts`).
 import { chaveDoPerfil } from '../../../shared/db/perfis'
+import { destinoAtualDoAlerta, rodarAlertas } from '../../../shared/notificacoes/alertas'
 import { enviarNotificacao } from '../../../shared/notificacoes/envio'
 import {
   recalcularCompatibilidade,
@@ -24,7 +27,14 @@ export interface DependenciasDosAlertas {
 export function criarModulo(deps: DependenciasDosAlertas): ModuloDoMotor {
   return {
     nome: 'alertas',
-    async rotina() {},
+    async rotina(contexto) {
+      const resumo = await rodarAlertas(contexto.ambiente, contexto.agendadoPara ?? contexto.agora)
+      console.log('alertas', resumo)
+      if (resumo.falhas > 0) {
+        // Os outros destinatários já foram; lançar leva o erro ao registro do motor (Sentry).
+        throw new Error(`alertas: ${resumo.falhas} destinatário(s) com falha`)
+      }
+    },
     async consumir(fila, mensagem, contexto) {
       if (fila === 'compatibilidade') {
         const alvo = mensagem as Parameters<typeof recalcularCompatibilidade>[1]
@@ -38,11 +48,15 @@ export function criarModulo(deps: DependenciasDosAlertas): ModuloDoMotor {
         return
       }
       if (fila === 'notificar') {
-        await enviarNotificacao(
-          contexto.ambiente,
-          mensagem as Parameters<typeof enviarNotificacao>[1],
-          { fetch: deps.fetch },
-        )
+        const msg = mensagem as Parameters<typeof enviarNotificacao>[1]
+        const destino = await destinoAtualDoAlerta(contexto.ambiente.DB, msg)
+        if (!destino) {
+          // Descadastrou, desligou o e-mail ou pediu para apagar a conta depois de a mensagem
+          // entrar na fila: não envia (o log não leva o endereço).
+          console.log('alerta descartado: alertas desligados', { modelo: msg.modelo })
+          return
+        }
+        await enviarNotificacao(contexto.ambiente, { ...msg, destino }, { fetch: deps.fetch })
       }
     },
   }

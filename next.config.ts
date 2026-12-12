@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type { NextConfig } from 'next'
 import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare'
 import withSerwistInit from '@serwist/next'
@@ -33,6 +34,32 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // Nem os lembretes de atualização que o `next dev` acrescenta ao AGENTS.md.
   experimental: { agentUpgrade: false },
+  // O `@react-email/render` (e-mails da conta, login e descadastro) importa o prettier sob demanda, só
+  // para `pretty: true`, que não usamos; sem isto o bundle do Worker levava ~320 KiB à toa
+  // (shared/email/sem-prettier.ts; o motor faz o mesmo com `alias` no `motor/wrangler.jsonc`). O
+  // Next põe `prettier` na lista de pacotes externos do servidor, decidida antes do `resolve.alias`:
+  // os dois módulos saem dessa decisão e o alias os troca pelo substituto.
+  webpack(config) {
+    const semPrettier = path.join(process.cwd(), 'shared/email/sem-prettier.ts')
+    const doPrettier = /^prettier\/(standalone|plugins\/html)$/
+    config.resolve ??= {}
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'prettier/standalone': semPrettier,
+      'prettier/plugins/html': semPrettier,
+    }
+    if (Array.isArray(config.externals)) {
+      config.externals = config.externals.map((externo: unknown) =>
+        typeof externo === 'function' && externo.length <= 1
+          ? (dados: { request?: string }) =>
+              doPrettier.test(dados.request ?? '')
+                ? Promise.resolve(undefined)
+                : (externo as (d: unknown) => unknown)(dados)
+          : externo,
+      )
+    }
+    return config
+  },
   async headers() {
     return [
       {

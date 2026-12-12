@@ -19,5 +19,12 @@ export function ehPapel(valor: unknown): valor is Papel {
   return typeof valor === 'string' && (PAPEIS as readonly string[]).includes(valor)
 }
 
-/** Prazo entre o pedido de exclusão e a remoção pela manutenção (operacao.md §4: até 24 h). */
-export const PRAZO_EXCLUSAO_MS = 24 * 60 * 60 * 1000
+/** Promessa ao titular (operacao.md §4, textos legais): a conta some em até 24 h depois do pedido. */
+export const PRAZO_MAXIMO_DA_EXCLUSAO_MS = 24 * 60 * 60 * 1000
+/** De quanto em quanto tempo a manutenção apaga as contas vencidas (motor/src/registro.ts). */
+export const INTERVALO_DA_EXCLUSAO_MS = 15 * 60 * 1000
+/**
+ * Prazo entre o pedido e `apagar_em` (quando a manutenção pode apagar; entrar antes disso cancela).
+ * Com a manutenção das contas a cada 15 min, a remoção acontece até 24 h depois do pedido.
+ */
+export const PRAZO_EXCLUSAO_MS = PRAZO_MAXIMO_DA_EXCLUSAO_MS - INTERVALO_DA_EXCLUSAO_MS

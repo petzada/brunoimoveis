@@ -317,7 +317,7 @@ export interface Notifier {                                         // D9
 }
 export interface MensagemSaida {
   destino: string;                // e-mail ou WhatsApp E.164
-  modelo: ModeloMensagem;         // 'resumo_diario' | 'alerta_imediato' | 'resumo_semanal' | 'login' | 'convite' | 'lista_espera' | 'isca_a' | 'isca_b' | 'analise_pronta'
+  modelo: ModeloMensagem;         // 'resumo_diario' | 'alerta_imediato' | 'resumo_semanal' | 'login' | 'convite' | 'lista_espera' | 'isca_a' | 'isca_b' | 'analise_pronta' | 'conta_exclusao_pedida' | 'conta_apagada' (#86)
   dados: Record<string, unknown>;
   chaveIdempotencia: string;
 }
@@ -393,6 +393,45 @@ Contratos da fatia 4 (Pergunte, upload e comparação; pedido #78):
   gravada do perfil, análise concluída, favorito) e `DadosDaComparacao { perfilId, itens, naoEncontrados }`.
 - `shared/contratos/ids.ts`: `ehIdCom(prefixo, valor)` confere o formato de `novoId(prefixo)`.
 
+Contratos da fatia 5 (alertas, conta e painel; pedido #82):
+
+- `shared/contratos/notificacoes.ts` (H, I2): `FREQUENCIAS_DE_ALERTA` (`imediato`/`diario`/`semanal`),
+  `PreferenciasDeAlerta { emailLigado, whatsappLigado, frequencia, whatsappE164, optinWhatsappEm }` e
+  `PREFERENCIAS_PADRAO` (e-mail ligado, WhatsApp desligado, `diario`), `alteracaoDePreferenciasSchema` (parcial,
+  estrito; número em E.164), `pedidoDeContaSchema { nome?, preferencias? }` (corpo do `PUT /api/conta`) e
+  `DadosDaConta { id, nome, email, papel, criadoEm, apagarEm, preferencias }` (resposta do `GET`/`PUT`).
+  **Descadastro:** `novoTokenDeDescadastro()` (32 bytes aleatórios em base64url, opaco: identifica o dono pela
+  coluna única `descadastro_token`, sem assinatura), `TOKEN_DE_DESCADASTRO`/`tokenDeDescadastroSchema`,
+  `urlDeDescadastro(urlBase, token)` (`/api/descadastro?token=`), `cabecalhosDeDescadastro(url)` (`List-Unsubscribe`
+  e `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, RFC 8058) e `ResultadoDoDescadastro`. **Alertas:**
+  `MOTIVOS_DE_ALERTA` (`novo`, `passou_a_caber`, `preco_caiu`, `segunda_praca`, `leilao_48h`, `encerrado`),
+  `NovoItemDeAlerta { imovelId, motivo, referencia?, perfilId? }` (`referencia` distingue repetições legítimas do mesmo
+  motivo, ex. o id do `imovel_evento`), `ItemDeAlerta`, `MAXIMO_DE_IMOVEIS_POR_ALERTA` (5),
+  `JANELA_DO_ALERTA_IMEDIATO_MS` (15 min), `diaEmSaoPaulo(agora)` e `chaveDaMensagemDeAlerta(modelo, usuarioId,
+  agora)` (`alerta_imediato:<usr>:<início da janela em ms>`; `resumo_diario`/`resumo_semanal:<usr>:AAAA-MM-DD`): vira
+  a `chaveIdempotencia` da `MensagemSaida` e a `chave_mensagem` dos itens.
+- `shared/contratos/painel.ts` (I3): `CHAVES_EDITAVEIS_DE_PREMISSA` (as de `CHAVES_PREMISSA` + `reforma_padrao`),
+  `PremissaEditavel`, `pedidoDePremissaSchema { valor, fonte?, descricao? }` e `valorDePremissaValido(chave, valor)`
+  (número finito, aceita vírgula; `reforma_padrao` só `leve`/`media`/`pesada`); `pedidoDeRegraModalidadeSchema
+  { textoMd, citacaoFonte }`; `pedidoDeTermoSchema` (o `termoGlossarioSchema` estrito); `SITUACOES_NA_LISTA`
+  (`aguardando`/`convidado`/`cadastrado`), `InscricaoNaLista`, `ConviteDoPainel`, `ResumoDosConvites { inscritos,
+  aguardando, convites, convitesUsados }`, `pedidoDeConvitesSchema { emails }` (1 a `MAXIMO_DE_CONVITES_POR_PEDIDO` =
+  50); `paginaDoPainelSchema { depoisDe?, limite }` (1 a 200, padrão 50); `pedidoDeFlagSchema { ligada, escopo? }` e
+  `ehChaveFlag`; `periodoDoPainelSchema { de, ate }` (datas `AAAA-MM-DD` de São Paulo, `de ≤ ate`); `CustosDeIa
+  { periodo, totalUsd, chamadas, emLoteUsd, porDia, porOperacao, porModelo }`; `Metrica { valor, numerador,
+  denominador, meta, sentido }` e `MetricasDoPainel` (PRD 7.3: ativação, momento aha, north star, qualidade da IA,
+  correções, custo de IA por usuário ativo; conversões e retenção do M1 com `valor` nulo);
+  `pedidoDeReprocessarSchema` (`{ alvo: 'falhas', dias }` · `{ alvo: 'versao_antiga' }` · `{ alvo: 'imoveis',
+  imovelIds }` até 90) e `ResultadoDoReprocessar { enfileirados, proximo }`.
+- `shared/contratos/legal.ts` (G, I1): `DOCUMENTOS_LEGAIS` (`termos`, `privacidade`, `aviso`, `lia`),
+  `PAGINA_DO_DOCUMENTO_LEGAL`, `DocumentoLegal { chave, titulo, versao (AAAA-MM-DD), textoMd }` e
+  `documentosLegaisSchema` (os quatro, cada um uma vez). A frente G entrega `docs/legal/documentos.json` nesse formato
+  (JSON importável pelas páginas sem configuração de bundler); a versão da privacidade é a `VERSAO_ACEITE_LISTA`.
+- `shared/contratos/retencao.ts` (H): `DIAS_DE_RETENCAO_DO_PDF_COLETADO` (365), `DIAS_DE_RETENCAO_DA_FOTO` (90, depois
+  do último leilão) e `MAXIMO_DE_ITENS_POR_MANUTENCAO` (200 por consulta).
+- `shared/contratos/email.ts`: `EmailParaEnviar.cabecalhos?` (cabeçalhos extras, ex. `cabecalhosDeDescadastro`), que
+  o `MillionSendNotifier` manda no campo `headers` da API.
+
 A frente C expõe só funções puras (`shared/regras/index.ts`, ver `regras.md`). O T0 cria esse arquivo como **stub**
 com estas assinaturas (lançando `Error('não implementado')`, mais um `avaliarCompatibilidadeFalsa` determinístico para
 testes de outras frentes); a frente C substitui o corpo sem mudar a assinatura.
@@ -444,6 +483,7 @@ globais (catálogo); 👤 são por usuário.
 | 👤 `cota_uso` | copiado do Garimpo (**M0**): usuario_id, recurso (`chat`/`upload`), periodo (`total` no plano Grátis, cujos limites valem no total; `AAAA-MM` do mês em São Paulo nos planos pagos), usados | PK (usuario_id, recurso, periodo) |
 | 👤 `assinatura`, `pagamento` | copiados do Garimpo (M1). No M0, com a flag `beta_fechado` ligada, todo usuário tem o plano efetivo **Investidor** (função `planoEfetivo(usuario)` em `shared/cotas`) | — |
 | 👤 `preferencia_notificacao` | usuario_id, email_ligado, whatsapp_ligado, frequencia (`imediato`/`diario`/`semanal`), whatsapp_e164, optin_whatsapp_em, descadastro_token | PK usuario_id; único (descadastro_token) |
+| 👤 `alerta_item` | usuario_id, imovel_id, motivo (`MotivoDeAlerta`), referencia (`''` se não há), perfil_id (nulo ao apagar o perfil), registrado_em, chave_mensagem (nula = pendente), agrupado_em (0010). Um item por (usuário, imóvel, motivo, referência): registrar de novo não duplica; a mensagem leva até 5 itens e a mesma `chave_mensagem` devolve os mesmos itens no retry | PK (usuario_id, imovel_id, motivo, referencia); (usuario_id, registrado_em) onde chave_mensagem é nula; (chave_mensagem) |
 | `convite` | id, email, whatsapp, criado_por, usado_por, usado_em, expira_em | único (email), único (whatsapp) |
 | `lista_espera` | id, email (minúsculo, único), aceite_versao, aceite_em, criado_em, convidado_em | — |
 | `lead` | id, origem (`isca_a`/`isca_b`), nome, whatsapp, email, optin_em, validado_em, usuario_id (M1) | único (whatsapp) |
@@ -532,6 +572,51 @@ Toda função recebe o `usuarioId` da sessão e passa pela camada com dono (test
   (até 4; perfil de outro usuário fica `null` e sem compatibilidade) e `perfilDaComparacao`. Em `conversores.ts`,
   `compatibilidadeDaLinha`.
 
+Camada de dados da fatia 5 (migration `0010_alertas`; contratos em `notificacoes.ts`, `painel.ts`, `retencao.ts`).
+Funções 👤 recebem o `usuarioId` da sessão ou da rotina (isolamento em `shared/db/notificacoes.test.ts`); as do painel
+usam a porta `global` e a **rota confere o papel** (especialista ou fundador; flags e convite em massa só fundador).
+Toda consulta com lista fica abaixo de 100 variáveis (blocos de 16 linhas ou 90 ids):
+
+- `shared/db/notificacoes.ts` (H, I2): `preferenciasDoUsuario(d1, usuarioId)` (cria a linha com os padrões e o token
+  na primeira leitura), `tokenDeDescadastro(d1, usuarioId)`, `gravarPreferencias(d1, usuarioId, mudanca, agora?)`
+  (ligar o WhatsApp marca `optin_whatsapp_em`, desligar apaga; ligar sem número lança), `descadastrarPorToken(d1,
+  token)` → `{ usuarioId } | null` (idempotente), `dadosDaConta(d1, usuarioId)` e `atualizarConta(d1, usuarioId,
+  PedidoDeConta, agora?)` → `DadosDaConta | null`; `registrarItensDeAlerta(d1, usuarioId, itens, agora?)` → quantos
+  entraram (os repetidos são ignorados), `itensPendentes(d1, usuarioId, { motivos?, registradosAte? })`,
+  `agruparItensDeAlerta(d1, usuarioId, chaveMensagem, { limite?, motivos?, registradosAte? }, agora?)` (marca até 5
+  pendentes, mais antigos primeiro, com a chave; chamar de novo com a mesma chave devolve os mesmos),
+  `itensDaMensagem`, `soltarItensDaMensagem` (devolve a pendentes, ex. envio que falhou de vez antes de sair);
+  `destinatariosDeAlerta(d1, { frequencia, frequenciaPadrao?, pendentesAte?, soComPendentes?, depoisDe?, limite? })`
+  → `{ usuarioId, email, frequencia, pendentes }[]` (e-mail ligado e conta não marcada; quem não tem linha de
+  preferências vale `frequenciaPadrao`, padrão `diario`; paginado por id); `novidadesQueCabem(d1, usuarioId, { desde,
+  resultados?, limite? })` (compatibilidades dos perfis do usuário calculadas desde `desde`, imóveis ativos, maior nota
+  primeiro), `eventosDosFavoritos(d1, usuarioId, { desde, tipos?, limite? })`, `favoritosComLeilaoEntre(d1, { de,
+  ate, depoisDe?, limite? })` (rotina; `leilao_48h`) e `emailParaAlerta(d1, usuarioId)` (nulo se a conta está marcada).
+- `shared/db/manutencao.ts` (H5): `uploadsVencidos(d1, agora?, { limite? })` → `UploadVencido[]`,
+  `apagarUploads(d1, [{ usuarioId, documentoId }], agora?)` → `{ documentos, analises }` (apaga as análises de upload
+  que usam o documento, com a conversa, e o documento, **só se ainda vencido**: reenvio no meio renova);
+  `sha256sEmUso(d1, sha256s)` → `Set` (qualquer dono ou o catálogo: apagar `pdfs/{sha256}.pdf` e `textos/` só para os
+  que **não** voltarem); `documentosDoCatalogoVencidos(d1, agora?, { limite? })` (`apagar_em` vencido, ou criado há
+  mais de 1 ano sem imóvel ativo/visto no último ano e sem edital com leilão no último ano) e
+  `apagarDocumentosDoCatalogo(d1, ids)` (zera `edital_caixa.documento_id`); `fotosVencidas(d1, agora?, { limite? })`
+  (com `r2_key`; `apagar_em` vencido ou 90 dias depois do último leilão) e `liberarFotos(d1, ids)` (zera `r2_key`,
+  mantém o link de origem); `contasParaApagar(d1, agora?, { limite? })` e `apagarContaMarcada(d1, usuarioId, agora?)`
+  → `{ apagada, documentos }` (num lote: as `notificacao` do usuário e a linha `usuario`, só se `apagar_em` ainda
+  venceu; a cascata leva o resto; `convite` e `lista_espera` ficam). Ordem segura: listar, apagar no D1, então
+  conferir `sha256sEmUso` e apagar no R2.
+- `shared/db/painel.ts` (I3, I1, I2): `listarPremissas(d1)` → `PremissaEditavel[]`, `gravarPremissa(d1, chave,
+  pedido, por, agora?)` → `{ ok, premissa } | { ok: false, motivo: 'chave_desconhecida' | 'valor_invalido' }` (depois
+  de `ok`, a rota enfileira `compatibilidade` `{ perfilId }` de `perfisParaRecalcular(d1, { depoisDe?, limite? })`);
+  `listarRegrasModalidade`, `regraDaModalidade`, `gravarRegraModalidade(d1, modalidade, pedido, por, agora?)`;
+  `listarGlossario(d1, { soPublicados? })` (ordem alfabética do português, com `Intl.Collator('pt-BR')`: "Ágio" fica no A; #83; o `GET /api/glossario` público usa `soPublicados`),
+  `termoDoGlossario(d1, chave, { soPublicado? })`, `gravarTermo`, `apagarTermo`; `listaDeEspera(d1, { situacao?,
+  depoisDe?, limite? })` → `InscricaoNaLista[]`, `listarConvites(d1, { depoisDe?, limite? })`, `resumoDosConvites(d1)`
+  (convidar continua em `shared/notificacoes/convites.ts`, frente H); `custosDeIa(d1, periodo)` → `CustosDeIa` (dia
+  de São Paulo); `metricasDoPainel(d1, periodo)` → `MetricasDoPainel`; `imoveisParaReprocessar(d1, pedido,
+  { versaoAtual, depoisDe?, limite?, agora? })` → `{ itens: { imovelId, documentoIds }[], proximo }` (imóveis não
+  encerrados com documento; a rota enfileira `analise` em `lote`; `analiseExistente` pula o que já foi concluído na
+  mesma versão).
+
 ### R2
 | Prefixo | Visibilidade | Conteúdo |
 |---|---|---|
@@ -552,7 +637,7 @@ Toda função recebe o `usuarioId` da sessão e passa pela camada com dono (test
 | `enriquecer` | `{ imovelId }` | análise concluída → frente D: DataJud e dados de mercado |
 | `geocodificar` | `{ imovelId }` | coleta de imóvel sem coordenada (ou abaixo de `logradouro`) depois do lote offline → frente A: fallback OpenCage |
 | `compatibilidade` | `{ imovelId } \| { perfilId }` | imóvel novo/alterado ou perfil alterado → recalcula |
-| `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier`. Convenção: `dados.destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`) e `dados.destinoId` (id da linha correspondente: `usuario.id`, `lead.id`, `lista_espera.id`, `convite.id`) dizem a quem a mensagem se refere e viram `notificacao.destino_tipo`/`destino_id` |
+| `notificar` | `MensagemSaida` | alertas, login, convites → `Notifier`. Convenção: `dados.destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`/`conta_apagada`) e `dados.destinoId` (id da linha correspondente: `usuario.id`, `lead.id`, `lista_espera.id`, `convite.id`; em `conta_apagada`, o id da conta que a manutenção apaga) dizem a quem a mensagem se refere e viram `notificacao.destino_tipo`/`destino_id`. `conta_apagada` entra com `delaySeconds: 120` antes de a linha do usuário sumir e o consumidor só envia se a conta já não existe (#86) |
 
 | Cron | O quê |
 |---|---|
@@ -560,7 +645,7 @@ Toda função recebe o `usuarioId` da sessão e passa pela camada com dono (test
 | 05:00 | Coleta de todas as fontes ativas |
 | 06:30 | Enriquecimento (frente D): enfileira `enriquecer` dos imóveis ativos com processo pendente, tribunal fora do ar ou consulta ao DataJud com mais de 7 dias |
 | a cada 30 min | Lotes da Batch API |
-| 08:00 | Resumo diário (Iniciante) e semanal às segundas (Grátis) |
+| a cada 15 min | Alertas (`motor/src/alertas`, frente H): alerta imediato agrupado na janela de 15 min (Investidor); no minuto 08:00 também o resumo diário (Iniciante) e, às segundas, o semanal (Grátis). O módulo lê o minuto agendado em `ContextoDoMotor.agendadoPara` (fatia 5) |
 | 03:00 | Manutenção (`motor/src/manutencao`, frente H): fotos, uploads e PDFs vencidos apagados; contas marcadas para exclusão apagadas. O **encerramento** de imóveis sumidos acontece na coleta (frente A), não aqui |
 
 Toda mensagem tem `tentativas` com backoff exponencial e uma fila de mensagens mortas (DLQ) **por fila**,
@@ -608,11 +693,28 @@ da conta), `perfil_criado`, `perfil_editado`,
 | `/api/analises/:id` | GET | dono | `SituacaoDoUpload` (etapa, documentos e, se concluída, a análise); 404 se não for upload do usuário — frente B |
 | `/api/analises/:id/chat` | GET | dono | `ConversaDoChat` sobre o edital enviado — frente B |
 | `/api/analises/:id/chat` | POST (stream) | dono | Pergunta F14 sobre o edital enviado, mesmo stream e erros do chat do imóvel (cota `chat`) — frente B |
-| `/api/conta` | GET/PUT/DELETE | usuário | Dados e preferências de notificação; DELETE marca a conta para exclusão em 24 h (chama `apagarConta()` de `shared/conta`) — frente I2 |
-| `/api/descadastro` | GET | público (token) | Descadastro com um clique — frente H |
+| `/api/conta` | GET | usuário | `DadosDaConta` (`dadosDaConta`) — frente I2 |
+| `/api/conta` | PUT | usuário | `pedidoDeContaSchema` (`{ nome?, preferencias? }`) → `DadosDaConta` (`atualizarConta`; ligar WhatsApp sem número → `pedido_invalido`) — frente I2 |
+| `/api/conta` | DELETE | usuário | `pedidoDeApagarContaSchema` (`{ confirmacao: 'APAGAR' }`, sem diferenciar maiúsculas; sem corpo ou outra palavra → 400 `pedido_invalido`) → `ContaMarcadaParaExclusao { apagarEm }`. Marca a conta para exclusão em 24 h (`apagarConta()` de `shared/conta`; repetir não adia), derruba as sessões, vence os cookies do Better Auth e põe na fila o e-mail `conta_exclusao_pedida` (melhor esforço) — frente I2 (#84) |
+| `/api/descadastro` | GET | público (token) | `?token=` → só a página de confirmação, sem mudar nada (antivírus abrem links; #82b); token fora do formato → 404 com "link inválido", sem revelar nada — frente H |
+| `/api/descadastro` | POST | público (token) | One-click do RFC 8058 (`List-Unsubscribe=One-Click` no corpo, `?token=` na URL) → 200 sem corpo útil; formulário da página (`acao`: `parar` padrão, `desfazer`, `semanal`) → página do novo estado; token desconhecido → 404; banco fora → 503 — frente H |
 | `/api/favoritos` | GET | usuário | `ListaDeFavoritos { itens, total, limite }` (`?deslocamento=`) — frente I2 |
 | `/api/favoritos` | POST/DELETE | usuário | `pedidoDeFavoritoSchema` (`{ imovelId }`; no DELETE também `?imovelId=`) → `{ resultado, total }` (POST: `RESULTADOS_DO_FAVORITAR`; `limite` → `ErroDaApi` `limite_de_favoritos`; `imovel_inexistente` → 404) ou `{ removido }` (DELETE). Idempotentes — frente I2 |
 | `/api/comparacao` | GET | usuário | `?ids=a,b,c,d&perfil=` (`pedidoDeComparacaoSchema`) → `DadosDaComparacao`; plano sem comparação → `comparacao_indisponivel` — frente I2 |
-| `/api/glossario` | GET | público | |
-| `/api/interno/*` | * | especialista/fundador | Premissas, revisões, glossário, convites, regras de modalidade, flags (só fundador), saúde |
+| `/api/glossario` | GET | público | `TermoGlossario[]` publicados, em ordem alfabética (`listarGlossario(d1, { soPublicados: true })`) — frente I2/I1 |
+| `/api/interno/premissas` | GET | especialista/fundador | `PremissaEditavel[]` — frente I3 |
+| `/api/interno/premissas/:chave` | PUT | especialista/fundador | `pedidoDePremissaSchema` → `PremissaEditavel & { perfisEnfileirados, recalculoEnfileirado }` (`chave_desconhecida` → 404, `valor_invalido` → 400); depois enfileira `compatibilidade` de todos os perfis (a premissa vale mesmo se a fila falhar: `recalculoEnfileirado: false`) — frente I3 (#85) |
+| `/api/interno/regras-modalidade` | GET | especialista/fundador | `RegraModalidade[]` — frente I3 |
+| `/api/interno/regras-modalidade/:modalidade` | PUT | especialista/fundador | `pedidoDeRegraModalidadeSchema` → `RegraModalidade` (revisor = quem pediu); modalidade fora de `MODALIDADES` → 404 — frente I3 |
+| `/api/interno/glossario` | GET/POST | especialista/fundador | Todos os termos (com rascunhos) / `pedidoDeTermoSchema` cria ou troca — frente I3 |
+| `/api/interno/glossario/:chave` | DELETE | especialista/fundador | `{ apagado }`, idempotente (`{ apagado: false }` com 200) — frente I3 |
+| `/api/interno/convites` | GET | especialista/fundador | `{ convites: ConviteDoPainel[], resumo: ResumoDosConvites, proximo: string \| null }` (`paginaDoPainelSchema`; `proximo` = cursor da página seguinte, `null` = acabou) — frente I3 (#85) |
+| `/api/interno/convites` | POST | especialista/fundador | `pedidoDeConvitesSchema` → `{ resultados: ({ email } & ResultadoDoConvite)[] }` (um `convidar()` de `shared/notificacoes/convites` por e-mail, idempotente; mais de um e-mail por pedido só fundador: especialista → 403 antes de qualquer envio; o mesmo e-mail em caixa diferente conta uma vez; fila de e-mail fora → 503 dizendo quantos saíram) — frente I3 (#85) |
+| `/api/interno/lista-espera` | GET | especialista/fundador | `?situacao=&depoisDe=&limite=` → `InscricaoNaLista[]` — frente I3 |
+| `/api/interno/flags` | GET | fundador | `listarFlags` — frente I3 |
+| `/api/interno/flags/:chave` | PUT | fundador | `pedidoDeFlagSchema` → flag gravada (`gravarFlag`); chave fora de `ehChaveFlag` → 404 — frente I3 |
+| `/api/interno/custos` | GET | especialista/fundador | `?de=&ate=` (`periodoDoPainelSchema`; sem os dois, últimos 30 dias de São Paulo; mais de 366 dias → 400) → `CustosDeIa` — frente I3 (#85) |
+| `/api/interno/metricas` | GET | especialista/fundador | `?de=&ate=` (mesmas regras de custos) → `MetricasDoPainel` — frente I3 (#85) |
+| `/api/interno/reprocessar` | POST | fundador | `pedidoDeReprocessarSchema` (estrito) + cursor em `?depoisDe=` → `ResultadoDoReprocessar` (uma página por pedido; o painel repete com `?depoisDe=<proximo>`) — frente I3 (#85) |
+| `/api/interno/*` | * | especialista/fundador | Revisões e saúde (fatias anteriores). Papel `usuario` → 404 em todas (não revela a rota); especialista → 403 nas só do fundador (flags, reprocessar) |
 | `/saude` | GET | público | Saúde dos Workers (serial) |

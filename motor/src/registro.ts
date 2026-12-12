@@ -64,16 +64,24 @@ export const ROTINAS: readonly Rotina[] = [
     descricao: '06:30: revalida processos no DataJud (7 dias) dos imóveis ativos',
   },
   {
+    // Uma rotina só para o módulo (uma chamada por minuto agendado): o módulo decide pelo
+    // `agendadoPara` do contexto o que roda (pedido #82). Às 08:00 também o resumo diário e, às
+    // segundas, o semanal.
     modulo: 'alertas',
-    aCadaMinutos: DIA,
-    deslocamento: 8 * HORA,
-    descricao: '08:00: resumo diário e semanal (segundas)',
+    aCadaMinutos: 15,
+    deslocamento: 0,
+    descricao:
+      'a cada 15 min: alertas imediatos agrupados; 08:00: resumo diário e semanal (segundas)',
   },
   {
+    // Como os alertas, uma rotina só: a cada 15 min apaga as contas com `apagar_em` vencido (a
+    // exclusão sai em até 24 h do pedido, operacao.md §4); às 03:00 também a retenção e a conferência
+    // do rastreio (`motor/src/manutencao`).
     modulo: 'manutencao',
-    aCadaMinutos: DIA,
-    deslocamento: 3 * HORA,
-    descricao: '03:00: retenção e exclusão de contas',
+    aCadaMinutos: 15,
+    deslocamento: 0,
+    descricao:
+      'a cada 15 min: exclusão das contas vencidas; 03:00: retenção (uploads, PDFs, fotos)',
   },
 ]
 

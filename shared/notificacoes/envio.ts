@@ -4,7 +4,8 @@
 // o que já saiu (notificacoes.md §6); se a entrega anterior caiu no meio do envio, o provedor recebe
 // a mesma `Idempotency-Key` e também não duplica.
 //
-// Convenção de `MensagemSaida.dados`: `destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`) e
+// Convenção de `MensagemSaida.dados`: `destinoTipo` (`usuario`/`lead`/`lista_espera`/`convite`/
+// `conta_apagada`) e
 // `destinoId` dizem a quem a mensagem se refere, para a linha de `notificacao`. O resto dos dados é
 // do modelo.
 import { eq } from 'drizzle-orm'
@@ -15,7 +16,7 @@ import type { MensagemSaida, Notifier } from '../contratos/portas'
 import { global } from '../db/dono'
 import { notificacao } from '../db/schema'
 import { provedorDeEmailDoAmbiente } from '../email'
-import { montarEmail } from '../email/modelos'
+import { enderecoDoRemetente, montarEmail } from '../email/modelos'
 
 type AmbienteDoEnvio = Pick<
   AmbienteComum,
@@ -35,7 +36,12 @@ export function notifierDeEmail(ambiente: AmbienteDoEnvio, opcoes: OpcoesDoEnvio
   return {
     canal: 'email',
     async enviar(msg) {
-      const email = montarEmail(msg.modelo, msg.dados, { urlBase: ambiente.URL_BASE })
+      const email = await montarEmail(msg.modelo, msg.dados, {
+        urlBase: ambiente.URL_BASE,
+        ...(ambiente.EMAIL_REMETENTE
+          ? { emailContato: enderecoDoRemetente(ambiente.EMAIL_REMETENTE) }
+          : {}),
+      })
       const provedor = provedorDeEmailDoAmbiente(ambiente, { fetch: opcoes.fetch })
       try {
         const { idNoProvedor } = await provedor.enviar({
@@ -44,6 +50,7 @@ export function notifierDeEmail(ambiente: AmbienteDoEnvio, opcoes: OpcoesDoEnvio
           texto: email.texto,
           html: email.html,
           chaveDeIdempotencia: msg.chaveIdempotencia,
+          ...(email.cabecalhos ? { cabecalhos: email.cabecalhos } : {}),
         })
         return { id: idNoProvedor ?? msg.chaveIdempotencia, status: 'enviado' }
       } catch (erro) {

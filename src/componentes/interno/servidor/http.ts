@@ -2,12 +2,14 @@
 // tratador com `comPapel('especialista', …)` (sessão + papel + mesma origem, src/lib/sessao.ts) e o
 // tratador recebe só o que precisa da sessão, para os testes chamarem direto com o D1 do Miniflare.
 import type { AmbienteComum } from '@shared/contratos/ambiente'
+import type { Papel } from '@shared/contratos/conta'
 import { z } from 'zod'
 
 /** O pedaço da sessão que os tratadores do painel usam (o `Sessao` de src/lib/sessao.ts satisfaz). */
 export interface SessaoDoPainel {
   usuarioId: string
-  ambiente: Pick<AmbienteComum, 'DB' | 'FILA_COMPATIBILIDADE'>
+  usuario: { papel: Papel }
+  ambiente: Pick<AmbienteComum, 'DB' | 'FILA_COMPATIBILIDADE' | 'FILA_NOTIFICAR' | 'FILA_ANALISE'>
 }
 
 export type ContextoComId = { params: Promise<{ id: string }> }
@@ -54,6 +56,28 @@ export async function lerCorpo<S extends z.ZodType>(
     throw new ErroDoPainel(400, 'Não entendemos o pedido. Recarregue a página e tente de novo.')
   }
   return validar(schema, bruto)
+}
+
+export const MENSAGEM_SO_FUNDADOR = 'Só o fundador pode fazer isso.'
+
+/** 403 para quem não é fundador (flags, reprocessar e convites em massa: D35, operacao.md §5). */
+export function exigirFundador(sessao: Pick<SessaoDoPainel, 'usuario'>): void {
+  if (sessao.usuario.papel !== 'fundador') throw new ErroDoPainel(403, MENSAGEM_SO_FUNDADOR)
+}
+
+/**
+ * Embrulha um tratador que só o fundador usa. Vai dentro de `comPapel('especialista', …)`: quem não
+ * é da equipe recebe 404 (não revela a rota); o especialista, que já vê o painel, recebe 403.
+ */
+export function soFundador<S extends Pick<SessaoDoPainel, 'usuario'>, C>(
+  tratador: (requisicao: Request, sessao: S, contexto: C) => Promise<Response>,
+) {
+  return async (requisicao: Request, sessao: S, contexto: C): Promise<Response> => {
+    if (sessao.usuario.papel !== 'fundador') {
+      return json({ erro: MENSAGEM_SO_FUNDADOR }, 403)
+    }
+    return tratador(requisicao, sessao, contexto)
+  }
 }
 
 /** Executa o tratador e traduz `ErroDoPainel` em resposta; o resto vira 500 sem detalhe interno. */

@@ -95,9 +95,10 @@ export async function gravarCompat(
   ])
 }
 
-/** Sessão de teste com a fila de compatibilidade espionada. */
+/** Sessão de teste com as filas de compatibilidade e de notificação espionadas. */
 export function sessaoDe(usuarioId: string, d1: D1Database = env.DB) {
   const enviados: unknown[] = []
+  const notificacoes: unknown[] = []
   const sessao: SessaoDoApp = {
     usuarioId,
     ambiente: {
@@ -110,9 +111,15 @@ export function sessaoDe(usuarioId: string, d1: D1Database = env.DB) {
         }),
         sendBatch: vi.fn(),
       } as unknown as SessaoDoApp['ambiente']['FILA_COMPATIBILIDADE'],
+      FILA_NOTIFICAR: {
+        send: vi.fn(async (mensagem: unknown) => {
+          notificacoes.push(mensagem)
+        }),
+        sendBatch: vi.fn(),
+      } as unknown as SessaoDoApp['ambiente']['FILA_NOTIFICAR'],
     },
   }
-  return { sessao, enviados }
+  return { sessao, enviados, notificacoes }
 }
 
 export const ENTRADA_BASICA = {

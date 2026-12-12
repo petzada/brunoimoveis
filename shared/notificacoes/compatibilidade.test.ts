@@ -81,6 +81,7 @@ describe('recálculo por perfil', () => {
       gravados: 2,
       removidos: 0,
       falhas: 0,
+      alertas: 0,
     })
     const linhas = await linhasDoPerfil(perfil.id)
     expect(linhas.map((linha) => linha.imovelId).sort()).toEqual([noAlcance1, noAlcance2].sort())
@@ -230,6 +231,7 @@ describe('recálculo por perfil', () => {
       gravados: 0,
       removidos: 0,
       falhas: 0,
+      alertas: 0,
     })
   })
 

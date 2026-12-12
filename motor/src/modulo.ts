@@ -20,6 +20,11 @@ export interface ContextoDoMotor {
   execucao: ExecutionContext
   /** Horário real (ms) em que o motor começou a tratar a rotina ou a mensagem. */
   agora: number
+  /**
+   * Só nas rotinas: o minuto agendado do cron (ms), que não atrasa com as rotinas anteriores do
+   * mesmo minuto. Use-o para decidir "é 08:00?" (`minutoDoDiaEmSaoPaulo` do registro).
+   */
+  agendadoPara?: number
 }
 
 /** Dados da entrega da mensagem, para quem quiser decidir algo pela tentativa. */

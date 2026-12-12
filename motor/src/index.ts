@@ -62,7 +62,7 @@ export async function rodarRotinas(
     const rotina = MODULOS[nome].rotina
     if (!rotina) continue
     try {
-      await rotina({ ambiente, execucao, agora: Date.now() })
+      await rotina({ ambiente, execucao, agora: Date.now(), agendadoPara })
     } catch (falha) {
       console.error('rotina falhou', { modulo: nome, erro: texto(falha) })
       relatar(ambiente, execucao, falha, { modulo: nome, gatilho: 'rotina' })

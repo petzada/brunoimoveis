@@ -5,7 +5,7 @@
 //   Authorization: Bearer ms_...
 //   Idempotency-Key: <chave>          (opcional; 409 "Idempotency conflict" se o corpo mudar)
 //   { "from": "Nome <a@dominio>", "to": "b@x", "subject": "...", "text": "...", "html": "...",
-//     "reply_to": "..." }
+//     "reply_to": "...", "headers": { "List-Unsubscribe": "<...>" } }
 //
 //   200 { "id": "<uuid>", "warning"?: {...} }
 //   erro { "statusCode": 422, "name": "validation_error", "message": "..." }
@@ -17,7 +17,8 @@
 // O domínio do remetente precisa estar verificado na conta da MillionSend (o domínio de produção precisa ser verificado antes da fatia 6).
 //
 // Todo e-mail vai com `text` e `html` (o HTML próprio do e-mail, quando há, ou o gerado do texto,
-// `./html.ts`): a abertura só é medida com corpo HTML (pixel), e o clique pelos links do HTML.
+// `./html.ts`). Rastreio de abertura e clique: desligado no domínio pela equipe (não há campo por
+// e-mail); `conferirRastreioDaMillionSend`, conferido todo dia pela manutenção, que alerta a equipe.
 import {
   ErroDoEmail,
   type CodigoDoErroDoEmail,
@@ -170,6 +171,69 @@ export async function garantirWebhookDaMillionSend(
   return 'criado'
 }
 
+/** Páginas de `GET /domains` lidas no máximo (100 por página). */
+const PAGINAS_DE_DOMINIOS = 10
+
+export type SituacaoDoRastreio = 'desligado' | 'ligado' | 'dominio_ausente'
+
+export interface RastreioDoDominio {
+  situacao: SituacaoDoRastreio
+  /** O domínio do remetente conferido (não é dado pessoal). */
+  dominio: string
+  abertura: boolean
+  clique: boolean
+}
+
+/**
+ * Confere (só lê) se o rastreio de abertura e de clique está DESLIGADO no domínio do remetente
+ * (operacao.md §4: "e-mail sem rastreador"). Conferido na OpenAPI da MillionSend (dez/2026): o
+ * `POST /emails` (`SendEmailRequest`: from, to, subject, html, text, cc, bcc, reply_to,
+ * scheduled_at, tags, topic_id, attachments, headers, template) NÃO tem campo de rastreio por e-mail;
+ * o rastreio é do domínio, `open_tracking` (pixel) e `click_tracking` (links reescritos), desligados
+ * por padrão e lidos em `GET /domains`.
+ *
+ * Não muda nada na conta: quem desliga é a equipe, no painel da MillionSend. A manutenção chama todo
+ * dia e alerta a equipe (Telegram) se achar o rastreio ligado. Mudar a configuração do domínio
+ * sozinho exigiria uma chave com permissão de escrita em domínios no Worker e passaria por cima de
+ * uma decisão manual a cada execução.
+ * - os dois desligados → `desligado`; algum ligado → `ligado`;
+ * - domínio não está na conta → `dominio_ausente` (o envio falharia antes, com 403).
+ * Lança `Error` se a API recusar (chave restrita a envio não lê domínios: 403).
+ */
+export async function conferirRastreioDaMillionSend(
+  config: Pick<ConfigDaMillionSend, 'apiKey' | 'baseUrl' | 'fetch'>,
+  remetente: string,
+): Promise<RastreioDoDominio> {
+  const base = (config.baseUrl ?? URL_DA_MILLIONSEND).replace(/\/+$/, '')
+  const pedir = config.fetch ?? fetch
+  const dominio = (remetente.match(/<([^<>]+)>/)?.[1] ?? remetente).trim().split('@')[1]
+  if (!dominio) throw new Error('MillionSend: remetente sem domínio')
+
+  type Linha = { id?: string; name?: string; open_tracking?: boolean; click_tracking?: boolean }
+  let achado: Linha | undefined
+  let depois: string | undefined
+  for (let pagina = 0; pagina < PAGINAS_DE_DOMINIOS && !achado; pagina++) {
+    const consulta = `?limit=100${depois ? `&after=${encodeURIComponent(depois)}` : ''}`
+    const resposta = await pedir(`${base}/domains${consulta}`, {
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+      signal: AbortSignal.timeout(LIMITE_MS),
+    })
+    if (!resposta.ok) {
+      const { detalhe } = await lerErro(resposta)
+      throw new Error(`MillionSend: listar domínios (${resposta.status}): ${detalhe}`)
+    }
+    const lista = (await resposta.json()) as { data?: Linha[]; has_more?: boolean }
+    const linhas = lista.data ?? []
+    achado = linhas.find((d) => d.name?.toLowerCase() === dominio.toLowerCase())
+    depois = linhas.at(-1)?.id
+    if (!lista.has_more || !depois) break
+  }
+  if (!achado?.id) return { situacao: 'dominio_ausente', dominio, abertura: false, clique: false }
+  const abertura = achado.open_tracking === true
+  const clique = achado.click_tracking === true
+  return { situacao: abertura || clique ? 'ligado' : 'desligado', dominio, abertura, clique }
+}
+
 export function criarProvedorMillionSend(config: ConfigDaMillionSend): ProvedorDeEmail {
   const base = (config.baseUrl ?? URL_DA_MILLIONSEND).replace(/\/+$/, '')
   const pedir = config.fetch ?? fetch
@@ -189,6 +253,9 @@ export function criarProvedorMillionSend(config: ConfigDaMillionSend): ProvedorD
         html: email.html ?? htmlDoTexto(email.texto, { titulo: tituloDoAssunto(email.assunto) }),
       }
       if (email.responderPara) corpo.reply_to = email.responderPara
+      if (email.cabecalhos && Object.keys(email.cabecalhos).length > 0) {
+        corpo.headers = email.cabecalhos
+      }
 
       let resposta: Response
       try {

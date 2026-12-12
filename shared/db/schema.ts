@@ -696,6 +696,38 @@ export const preferenciaNotificacao = sqliteTable(
   (t) => [uniqueIndex('preferencia_notificacao_token_uq').on(t.descadastroToken)],
 )
 
+/**
+ * Imóvel a avisar num alerta ou resumo (notificacoes.md §2; 0010, pedido #82). PK = chave de
+ * idempotência `usuario:imovel:motivo` (+ `referencia`). `chave_mensagem` nulo = pendente; preenchido
+ * = agrupado na mensagem com essa `notificacao.chave_idempotencia`. Acesso por `./notificacoes.ts`.
+ */
+export const alertaItem = sqliteTable(
+  'alerta_item',
+  {
+    usuarioId: text('usuario_id')
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    imovelId: text('imovel_id')
+      .notNull()
+      .references(() => imovel.id, { onDelete: 'cascade' }),
+    /** `MotivoDeAlerta` */
+    motivo: text('motivo').notNull(),
+    /** Distingue repetições do mesmo motivo (ex.: id do `imovel_evento`); `''` = uma vez só. */
+    referencia: text('referencia').notNull().default(''),
+    perfilId: text('perfil_id').references(() => perfilFinanceiro.id, { onDelete: 'set null' }),
+    registradoEm: criadoEm('registrado_em'),
+    chaveMensagem: text('chave_mensagem'),
+    agrupadoEm: data('agrupado_em'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.usuarioId, t.imovelId, t.motivo, t.referencia] }),
+    index('alerta_item_pendente_idx')
+      .on(t.usuarioId, t.registradoEm)
+      .where(sql`chave_mensagem is null`),
+    index('alerta_item_mensagem_idx').on(t.chaveMensagem),
+  ],
+)
+
 // Operação (sem dono de usuário) ----------------------------------------------------------------
 
 export const convite = sqliteTable(
@@ -814,6 +846,7 @@ export const TABELAS_DO_USUARIO = {
   assinatura,
   pagamento,
   preferenciaNotificacao,
+  alertaItem,
 } as const
 
 /** Tabelas com `usuario_id` nulo (catálogo) ou preenchido (do usuário). */

@@ -4,7 +4,13 @@
 // - `/millionsend/emails` (POST): o formato da MillionSend (`shared/email/millionsend.ts`). O
 //   e-mail não sai: fica guardado e aparece no painel, com os links clicáveis (é por aqui que se
 //   entra com o link mágico no dev). `GET /millionsend/ultimo?para=` devolve o último e-mail de um
-//   endereço (usado pelo teste e2e do login).
+//   endereço (usado pelo teste e2e do login). Guarda também o HTML, os cabeçalhos extras (`headers`,
+//   ex.: `List-Unsubscribe`) e a `Idempotency-Key`: a mesma chave devolve o mesmo id sem guardar outro
+//   e-mail, como a API real. O roteiro `millionsend` simula supressão (422
+//   `all_recipients_suppressed`), recusa (422) e falha passageira (503) por destinatário.
+// - `/millionsend/domains` (GET, POST) e `/millionsend/domains/{id}` (GET, PATCH): os domínios da
+//   conta com `open_tracking`/`click_tracking` (desligados por padrão, como na API real). O domínio do
+//   remetente nasce no primeiro envio; cada e-mail guardado diz se saiu com rastreio (`rastreio`).
 // - `/telegram/bot<token>/sendMessage`: os alertas da equipe (`shared/alertas-equipe`).
 // - `/whatsmiau/v2/message/sendText/<instancia>`: envio de WhatsApp (M1).
 // - `/anthropic/v1/messages` e `/anthropic/v1/messages/batches…`: a API da Anthropic (Messages com
@@ -42,12 +48,23 @@ export interface ChamadaDeIa {
   em: string
 }
 
+/**
+ * Falha roteirizada da MillionSend para um destinatário (`para`, sem diferença de caixa). `vezes`:
+ * quantas vezes falha antes de aceitar (padrão: sempre).
+ */
+export interface RoteiroMillionSend {
+  para: string
+  falha: 'suprimido' | 'recusado' | 'temporario'
+  vezes?: number
+}
+
 /** Respostas roteirizadas (ver `./anthropic.ts`, `./openrouter.ts`, `./datajud.ts`, `./opencage.ts`). */
 export interface Roteiros {
   anthropic: RoteiroAnthropic[]
   openrouter: RoteiroOpenRouter[]
   datajud: RoteiroDatajud[]
   opencage: RoteiroOpencage[]
+  millionsend: RoteiroMillionSend[]
 }
 
 export const ROTEIROS_VAZIOS: Roteiros = {
@@ -55,6 +72,7 @@ export const ROTEIROS_VAZIOS: Roteiros = {
   openrouter: [],
   datajud: [],
   opencage: [],
+  millionsend: [],
 }
 
 export interface AmbienteDoSimulador {
@@ -68,7 +86,24 @@ export interface EmailRecebido {
   para: string
   assunto: string
   texto: string
+  html: string
+  /** Cabeçalhos extras pedidos no campo `headers` (ex.: `List-Unsubscribe`). */
+  cabecalhos: Record<string, string>
+  /** `Idempotency-Key` do pedido, se veio. */
+  chaveDeIdempotencia: string | null
+  /** Rastreio do domínio do remetente na hora do envio (pixel de abertura, links reescritos). */
+  rastreio: { abertura: boolean; clique: boolean }
   em: string
+}
+
+/** Domínio da conta na MillionSend simulada (`GetDomainResponse`, só o que usamos). */
+export interface DominioSimulado {
+  id: string
+  name: string
+  status: 'verified'
+  open_tracking: boolean
+  click_tracking: boolean
+  created_at: string
 }
 
 export interface MensagemRecebida {
@@ -80,6 +115,7 @@ export interface MensagemRecebida {
 }
 
 interface Estado {
+  dominios: DominioSimulado[]
   emails: EmailRecebido[]
   mensagens: MensagemRecebida[]
   chamadasIa: ChamadaDeIa[]
@@ -91,7 +127,7 @@ const CHAVE_DO_CONTADOR = 'contador'
 const GUARDADOS = 100
 
 async function lerEstado(kv: KvSimples): Promise<Estado> {
-  const vazio: Estado = { emails: [], mensagens: [], chamadasIa: [] }
+  const vazio: Estado = { dominios: [], emails: [], mensagens: [], chamadasIa: [] }
   const bruto = await kv.get(CHAVE_DO_ESTADO)
   if (!bruto) return vazio
   try {
@@ -133,6 +169,86 @@ function chaveDoSimulador(env: AmbienteDoSimulador): string {
   return env.CHAVE_DO_SIMULADOR || 'simulador'
 }
 
+/** Consome uma falha roteirizada para o destinatário, se houver. */
+async function falhaRoteirizada(
+  env: AmbienteDoSimulador,
+  para: string,
+): Promise<RoteiroMillionSend['falha'] | null> {
+  const roteiros = await lerRoteiros(env.ESTADO)
+  const indice = roteiros.millionsend.findIndex(
+    (r) => r.para.toLowerCase() === para.toLowerCase() && (r.vezes === undefined || r.vezes > 0),
+  )
+  if (indice < 0) return null
+  const roteiro = roteiros.millionsend[indice]
+  if (roteiro.vezes !== undefined) {
+    const millionsend = [...roteiros.millionsend]
+    millionsend[indice] = { ...roteiro, vezes: roteiro.vezes - 1 }
+    await gravarRoteiros(env.ESTADO, { ...roteiros, millionsend })
+  }
+  return roteiro.falha
+}
+
+function dominioDoRemetente(remetente: string): string {
+  const endereco = (remetente.match(/<([^<>]+)>/)?.[1] ?? remetente).trim()
+  return (endereco.split('@')[1] ?? 'desconhecido.invalid').toLowerCase()
+}
+
+/** O domínio no estado (criado, com rastreio desligado como na API real, se ainda não existe). */
+function dominioDoEstado(estado: Estado, nome: string): DominioSimulado {
+  const achado = estado.dominios.find((d) => d.name === nome)
+  if (achado) return achado
+  const novo: DominioSimulado = {
+    id: crypto.randomUUID(),
+    name: nome,
+    status: 'verified',
+    open_tracking: false,
+    click_tracking: false,
+    created_at: new Date().toISOString(),
+  }
+  estado.dominios.push(novo)
+  return novo
+}
+
+/** `GET/POST /domains`, `GET/PATCH /domains/{id}` (`limit`/`after` como na API real). */
+async function dominios(pedido: Request, caminho: string, env: AmbienteDoSimulador) {
+  const estado = await lerEstado(env.ESTADO)
+  const booleano = (valor: unknown) => (typeof valor === 'boolean' ? valor : undefined)
+  if (caminho === '/domains') {
+    if (pedido.method === 'POST') {
+      const corpo = await corpoJson(pedido)
+      const nome = texto(corpo.name).toLowerCase()
+      if (!nome.includes('.')) {
+        return json({ statusCode: 422, name: 'validation_error', message: 'name' }, 422)
+      }
+      const dominio = dominioDoEstado(estado, nome)
+      dominio.open_tracking = booleano(corpo.open_tracking) ?? dominio.open_tracking
+      dominio.click_tracking = booleano(corpo.click_tracking) ?? dominio.click_tracking
+      await gravarEstado(env.ESTADO, estado)
+      return json(dominio, 201)
+    }
+    const url = new URL(pedido.url)
+    const limite = Math.min(100, Number(url.searchParams.get('limit') ?? 20) || 20)
+    const depois = url.searchParams.get('after')
+    const inicio = depois ? estado.dominios.findIndex((d) => d.id === depois) + 1 : 0
+    const pagina = estado.dominios.slice(inicio, inicio + limite)
+    return json({
+      object: 'list',
+      data: pagina,
+      has_more: inicio + limite < estado.dominios.length,
+    })
+  }
+  const id = decodeURIComponent(caminho.slice('/domains/'.length))
+  const dominio = estado.dominios.find((d) => d.id === id)
+  if (!dominio) return json({ statusCode: 404, name: 'not_found', message: 'domínio' }, 404)
+  if (pedido.method === 'PATCH') {
+    const corpo = await corpoJson(pedido)
+    dominio.open_tracking = booleano(corpo.open_tracking) ?? dominio.open_tracking
+    dominio.click_tracking = booleano(corpo.click_tracking) ?? dominio.click_tracking
+    await gravarEstado(env.ESTADO, estado)
+  }
+  return json({ ...dominio, object: 'domain', records: [] })
+}
+
 async function millionsend(
   pedido: Request,
   caminho: string,
@@ -148,11 +264,18 @@ async function millionsend(
   if (pedido.method === 'GET' && caminho === '/emails') {
     return json({ data: (await lerEstado(env.ESTADO)).emails })
   }
+  const autorizacao = pedido.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
+  const autorizado = mesmoSegredo(autorizacao, chaveDoSimulador(env))
+  if (caminho === '/domains' || caminho.startsWith('/domains/')) {
+    if (!autorizado) {
+      return json({ statusCode: 403, name: 'invalid_api_key', message: 'chave inválida' }, 403)
+    }
+    return dominios(pedido, caminho, env)
+  }
   if (pedido.method !== 'POST' || caminho !== '/emails') {
     return json({ statusCode: 404, name: 'not_found', message: 'rota não simulada' }, 404)
   }
-  const autorizacao = pedido.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
-  if (!mesmoSegredo(autorizacao, chaveDoSimulador(env))) {
+  if (!autorizado) {
     return json({ statusCode: 403, name: 'invalid_api_key', message: 'chave inválida' }, 403)
   }
   const corpo = await corpoJson(pedido)
@@ -160,15 +283,44 @@ async function millionsend(
   if (!para.includes('@') || !texto(corpo.subject)) {
     return json({ statusCode: 422, name: 'validation_error', message: 'to e subject' }, 422)
   }
+  const falha = await falhaRoteirizada(env, para)
+  if (falha === 'suprimido') {
+    return json(
+      { statusCode: 422, name: 'all_recipients_suppressed', message: 'destinatário suprimido' },
+      422,
+    )
+  }
+  if (falha === 'recusado') {
+    return json({ statusCode: 422, name: 'validation_error', message: 'recusado' }, 422)
+  }
+  if (falha === 'temporario') {
+    return json({ statusCode: 503, name: 'internal_server_error', message: 'fora do ar' }, 503)
+  }
+  const chaveDeIdempotencia = pedido.headers.get('idempotency-key')
+  const estado = await lerEstado(env.ESTADO)
+  const repetido = chaveDeIdempotencia
+    ? estado.emails.find((e) => e.chaveDeIdempotencia === chaveDeIdempotencia)
+    : undefined
+  if (repetido) return json({ id: repetido.id })
+  const cabecalhos: Record<string, string> = {}
+  if (corpo.headers && typeof corpo.headers === 'object') {
+    for (const [nome, valor] of Object.entries(corpo.headers as Record<string, unknown>)) {
+      if (typeof valor === 'string') cabecalhos[nome] = valor
+    }
+  }
+  const dominio = dominioDoEstado(estado, dominioDoRemetente(texto(corpo.from)))
   const email: EmailRecebido = {
     id: crypto.randomUUID(),
     de: texto(corpo.from),
     para,
     assunto: texto(corpo.subject),
     texto: texto(corpo.text),
+    html: texto(corpo.html),
+    cabecalhos,
+    chaveDeIdempotencia,
+    rastreio: { abertura: dominio.open_tracking, clique: dominio.click_tracking },
     em: new Date().toISOString(),
   }
-  const estado = await lerEstado(env.ESTADO)
   estado.emails.push(email)
   await gravarEstado(env.ESTADO, estado)
   console.log(`[simulador] e-mail para ${email.para}: ${email.assunto}`)
@@ -244,6 +396,7 @@ export async function gravarRoteiros(kv: KvSimples, roteiros: Partial<Roteiros>)
       openrouter: roteiros.openrouter ?? [],
       datajud: roteiros.datajud ?? [],
       opencage: roteiros.opencage ?? [],
+      millionsend: roteiros.millionsend ?? [],
     }),
   )
 }
@@ -414,7 +567,7 @@ export async function tratar(pedido: Request, env: AmbienteDoSimulador): Promise
     return json(await lerRoteiros(env.ESTADO))
   }
   if (pathname === '/limpar' && pedido.method === 'POST') {
-    await gravarEstado(env.ESTADO, { emails: [], mensagens: [], chamadasIa: [] })
+    await gravarEstado(env.ESTADO, { dominios: [], emails: [], mensagens: [], chamadasIa: [] })
     await gravarRoteiros(env.ESTADO, {})
     return new Response(null, { status: 303, headers: { location: '/' } })
   }

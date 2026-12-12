@@ -26,10 +26,11 @@ Variáveis não secretas (em `wrangler.jsonc`): `MAPA_ESTILO_URL` (padrão: esti
 - `/saude` com o estado de D1, R2, filas e a última coleta de cada fonte.
 - Alertas por Telegram para a equipe, via `alertarEquipe()` de `shared/alertas-equipe` (serial, T0). Quem dispara:
   coletor bloqueado ou queda de volume → frente A; DLQ com mensagens → motor (T0); custo de IA → frente B; erro de
-  pagamento → M1. Lista:
+  pagamento → M1; rastreio de e-mail ligado → manutenção (frente H). Lista:
   - coletor bloqueado ou com queda de 30%;
   - DLQ com mensagens;
   - custo de IA do dia acima de US$ 20;
+  - rastreio de abertura ou clique ligado no domínio da MillionSend (ou domínio fora da conta);
   - erro de pagamento (M1).
 - O painel interno mostra as métricas da seção 7.3 do PRD a partir de `rastreio_evento`.
 
@@ -44,6 +45,11 @@ Variáveis não secretas (em `wrangler.jsonc`): `MAPA_ESTILO_URL` (padrão: esti
   - PDFs coletados: enquanto o imóvel estiver ativo + 1 ano;
   - fotos: 90 dias depois do fim do leilão;
   - logs: 30 dias.
+- E-mail sem rastreador: os modelos não têm imagem, pixel nem script, e o rastreio de abertura e de clique da
+  MillionSend (`open_tracking`/`click_tracking`, do domínio; o `POST /emails` não tem campo por e-mail) fica
+  desligado (a equipe desliga no painel da MillionSend). A manutenção diária só confere, sem mudar a configuração
+  externa (`conferirRastreioDaMillionSend`, `GET /domains`): ligado ou domínio ausente → `alertarEquipe`
+  (`rastreio_email`); chave sem acesso de leitura a domínios → o resumo da manutenção mostra `rastreio: erro` (#87, #89).
 - O LLM recebe só o texto mascarado (seção 2 de analise.md). A Anthropic e a OpenRouter entram como operadoras na
   política de privacidade.
 - Os textos legais (D12) — termos de uso, política de privacidade, aviso de "não é recomendação" e LIA — ficam em
