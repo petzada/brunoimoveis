@@ -179,9 +179,9 @@ describe('fila `analise`: upload F8', () => {
         put: arquivos.put.bind(arquivos),
         delete: arquivos.delete.bind(arquivos),
         list: arquivos.list.bind(arquivos),
-        get: async (...args: Parameters<R2Bucket['get']>) => {
+        get: async (chave: string) => {
           await doUsuario(env.DB, usuarioId).apagar(analise, eq(analise.id, analiseId))
-          return arquivos.get(...args)
+          return arquivos.get(chave)
         },
       },
     } as unknown as AmbienteDoMotor
