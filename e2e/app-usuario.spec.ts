@@ -182,7 +182,7 @@ test('onboarding → feed → ficha → ajuste de reforma', async ({ page }) => 
   // Ficha: Resumo com o aviso da avaliação e o aviso legal; Custos com origem.
   await cards.first().click()
   await expect(page.getByRole('heading', { name: 'Casa, 2 quartos' })).toBeVisible()
-  await expect(page.getByText('Valor de mercado pela avaliação do banco').first()).toBeVisible()
+  await expect(page.getByText('Valor de venda pela avaliação do banco').first()).toBeVisible()
   await expect(
     page.getByText('Análise automática; não substitui advogado.', { exact: false }).first(),
   ).toBeVisible()
