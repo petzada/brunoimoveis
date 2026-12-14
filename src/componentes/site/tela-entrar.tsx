@@ -100,10 +100,16 @@ function minutosESegundos(segundos: number): string {
 export function TelaEntrar({
   volta,
   inicial,
+  comGoogle = false,
 }: {
   /** Caminho interno para onde ir depois de entrar (já conferido no servidor). */
   volta: string
   inicial: EstadoInicialEntrar
+  /**
+   * Mostra "Continuar com Google" só quando o Google está configurado (`GOOGLE_CLIENT_ID` e
+   * `GOOGLE_CLIENT_SECRET`). O beta abre só com o link mágico (decisão do fundador, 14/12/2026).
+   */
+  comGoogle?: boolean
 }) {
   const router = useRouter()
   const [estado, setEstado] = useState<Estado>(() => estadoDoInicial(inicial))
@@ -395,17 +401,21 @@ export function TelaEntrar({
             Receber link
           </button>
         </form>
-        <div className={s.ou}>ou</div>
-        <button
-          type="button"
-          className={`${s.btn} ${s.btnGoogle} ${s.btnBloco}`}
-          aria-busy={indoAoGoogle || undefined}
-          disabled={indoAoGoogle}
-          onClick={google}
-        >
-          <span className={s.g} aria-hidden />
-          {estado.aviso === AVISO_GOOGLE ? 'Tentar Google de novo' : 'Continuar com Google'}
-        </button>
+        {comGoogle ? (
+          <>
+            <div className={s.ou}>ou</div>
+            <button
+              type="button"
+              className={`${s.btn} ${s.btnGoogle} ${s.btnBloco}`}
+              aria-busy={indoAoGoogle || undefined}
+              disabled={indoAoGoogle}
+              onClick={google}
+            >
+              <span className={s.g} aria-hidden />
+              {estado.aviso === AVISO_GOOGLE ? 'Tentar Google de novo' : 'Continuar com Google'}
+            </button>
+          </>
+        ) : null}
         {estado.aviso ? null : (
           <p className={`${s.caption} ${s.muted} ${s.centro}`}>
             Ao entrar você aceita os{' '}
