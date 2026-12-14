@@ -16,10 +16,5 @@
     },
   ],
   "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "leiloes", "remote": true }],
-  "queues": {
-    "producers": [
-      { "binding": "FILA_ANALISE", "queue": "leiloes-analise", "remote": true },
-      { "binding": "FILA_COMPATIBILIDADE", "queue": "leiloes-compatibilidade", "remote": true },
-    ],
-  },
+  // Filas: pela API REST no script (o proxy não liga filas remotas; ver filasPelaApi).
 }
