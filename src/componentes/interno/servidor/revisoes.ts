@@ -198,6 +198,12 @@ export async function corrigirRevisao(
     if (resultado.motivo === 'ja_revisada') {
       throw new ErroDoPainel(409, 'Outra pessoa já revisou este campo. Recarregue a fila.')
     }
+    if (resultado.motivo === 'substituida') {
+      throw new ErroDoPainel(
+        409,
+        'Este imóvel ganhou uma análise mais nova, e esta revisão ficou para trás. Ela saiu da fila.',
+      )
+    }
     throw new ErroDoPainel(400, 'Esse valor não serve para este campo. Confira as opções.')
   }
   // Rastreio da correção: `campo_revisao.revisado_por` e `revisado_em` (gravados acima). O log não

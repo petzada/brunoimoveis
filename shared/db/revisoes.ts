@@ -173,7 +173,7 @@ export async function revisoesAbertas(
 
 export type ResultadoDaCorrecao =
   | { ok: true; analiseId: string; imovelId: string | null }
-  | { ok: false; motivo: 'nao_encontrada' | 'ja_revisada' | 'valor_invalido' }
+  | { ok: false; motivo: 'nao_encontrada' | 'ja_revisada' | 'valor_invalido' | 'substituida' }
 
 /**
  * O especialista fecha a revisão com o valor certo (pode ser o sugerido, ou `null` = o documento não
@@ -193,6 +193,20 @@ export async function corrigirCampo(
   const daAnalise = await escopo.primeiro(analise, eq(analise.id, revisao.analiseId))
   if (!daAnalise?.campos) return { ok: false, motivo: 'nao_encontrada' }
   if (revisao.revisadoEm) return { ok: false, motivo: 'ja_revisada' }
+  // Pedido #69 (b): se a ficha do imóvel já aponta para outra análise (`imovel.analise_id`), corrigir
+  // a antiga não muda nada. A revisão fecha sem valor e sem autor (`revisado_por` nulo = sistema).
+  if (daAnalise.imovelId) {
+    const doImovel = await escopo.primeiro(imovel, eq(imovel.id, daAnalise.imovelId))
+    const maisNova = doImovel?.analiseId != null && doImovel.analiseId !== daAnalise.id
+    if (maisNova) {
+      await escopo.atualizar(
+        campoRevisao,
+        { revisadoEm: (correcao.agora ?? new Date()).toISOString() },
+        and(eq(campoRevisao.id, revisao.id), isNull(campoRevisao.revisadoEm))!,
+      )
+      return { ok: false, motivo: 'substituida' }
+    }
+  }
   if (!(CHAVES_CAMPO as string[]).includes(revisao.campo)) {
     return { ok: false, motivo: 'valor_invalido' }
   }

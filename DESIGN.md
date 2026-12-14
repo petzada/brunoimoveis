@@ -96,9 +96,9 @@ As referências abaixo eram da primeira entrevista e ficam só como registro:
 - 2026-12-12 — Mockups usam fotos livres da Unsplash (`docs/telas/fotos/CREDITOS.md`) no lugar das fotos dos anúncios.
 - 2026-12-12 — Fatia 1 aprovada (landing, entrar, onboarding, feed, ficha) em `docs/telas/fatia1-*.html`; ícones e ilustrações de vazio ficam provisórios até a rodada 3D.
 - 2026-12-12 — Desktop com navegação no topo (logo, 4 destinos em pílula); painel interno com barra lateral.
-- 2026-12-12 — Rodada E2 (aguarda aprovação): mockups de todas as telas restantes do M0 em `docs/telas/fatia2-*`,
-  `fatia3-mapa`, `fatia4-*` e `fatia5-*` (.html + .png), feitos sem o fundador (sessão noturna); as escolhas abaixo
-  seguem o recomendado pelo processo e ficam em aberto até a revisão.
+- 2026-12-12 — Rodada E2: mockups de todas as telas restantes do M0 em `docs/telas/fatia2-*`, `fatia3-mapa`,
+  `fatia4-*` e `fatia5-*` (.html + .png), feitos sem o fundador (sessão noturna). **Aprovada pelo fundador em
+  2026-12-14** (D31 destravado; codificada na fatia 7), com as escolhas abaixo.
 - 2026-12-12 — "Não verificado" = selo âmbar + frase curta no item + folha com o trecho e "o que conferir"; contamos o
   item como risco até o especialista revisar — a pessoa não pode ler dúvida como "tudo certo".
 - 2026-12-12 — Campo corrigido pelo especialista mostra o selo verde "Conferido por especialista · data".
@@ -122,24 +122,23 @@ As referências abaixo eram da primeira entrevista e ficam só como registro:
   card pequeno.
 
 ## Perguntas em aberto
-- **Rodada E2 (12/12, para o fundador aprovar):** aprovar ou pedir ajustes nos mockups `docs/telas/fatia2-*`,
-  `fatia3-mapa`, `fatia4-*` e `fatia5-*` (veja os .png). Até a aprovação, as frentes I1–I3 não codificam essas telas (D31).
-- Cota de perfis e de editais enviados por plano não está no PRD: os mockups usam "até 3 perfis" e mostram a contagem
-  de análises do mês sem limite. Definir os números (Grátis, Iniciante, Investidor).
-- "Não verificado" entra no custo e no risco como se fosse verdade (mais conservador). Confirmar com o Bruno, ou mostrar
-  os dois cenários.
-- Quanto tempo o especialista promete para revisar ("normalmente em até 1 dia útil" no texto da folha)?
-- Retenção do edital enviado (o mockup diz "apagamos 90 dias depois do leilão"): confirmar o prazo com a frente H e a
-  política de privacidade.
-- Resposta do Pergunte a "vale a pena comprar?": o mockup devolve margem e riscos sem opinar. Confirmar o tom com o
-  Bruno e a frente B (prompt).
-- Painel no celular: mockups só de leitura (saúde e revisão rápida). Confirmar se o Bruno revisa campos pelo celular.
-- WhatsApp aparece em /conta desligado com "em breve" (M1). Esconder de vez no M0?
+Resolvidas em 2026-12-14 pela aprovação da rodada E2 (seguindo o que os mockups mostram):
+- Rodada E2 aprovada (veja o log acima).
+- Cota de perfis, perguntas e editais enviados por plano: números em `shared/assinatura/planos.ts`; as telas mostram o
+  limite do plano e a contagem do mês.
+- "Não verificado" entra no custo e no risco como se fosse verdade (mais conservador), como no mockup.
+- Prazo do especialista: "normalmente em até 1 dia útil", como no mockup.
+- Edital enviado: apagado 90 dias depois do leilão (texto da área de soltar, retenção da frente H e política).
+- Pergunte a "vale a pena comprar?": devolve margem e riscos sem opinar, com o aviso fixo de que não recomendamos.
+- Painel no celular: todas as telas funcionam (menu no topo no lugar da barra lateral), inclusive a revisão de campos.
+- WhatsApp em /conta: aparece desligado, com "em breve" (M1), como no mockup.
+- Números da landing: vêm do banco, ao vivo (pedido #35).
+
+Ainda abertas:
 - **Pendente para o fim (pedido do fundador, 2026-12-12):** trocar os ícones do app e as ilustrações de estado vazio
   e de resultado (o círculo cinza com ícone de traço) por algo em 3D, tipo sticker. Os ícones de traço atuais
   ficaram feios para ele; seguem provisórios até essa rodada.
 - No M0 a Caixa não traz foto (D11): a maioria dos cards vai mostrar o mapa do bairro, não foto. O mapa no feed
   pesa no 4G fraco; carregar o mapa só quando a tela abre e manter a lista leve como alternativa.
-- Números da landing (imóveis em SP hoje, fontes acompanhadas, última atualização) precisam vir do banco, ao vivo.
 - Logo e nome definitivos (D23).
 - Lucide como conjunto de ícones (assumido).

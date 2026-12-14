@@ -366,14 +366,22 @@ export async function telaDeRevisoes({
             </p>
           ) : (
             <div className="decisao">
-              <p className="small">
-                Revisado
-                {revisao.revisadoPor
-                  ? ` por ${nomes.get(revisao.revisadoPor) ?? 'alguém da equipe'}`
-                  : ''}
-                {revisao.revisadoEm ? ` em ${diaEHora(revisao.revisadoEm)}` : ''}:{' '}
-                <b>{valorEmTexto(revisao.campo, revisao.valorCorrigido)}</b>
-              </p>
+              {!revisao.revisadoPor ? (
+                <p className="small muted">
+                  Fechada sem correção
+                  {revisao.revisadoEm ? ` em ${diaEHora(revisao.revisadoEm)}` : ''}: o imóvel ganhou
+                  uma análise mais nova.
+                </p>
+              ) : (
+                <p className="small">
+                  Revisado
+                  {revisao.revisadoPor
+                    ? ` por ${nomes.get(revisao.revisadoPor) ?? 'alguém da equipe'}`
+                    : ''}
+                  {revisao.revisadoEm ? ` em ${diaEHora(revisao.revisadoEm)}` : ''}:{' '}
+                  <b>{valorEmTexto(revisao.campo, revisao.valorCorrigido)}</b>
+                </p>
+              )}
             </div>
           )}
         </article>

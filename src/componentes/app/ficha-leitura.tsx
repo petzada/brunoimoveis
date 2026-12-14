@@ -106,7 +106,8 @@ export function SeloDoStatus({
           <strong>Ainda não temos certeza desta informação</strong>
           <p>
             Duas leituras automáticas do documento chegaram a respostas diferentes. Contamos como
-            risco até um especialista da equipe conferir; a ficha se atualiza sozinha.
+            risco até um especialista da equipe conferir, normalmente em até 1 dia útil; a ficha se
+            atualiza sozinha.
           </p>
           {oQueConferir && (
             <p>
