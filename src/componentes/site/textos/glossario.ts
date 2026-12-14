@@ -65,7 +65,11 @@ export function termosRelacionados(
   const porNome = new Map(todos.map((t) => [semAcento(t.termo).trim(), t]))
   const achados: TermoGlossario[] = []
   for (const [, negrito] of termo.longoMd.matchAll(/\*\*([^*]+)\*\*/g)) {
-    const alvo = porNome.get(semAcento(negrito ?? '').replace(/\s+/g, ' ').trim())
+    const alvo = porNome.get(
+      semAcento(negrito ?? '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
     if (alvo && alvo.chave !== termo.chave && !achados.includes(alvo)) achados.push(alvo)
     if (achados.length >= limite) break
   }

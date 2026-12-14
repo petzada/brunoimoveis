@@ -124,7 +124,9 @@ describe('/entrar', () => {
   })
 
   it('erro do Google: aviso e "Tentar Google de novo"', async () => {
-    render(<TelaEntrar comGoogle volta="/inicio" inicial={{ tipo: 'formulario', aviso: 'google' }} />)
+    render(
+      <TelaEntrar comGoogle volta="/inicio" inicial={{ tipo: 'formulario', aviso: 'google' }} />,
+    )
     expect(screen.getByRole('alert')).toHaveTextContent('O Google não completou a entrada')
     expect(screen.getByRole('button', { name: 'Tentar Google de novo' })).toBeVisible()
   })

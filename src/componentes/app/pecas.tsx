@@ -96,7 +96,13 @@ const DESTINOS = [
 export type DestinoDoApp = (typeof DESTINOS)[number]['href']
 
 /** Topo do app: logo e, no desktop, os 4 destinos em pílula (o atual marcado). */
-export function TopoDoApp({ titulo, atual = '/inicio' }: { titulo?: string; atual?: DestinoDoApp }) {
+export function TopoDoApp({
+  titulo,
+  atual = '/inicio',
+}: {
+  titulo?: string
+  atual?: DestinoDoApp
+}) {
   return (
     <header className="topo topo-app">
       <Logo />

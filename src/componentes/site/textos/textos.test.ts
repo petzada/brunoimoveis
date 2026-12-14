@@ -105,10 +105,7 @@ describe('documentos legais', () => {
     const docs = lerDocumentosLegais(documentos())
     const privacidade = conteudoDaPaginaLegal(docs, '/privacidade')
     expect(privacidade.versao).toBe(VERSAO_ACEITE_LISTA)
-    expect(privacidade.secoes.map((s) => s.ancora)).toEqual([
-      'privacidade',
-      'lia',
-    ])
+    expect(privacidade.secoes.map((s) => s.ancora)).toEqual(['privacidade', 'lia'])
     // "Seus direitos" aparece na política e na LIA: a segunda ganha sufixo.
     expect(privacidade.secoes.flatMap((s) => s.sumario.map((i) => i.ancora))).toEqual([
       'que-dados-guardamos',
@@ -174,7 +171,11 @@ describe('glossário: relacionados e parecidos', () => {
     publicado: true,
   })
   const todos = [
-    t('imissao_na_posse', 'Imissão na posse', 'Depois da **consolidação**, a **Desocupação** e a **consolidação** de novo; **lance** não existe.'),
+    t(
+      'imissao_na_posse',
+      'Imissão na posse',
+      'Depois da **consolidação**, a **Desocupação** e a **consolidação** de novo; **lance** não existe.',
+    ),
     t('consolidacao', 'Consolidação'),
     t('desocupacao', 'Desocupação'),
     t('usucapiao', 'Usucapião'),

@@ -407,7 +407,8 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
 
   // Reforma: área × R$/m² do nível (ajuste → premissa).
   const nivel = nivelReforma(e)
-  const ar = usar(area(e))
+  const ar = area(e)
+  usar(ar)
   if (nivel.valor === 'nenhuma') {
     somar({
       chave: 'reforma',

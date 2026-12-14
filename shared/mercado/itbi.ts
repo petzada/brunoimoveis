@@ -14,7 +14,12 @@
 //    junta os distritos da mesma subprefeitura; ainda abaixo → sem linha. Mais a linha do município
 //    inteiro (`MUNICIPIO_INTEIRO`). O R$/m² sai em área privativa: ÷ `fator_area_privativa` (área
 //    privativa ÷ área bruta do IPTU; 0,66 medido nos apartamentos da Caixa em 14/12/2026).
-import { chaveDeLugar, MUNICIPIO_INTEIRO, type NaturezaPrecoM2, type PrecoM2 } from '../contratos/mercado'
+import {
+  chaveDeLugar,
+  MUNICIPIO_INTEIRO,
+  type NaturezaPrecoM2,
+  type PrecoM2,
+} from '../contratos/mercado'
 import type { TipoImovel } from '../contratos/dominio'
 
 export const FONTE_ITBI_SP = 'itbi_sp'
@@ -92,7 +97,10 @@ export function numeroDaCelula(texto: string | undefined): number {
   return Number(normal)
 }
 
-export function transacaoDaLinha(linha: string[], indices: IndicesDasColunas): TransacaoItbi | null {
+export function transacaoDaLinha(
+  linha: string[],
+  indices: IndicesDasColunas,
+): TransacaoItbi | null {
   const sql = (linha[indices.sql] ?? '').replace(/\D/g, '')
   const data = (linha[indices.data] ?? '').slice(0, 10)
   if (!sql || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return null
@@ -126,13 +134,7 @@ export function tipoDoUso(uso: string): TipoImovel | null {
 
 /** Por que a transação ficou de fora (relatório do script). */
 export type MotivoDescarte =
-  | 'natureza'
-  | 'proporcao'
-  | 'uso'
-  | 'area'
-  | 'valor'
-  | 'sem_venal'
-  | 'razao'
+  'natureza' | 'proporcao' | 'uso' | 'area' | 'valor' | 'sem_venal' | 'razao'
 
 export interface TransacaoClassificada {
   sql: string
@@ -297,7 +299,13 @@ export function calcularPrecosM2(
           .sort((a, b) => a - b)
         if (juntos.length >= MINIMO_DE_TRANSACOES) {
           precos.push(linha(distrito, tipo, natureza, juntos))
-          resumo.push({ distrito, tipo, natureza, nProprio: proprios.length, origem: 'subprefeitura' })
+          resumo.push({
+            distrito,
+            tipo,
+            natureza,
+            nProprio: proprios.length,
+            origem: 'subprefeitura',
+          })
         } else {
           resumo.push({ distrito, tipo, natureza, nProprio: proprios.length, origem: 'sem_dado' })
         }

@@ -85,7 +85,11 @@ export function AlertasDaConta({ inicial }: { inicial: PreferenciasDeAlerta }) {
           <div>
             <strong>Você está sem alertas por e-mail</strong>
             Seus perfis e favoritos continuam aqui.{' '}
-            <button type="button" className="link-botao" onClick={() => mudar({ emailLigado: true })}>
+            <button
+              type="button"
+              className="link-botao"
+              onClick={() => mudar({ emailLigado: true })}
+            >
               Religar alertas por e-mail
             </button>
           </div>
@@ -182,7 +186,8 @@ export function ConfirmarApagarConta() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmacao: texto }),
       })
-      if (!resposta.ok) throw new Error(await lerErro(resposta, 'Não conseguimos pedir a exclusão.'))
+      if (!resposta.ok)
+        throw new Error(await lerErro(resposta, 'Não conseguimos pedir a exclusão.'))
       const corpo = (await resposta.json()) as { apagarEm: string }
       setApagarEm(corpo.apagarEm)
     } catch (e) {

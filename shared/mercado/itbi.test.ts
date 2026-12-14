@@ -115,7 +115,9 @@ describe('classificação (mercado.md §1.3 e §1.4)', () => {
     expect(naturezaDoItbi('11.Doação')).toBeNull()
     expect(tipoDoUso('APARTAMENTO EM CONDOMÍNIO (EXIGE FRAÇÃO IDEAL)')).toBe('apartamento')
     expect(tipoDoUso('RESIDÊNCIA')).toBe('casa')
-    expect(tipoDoUso('RESIDÊNCIA COLETIVA, EXCLUSIVE CORTIÇO (MAIS DE UMA RESIDÊNCIA NO LOTE)')).toBeNull()
+    expect(
+      tipoDoUso('RESIDÊNCIA COLETIVA, EXCLUSIVE CORTIÇO (MAIS DE UMA RESIDÊNCIA NO LOTE)'),
+    ).toBeNull()
     expect(tipoDoUso('PRÉDIO DE ESCRITÓRIO')).toBeNull()
   })
 
@@ -229,7 +231,14 @@ describe('calcularPrecosM2', () => {
     expect(mercadoApto('JARDIM PAULISTA')?.n).toBe(23)
     expect(mercadoApto('MARSILAC')).toBeUndefined()
     expect(mercadoApto(MUNICIPIO_INTEIRO)?.n).toBe(19 + 4 + 3 + 5)
-    expect(grupos.find((g) => g.distrito === 'ALTO DE PINHEIROS' && g.tipo === 'apartamento' && g.natureza === 'mercado')).toEqual({
+    expect(
+      grupos.find(
+        (g) =>
+          g.distrito === 'ALTO DE PINHEIROS' &&
+          g.tipo === 'apartamento' &&
+          g.natureza === 'mercado',
+      ),
+    ).toEqual({
       distrito: 'ALTO DE PINHEIROS',
       tipo: 'apartamento',
       natureza: 'mercado',
@@ -258,7 +267,11 @@ describe('calcularPrecosM2', () => {
 
   it('fator de área inválido lança', () => {
     expect(() =>
-      calcularPrecosM2([], { fim: '2026-10', fatorAreaPrivativa: 0, subprefeituraDoDistrito: subprefeituras }),
+      calcularPrecosM2([], {
+        fim: '2026-10',
+        fatorAreaPrivativa: 0,
+        subprefeituraDoDistrito: subprefeituras,
+      }),
     ).toThrow(/fatorAreaPrivativa/)
   })
 })

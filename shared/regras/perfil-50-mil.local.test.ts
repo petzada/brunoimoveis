@@ -23,7 +23,9 @@ function apartamentosDaCapital(): Imovel[] {
     .flatMap((r) => (r.ok ? [r.imovel as ImovelBruto] : []))
   return brutos
     .map((bruto, i) => ({ bruto, dados: normalizarImovel(bruto), i }))
-    .filter(({ dados }) => dados.tipo === 'apartamento' && /^S[AÃ]O PAULO$/i.test(dados.cidade.trim()))
+    .filter(
+      ({ dados }) => dados.tipo === 'apartamento' && /^S[AÃ]O PAULO$/i.test(dados.cidade.trim()),
+    )
     .map(({ dados, i }) => ({
       id: `imv_${i}`,
       fonte: 'caixa',
