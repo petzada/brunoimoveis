@@ -303,8 +303,12 @@ export type EtapaDoLote = (typeof ETAPAS_DO_LOTE)[number]
 export const STATUS_LOTE = ['montando', 'enviado', 'concluido', 'falhou'] as const
 export type StatusLote = (typeof STATUS_LOTE)[number]
 
-/** Máximo de pedidos num lote da Batch API (analise.md §3). */
-export const MAXIMO_DE_PEDIDOS_POR_LOTE = 500
+/**
+ * Máximo de pedidos num lote da Batch API. A API aceita muito mais, mas o consumidor monta o pedido
+ * inteiro (texto dos documentos de cada análise) na memória do Worker (128 MB): em 14/12/2026 um lote
+ * de 400 estourou a memória (`exceededMemory`) cinco vezes e foi para as mortas. 25 deixa folga larga.
+ */
+export const MAXIMO_DE_PEDIDOS_POR_LOTE = 25
 
 /** Campos todos `nao_informado`, sem citação: ponto de partida do parser e dos testes. */
 export function camposVazios(origem: CampoExtraido<unknown>['origem'] = 'regra'): CamposAnalise {
