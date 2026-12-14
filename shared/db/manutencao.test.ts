@@ -445,7 +445,11 @@ describe('links mágicos e sessões vencidos (pedido #89 c)', () => {
     await registrarAcesso(d1, 'usr_apagado', ' 203.0.113.5 ', new Date(AGORA.getTime() - 200 * DIA))
     await registrarAcesso(d1, 'usr_apagado', null, new Date(AGORA.getTime() - 100 * DIA))
     expect(await apagarRegistrosDeAcessoVencidos(d1, AGORA)).toBe(1)
-    const sobra = await global(d1).selecionar(registroAcesso)
+    // Outros testes do arquivo gravam acessos recentes no mesmo banco: só os deste usuário.
+    const sobra = await global(d1).selecionar(
+      registroAcesso,
+      eq(registroAcesso.usuarioId, 'usr_apagado'),
+    )
     expect(sobra).toHaveLength(1)
     expect(sobra[0]!.ip).toBeNull()
   })
