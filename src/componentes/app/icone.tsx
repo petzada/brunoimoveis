@@ -19,15 +19,18 @@ import {
   House,
   Info,
   List,
+  LogOut,
   Map,
   MapPin,
   Minus,
   Pencil,
+  Plus,
   Ruler,
   Search,
   Share2,
   ShieldCheck,
   SlidersHorizontal,
+  Trash2,
   TriangleAlert,
   Undo2,
   Upload,
@@ -69,6 +72,9 @@ const ICONES = {
   banho: Bath,
   carro: Car,
   compartilhar: Share2,
+  sair: LogOut,
+  lixo: Trash2,
+  mais: Plus,
 } satisfies Record<string, LucideIcon>
 
 export type NomeDoIcone = keyof typeof ICONES

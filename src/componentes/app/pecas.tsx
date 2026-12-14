@@ -88,69 +88,50 @@ export function Logo() {
 
 const DESTINOS = [
   { rotulo: 'Início', rotuloTopo: 'Início', icone: 'casa', href: '/inicio' },
-  { rotulo: 'Analisar', rotuloTopo: 'Analisar edital', icone: 'upload', href: null },
-  { rotulo: 'Favoritos', rotuloTopo: 'Favoritos', icone: 'coracao', href: null },
-  { rotulo: 'Conta', rotuloTopo: 'Conta', icone: 'usuario', href: null },
+  { rotulo: 'Analisar', rotuloTopo: 'Analisar edital', icone: 'upload', href: '/analisar' },
+  { rotulo: 'Favoritos', rotuloTopo: 'Favoritos', icone: 'coracao', href: '/favoritos' },
+  { rotulo: 'Conta', rotuloTopo: 'Conta', icone: 'usuario', href: '/conta' },
 ] as const
 
-/**
- * Topo do app: logo e, no desktop, os 4 destinos em pílula. Analisar, Favoritos e Conta chegam nas
- * fatias 4 e 5: ficam no lugar do mockup, desligados, com "em breve".
- */
-export function TopoDoApp({ titulo }: { titulo?: string }) {
+export type DestinoDoApp = (typeof DESTINOS)[number]['href']
+
+/** Topo do app: logo e, no desktop, os 4 destinos em pílula (o atual marcado). */
+export function TopoDoApp({ titulo, atual = '/inicio' }: { titulo?: string; atual?: DestinoDoApp }) {
   return (
     <header className="topo topo-app">
       <Logo />
       <nav className="nav-topo" aria-label="Principal">
-        {DESTINOS.map((destino) =>
-          destino.href ? (
-            <Link key={destino.rotulo} href={destino.href} className="is-sel" aria-current="page">
-              {destino.rotuloTopo}
-            </Link>
-          ) : (
-            <a
-              key={destino.rotulo}
-              className="is-desligado"
-              aria-disabled="true"
-              title="Chega em breve"
-            >
-              {destino.rotuloTopo}
-            </a>
-          ),
-        )}
+        {DESTINOS.map((destino) => (
+          <Link
+            key={destino.rotulo}
+            href={destino.href}
+            className={cx(destino.href === atual && 'is-sel')}
+            aria-current={destino.href === atual ? 'page' : undefined}
+          >
+            {destino.rotuloTopo}
+          </Link>
+        ))}
       </nav>
       {titulo ? <span className="sr-only">{titulo}</span> : <span style={{ width: 40 }} />}
     </header>
   )
 }
 
-/** Barra de baixo (celular), com Início ativo. */
-export function NavegacaoInferior() {
+/** Barra de baixo (celular), com o destino atual marcado. */
+export function NavegacaoInferior({ atual = '/inicio' }: { atual?: DestinoDoApp }) {
   return (
     <nav className="nav-inf" aria-label="Principal">
-      {DESTINOS.map((destino) =>
-        destino.href ? (
-          <Link
-            key={destino.rotulo}
-            href={destino.href}
-            className="nav-item is-sel"
-            aria-current="page"
-          >
-            <Icone nome={destino.icone} />
-            {destino.rotulo}
-          </Link>
-        ) : (
-          <a
-            key={destino.rotulo}
-            className="nav-item is-desligado"
-            aria-disabled="true"
-            title="Chega em breve"
-          >
-            <Icone nome={destino.icone} />
-            {destino.rotulo}
-          </a>
-        ),
-      )}
+      {DESTINOS.map((destino) => (
+        <Link
+          key={destino.rotulo}
+          href={destino.href}
+          className={cx('nav-item', destino.href === atual && 'is-sel')}
+          aria-current={destino.href === atual ? 'page' : undefined}
+        >
+          <Icone nome={destino.icone} />
+          {destino.rotulo}
+        </Link>
+      ))}
     </nav>
   )
 }

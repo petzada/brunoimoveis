@@ -63,6 +63,22 @@ export function dataCompleta(iso: string): string {
   return partes ? `${partes.dia}/${partes.mes}/${partes.ano}` : ''
 }
 
+/** `13/12 às 14h05` (horário de São Paulo). */
+export function diaEHora(iso: string): string {
+  const data = new Date(iso)
+  if (Number.isNaN(data.getTime())) return ''
+  const partes = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(data)
+  const p = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? ''
+  return `${p('day')}/${p('month')} às ${p('hour')}h${p('minute')}`
+}
+
 const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
 
 /** `{ mes: 'DEZ', dia: '22' }` para o calendário da ficha. */
