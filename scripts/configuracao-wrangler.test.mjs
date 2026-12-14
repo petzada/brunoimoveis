@@ -86,7 +86,10 @@ describe('wrangler.jsonc (web e motor)', () => {
     expect(d1Motor.database_id).toBe(d1Web.database_id)
     expect(web.r2_buckets).toEqual([{ binding: 'ARQUIVOS', bucket_name: 'leiloes' }])
     expect(motor.r2_buckets).toEqual(web.r2_buckets)
-    expect(motor.vars).toEqual(web.vars)
+    // Só do motor: a coleta da Caixa roda na máquina do fundador (a Caixa barra os IPs da Cloudflare).
+    const { COLETA_FORA_DA_NUVEM, ...varsComuns } = motor.vars
+    expect(COLETA_FORA_DA_NUVEM).toBe('caixa')
+    expect(varsComuns).toEqual(web.vars)
     expect(web.vars.URL_BASE).toBe('https://leiloes.marct.co')
   })
 
