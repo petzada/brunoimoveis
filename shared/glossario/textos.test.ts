@@ -138,6 +138,13 @@ describe('página /robo (G4)', () => {
     expect(pagina.textoMd).toContain(`1 pedido a cada ${INTERVALO_PADRAO_MS / 1000} segundos`)
   })
 
+  it('o horário é o da coleta pela máquina (uma vez por dia, pela manhã) e o robô para no bloqueio', () => {
+    expect(pagina.textoMd).toContain('uma coleta por dia, pela manhã')
+    expect(pagina.textoMd).not.toMatch(/madrugada|a partir das 5h/)
+    expect(pagina.textoMd).toMatch(/captcha[^.]*o robô para naquele site/)
+    expect(pagina.textoMd).toContain('ninguém tenta contornar')
+  })
+
   it('explica como pedir para parar e quem contatar', () => {
     expect(pagina.textoMd).toMatch(/Disallow: \//)
     expect(pagina.textoMd).toContain(EMAIL_DE_CONTATO)
