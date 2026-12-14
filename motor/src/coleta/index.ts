@@ -19,7 +19,7 @@ import { FONTES_COLETADAS } from '../../../shared/contratos/dominio'
 import { flagLigada } from '../../../shared/flags'
 import type { MensagemDaFila } from '../../../shared/contratos/filas'
 import type { ModuloDoMotor } from '../modulo'
-import { COLETORES, executarColeta } from './coleta'
+import { COLETORES, coletaForaDaNuvem, executarColeta } from './coleta'
 import { consumirDocumento } from './documentos'
 import {
   consumirGeocodificacao,
@@ -57,6 +57,7 @@ export const modulo: ModuloDoMotor = {
     }
     for (const fonte of FONTES_COLETADAS) {
       if (!COLETORES[fonte]) continue
+      if (coletaForaDaNuvem(ambiente, fonte)) continue
       if (!(await flagLigada(ambiente.DB, `coletor_${fonte}`))) continue
       await ambiente.FILA_COLETA.send({ fonte })
     }

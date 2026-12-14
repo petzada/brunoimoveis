@@ -32,12 +32,14 @@ import {
 import { global } from '../../../shared/db/dono'
 import { imovel } from '../../../shared/db/schema'
 import { flagLigada, gravarFlag } from '../../../shared/flags'
+import { coletaForaDaNuvem } from './coleta'
 
 export type AmbienteDosDocumentos = Pick<
   AmbienteDoMotor,
   | 'DB'
   | 'ARQUIVOS'
   | 'FILA_ANALISE'
+  | 'COLETA_FORA_DA_NUVEM'
   | 'TELEGRAM_BOT_TOKEN'
   | 'TELEGRAM_CHAT_ID'
   | 'TELEGRAM_BASE_URL'
@@ -63,7 +65,9 @@ export interface DependenciasDosDocumentos {
 }
 
 export type ResultadoDoDocumento =
-  | { situacao: 'imovel_inexistente' | 'imovel_encerrado' | 'coletor_desligado' }
+  | {
+      situacao: 'imovel_inexistente' | 'imovel_encerrado' | 'coletor_desligado' | 'fora_da_nuvem'
+    }
   | {
       situacao: 'robots_nao_permite' | 'bloqueada' | 'indisponivel'
       motivo: string
@@ -93,6 +97,12 @@ export async function consumirDocumento(
   }
   if (linha.status === 'encerrado') return { situacao: 'imovel_encerrado' }
   const fonte = linha.fonteId as FonteColetada
+  if (coletaForaDaNuvem(ambiente, fonte)) {
+    // A máquina do fundador baixa os documentos desta fonte; a próxima coleta dela enfileira o que
+    // faltar.
+    log('documento_fora_da_nuvem', { imovelId, fonte })
+    return { situacao: 'fora_da_nuvem' }
+  }
   if (
     !(FONTES_COLETADAS as readonly string[]).includes(fonte) ||
     !(await flagLigada(ambiente.DB, `coletor_${fonte}`))

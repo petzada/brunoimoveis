@@ -47,10 +47,25 @@ export type AmbienteDaColeta = Pick<
   | 'FILA_DOCUMENTOS'
   | 'FILA_ANALISE'
   | 'UFS_ATIVAS'
+  | 'COLETA_FORA_DA_NUVEM'
   | 'TELEGRAM_BOT_TOKEN'
   | 'TELEGRAM_CHAT_ID'
   | 'TELEGRAM_BASE_URL'
 >
+
+/**
+ * A fonte é coletada fora da Cloudflare (`COLETA_FORA_DA_NUVEM`)? Aí o motor na nuvem não faz
+ * nenhuma requisição a ela; a máquina do fundador roda a coleta sem essa variável.
+ */
+export function coletaForaDaNuvem(
+  ambiente: Pick<AmbienteDoMotor, 'COLETA_FORA_DA_NUVEM'>,
+  fonte: string,
+): boolean {
+  return (ambiente.COLETA_FORA_DA_NUVEM ?? '')
+    .split(',')
+    .map((nome) => nome.trim())
+    .includes(fonte)
+}
 
 /** UFs de `UFS_ATIVAS` (`"SP"`, `"SP,RJ"`). */
 export function ufsAtivas(texto: string | undefined): string[] {
@@ -101,7 +116,7 @@ export interface ResumoDosDocumentos {
 }
 
 export type ResultadoDaColeta =
-  | { situacao: 'desligada' | 'sem_coletor' }
+  | { situacao: 'desligada' | 'sem_coletor' | 'fora_da_nuvem' }
   | { situacao: 'bloqueada'; motivo: string }
   | {
       situacao: 'concluida' | 'queda_de_volume'
@@ -238,6 +253,10 @@ export async function executarColeta(
   const agora = dependencias.agora ?? (() => new Date())
   const log = dependencias.log ?? logPadrao
 
+  if (coletaForaDaNuvem(ambiente, fonte)) {
+    log('coleta_fora_da_nuvem', { fonte })
+    return { situacao: 'fora_da_nuvem' }
+  }
   if (!(await flagLigada(ambiente.DB, `coletor_${fonte}`))) {
     log('coletor_desligado', { fonte })
     return { situacao: 'desligada' }

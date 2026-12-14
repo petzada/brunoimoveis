@@ -147,9 +147,21 @@ Conferências depois do deploy:
 
 ## 7. Carga inicial de São Paulo
 
-1. **Coleta da Caixa:** a flag `coletor_caixa` nasce ligada (migration 0002). A rotina das **05:00** (São Paulo)
-   do motor confere o `robots.txt`, baixa o CSV de SP e enfileira os documentos (editais SFI e matrículas,
-   1 req/s). Não há gatilho manual em produção: basta esperar a primeira 05:00 depois do deploy.
+1. **Coleta da Caixa — pela máquina do fundador (decisão de 14/12/2026):** a Caixa responde **403** aos IPs da
+   Cloudflare (o `robots.txt` já é barrado; o motor parou a fonte e desligou a flag, como manda a regra 5). Não
+   se contorna: o mesmo download diário do CSV público sai da máquina do fundador, com as mesmas regras
+   (`robots.txt`, 1 req/s, 302/403/captcha = parar). `COLETA_FORA_DA_NUVEM=caixa` no `motor/wrangler.jsonc`
+   impede o motor na nuvem de bater na Caixa (rotina, fila `coleta` e fila `documentos`).
+   - Rodar à mão: `pnpm coleta:maquina [--documentos N]` (padrão 400 matrículas por execução, para espalhar o
+     custo da análise). Usa o D1, o R2 e as filas de produção por bindings remotos
+     (`scripts/coleta-pela-maquina/wrangler.jsonc`) e o login do wrangler. Segredos em
+     `.dados-locais/coleta-producao.vars` (`CHAVE_CIFRA_PII` de produção, `TELEGRAM_BOT_TOKEN`,
+     `TELEGRAM_CHAT_ID`).
+   - Agendar: `powershell -ExecutionPolicy Bypass -File scripts\coleta-pela-maquina\agendar.ps1 [-Hora 07:00]`
+     (tarefa "Leiloes - coleta da Caixa"; PC desligado no horário → roda quando ligar). Log em
+     `.dados-locais/coleta-pela-maquina/AAAA-MM-DD.log`.
+   - Bloqueio também a partir da máquina: a flag `coletor_caixa` desliga e a equipe é alertada no Telegram.
+     Religar é decisão do fundador.
 2. **Análise em lote:** os documentos prontos pedem `analise` (modo lote, Batch API); a rotina de 30 em 30 min
    envia e coleta os lotes. Acompanhe custos em `/interno` (custos de IA) e o alerta de US$ 20/dia.
 3. **Geocodificação offline (máquina do fundador, depois da 1ª coleta):**
