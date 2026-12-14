@@ -186,7 +186,10 @@ export async function analisesDoCatalogo(d1: D1Database, ids: string[]): Promise
   const linhas: LinhaAnalise[] = []
   for (let i = 0; i < unicos.length; i += IDS_POR_INSTRUCAO) {
     linhas.push(
-      ...(await escopo.selecionar(analise, inArray(analise.id, unicos.slice(i, i + IDS_POR_INSTRUCAO)))),
+      ...(await escopo.selecionar(
+        analise,
+        inArray(analise.id, unicos.slice(i, i + IDS_POR_INSTRUCAO)),
+      )),
     )
   }
   return linhas
