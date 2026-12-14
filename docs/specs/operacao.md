@@ -61,6 +61,10 @@ Variáveis não secretas (em `wrangler.jsonc`): `MAPA_ESTILO_URL` (padrão: esti
   de privacidade declara o rastreio (seção de cookies e fornecedores). A manutenção diária só confere e registra a
   situação no resumo (`conferirRastreioDaMillionSend`, `GET /domains`: `ligado`, `desligado`, `dominio_ausente` ou
   `erro`), sem alertar a equipe e sem mudar a configuração externa (#87, #89).
+- Link mágico pelo rastreio de clique (decisão do fundador, 14/12/2026, risco aceito; #96): com o `click_tracking`
+  ligado, o link de login passa pelo redirecionador da MillionSend antes de chegar ao `/api/auth`. Nada muda no
+  código. Motivos: a MillionSend já recebe o e-mail inteiro (com o link) de qualquer jeito, por ser quem envia; o
+  token vale 15 minutos e é de uso único; e o Garimpo usa o mesmo domínio com a mesma configuração.
 - O LLM recebe só o texto mascarado (seção 2 de analise.md). A Anthropic e a OpenRouter entram como operadoras na
   política de privacidade.
 - Os textos legais (D12) — termos de uso, política de privacidade, aviso de "não é recomendação" e LIA — ficam em
