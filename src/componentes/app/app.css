@@ -2064,6 +2064,23 @@
   .maplibregl-ctrl-attrib {
     font-size: 11px;
   }
+  .mapa-fora {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 96px;
+    z-index: 3;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  @media (min-width: 1024px) {
+    .mapa-fora {
+      bottom: 16px;
+      right: auto;
+    }
+  }
 
   @media (max-width: 1023.98px) {
     .vista-mapa .feed-so-lista {
@@ -2960,5 +2977,51 @@
     background: var(--color-surface);
     margin-left: calc(-1 * var(--space-4));
     margin-right: calc(-1 * var(--space-4));
+  }
+
+  /* Blocos da ficha da fatia 3 (mockup fatia3-mapa: mercado e processos) */
+  .bloco {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+  }
+  .mercado h3,
+  .processos h3 {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .bloco .fonte {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-text-muted);
+  }
+  .proc {
+    display: grid;
+    gap: 4px;
+    padding: 12px 0;
+  }
+  .proc + .proc {
+    border-top: 1px solid var(--color-divider);
+  }
+  .proc .cnj {
+    font-family: ui-monospace, 'Geist Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .proc dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .proc dt {
+    color: var(--color-text-muted);
+  }
+  .proc dd {
+    margin: 0;
   }
 }

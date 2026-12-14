@@ -58,6 +58,13 @@ export interface MercadoDaFicha {
   lanceM2Centavos: number | null
   /** Área usada pelas regras (privativa, senão total). */
   areaM2: number | null
+  /**
+   * Área privativa que entra no valor de venda e no aluguel: a privativa, ou a total ×
+   * `fator_area_privativa` quando o imóvel só tem a total (decisão de 14/12/2026).
+   */
+  areaPrivativaM2: number | null
+  /** `true` quando a área privativa foi estimada pela total. */
+  areaEstimada: boolean
   /** Valor de venda usado na margem (ajuste, ITBI × área ou avaliação). */
   valorDeVendaCentavos: number | null
   /** Sem o ajuste do usuário (o "era R$ … pelo ITBI"); só quando a origem é `usuario`. */
@@ -84,7 +91,12 @@ export function mercadoDaFicha(
   padrao: ResultadoFinanceiro | null,
 ): MercadoDaFicha {
   const { mercado } = entrada
-  const area = areaDasRegras(entrada)?.valor ?? null
+  const areaDaEntrada = areaDasRegras(entrada)
+  const area = areaDaEntrada?.valor ?? null
+  const areaEstimada = areaDaEntrada?.tipo === 'total'
+  const fator = entrada.premissas.numeros.fator_area_privativa
+  const areaPrivativaM2 =
+    area === null ? null : areaEstimada ? Math.round(area * fator * 10) / 10 : area
   const lance = financeiro ? lanceDoCalculo(financeiro) : (entrada.imovel.precoCentavos ?? null)
   const distrito = mercado.distritoMercado || null
   return {
@@ -99,8 +111,10 @@ export function mercadoDaFicha(
       mercado.medianaArrematacaoM2Centavos && mercado.nArrematacao
         ? { medianaM2Centavos: mercado.medianaArrematacaoM2Centavos, n: mercado.nArrematacao }
         : null,
-    lanceM2Centavos: lance !== null && area ? Math.round(lance / area) : null,
+    lanceM2Centavos: lance !== null && areaPrivativaM2 ? Math.round(lance / areaPrivativaM2) : null,
     areaM2: area,
+    areaPrivativaM2,
+    areaEstimada,
     valorDeVendaCentavos: financeiro?.valorMercadoCentavos ?? null,
     valorDeVendaSemAjusteCentavos:
       financeiro?.valorMercadoOrigem === 'usuario' ? (padrao?.valorMercadoCentavos ?? null) : null,

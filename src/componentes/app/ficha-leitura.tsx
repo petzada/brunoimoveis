@@ -11,6 +11,7 @@ import type { StatusCampo } from '@shared/contratos/dominio'
 import { cx } from './classes'
 import { dataCompleta, diaMes } from './formato'
 import { Icone } from './icone'
+import { MarkdownCurto } from './markdown-curto'
 import { pedacosDaTela } from './mascara'
 import { AVISO_LEGAL, Aviso } from './pecas'
 import type {
@@ -464,9 +465,7 @@ export function SemLeitura({
           <p className="caption muted" style={{ fontWeight: 600 }}>
             Regras gerais · {nomeModalidade}
           </p>
-          <p className="small" style={{ whiteSpace: 'pre-line' }}>
-            {regraModalidade.texto}
-          </p>
+          <MarkdownCurto md={regraModalidade.texto} />
           <span className="selo selo-sm s-neutro">
             Regra da modalidade
             {regraModalidade.revisadoEm

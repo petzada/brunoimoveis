@@ -275,6 +275,7 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
               estiloUrl={sessao.ambiente.MAPA_ESTILO_URL || null}
               rotuloDaFolha={rotuloDaFolha(feed)}
               linkDaLista={linkDaLista}
+              totalNaAba={feed.contagens[feed.filtros.resultado]}
               vistaMapa={mapaAberto}
             />
           </section>

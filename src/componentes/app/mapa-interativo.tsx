@@ -43,7 +43,12 @@ interface Props {
   /** Folha de baixo no celular: "23 imóveis cabem" + "Ver lista". */
   rotuloDaFolha: string
   linkDaLista: string
+  /** Quantos imóveis a aba tem na lista (para "N ficam fora do mapa" quando falta coordenada). */
+  totalNaAba?: number
 }
+
+/** Depois disto sem os pinos, o mapa avisa que a conexão está lenta (mockup fatia3, estado 2). */
+const ESPERA_LENTA_MS = 4000
 
 function rotuloDoPino(pin: PinDoMapa): string {
   const valor = pin.precisaTerCentavos ?? pin.precoCentavos
@@ -60,6 +65,7 @@ export default function MapaInterativo({
   estiloUrl,
   rotuloDaFolha,
   linkDaLista,
+  totalNaAba,
 }: Props) {
   const mapa = useRef<MapRef>(null)
   // Pinos e erro guardados com a consulta que os trouxe: trocar de aba ou filtro zera sem efeito.
@@ -72,6 +78,13 @@ export default function MapaInterativo({
   const selecionado = escolhido && pins?.some((p) => p.id === escolhido) ? escolhido : null
   const [cards, setCards] = useState<Record<string, CardDoFeed | 'erro'>>({})
   const enquadradoPara = useRef<string | null>(null)
+  const [lentoPara, setLentoPara] = useState<string | null>(null)
+  const lento = lentoPara === consulta && pins === null && !erro
+
+  useEffect(() => {
+    const espera = setTimeout(() => setLentoPara(consulta), ESPERA_LENTA_MS)
+    return () => clearTimeout(espera)
+  }, [consulta])
 
   // Pinos da aba e dos filtros atuais, página a página (cursor pelo id).
   useEffect(() => {
@@ -177,6 +190,12 @@ export default function MapaInterativo({
     return () => window.removeEventListener('keydown', fechar)
   }, [])
 
+  /** "Afastar o mapa": volta a enquadrar todos os pinos da aba. */
+  function afastar() {
+    enquadradoPara.current = null
+    atualizarVisao()
+  }
+
   function aproximar(grupo: ClusterFeature<AnyProps>) {
     const [lng, lat] = grupo.geometry.coordinates as [number, number]
     const zoom = Math.min(indice.getClusterExpansionZoom(grupo.properties.cluster_id), 17)
@@ -255,6 +274,49 @@ export default function MapaInterativo({
           )
         })}
       </MapaBase>
+
+      {lento && (
+        <div className="mapa-erro card flutua small" role="status">
+          <strong>Carregando o mapa…</strong> A conexão está lenta. A lista já está pronta.{' '}
+          <Link href={linkDaLista}>Ver a lista</Link>
+        </div>
+      )}
+
+      {pins && pins.length === 0 && (
+        <div className="mapa-erro card flutua small" role="status" data-testid="mapa-vazio">
+          <strong>Nenhum imóvel desta aba tem endereço no mapa</strong>
+          {totalNaAba ? (
+            <>
+              {' '}
+              {totalNaAba === 1 ? 'O único fica' : `Os ${totalNaAba} ficam`} só na lista: o edital
+              não traz o número da rua. <Link href={linkDaLista}>Ver na lista</Link>
+            </>
+          ) : (
+            <>
+              {' '}
+              Troque de aba ou de filtro. <Link href={linkDaLista}>Ver a lista</Link>
+            </>
+          )}
+        </div>
+      )}
+
+      {pins && pins.length > 0 && visao && grupos.length === 0 && !selecionado && (
+        <div className="mapa-erro card flutua small" role="status">
+          <strong>Nenhum imóvel nesta área do mapa</strong>{' '}
+          <button type="button" className="link-botao" onClick={afastar}>
+            Afastar o mapa
+          </button>
+        </div>
+      )}
+
+      {pins && pins.length > 0 && totalNaAba !== undefined && totalNaAba > pins.length && (
+        <p className="mapa-fora caption" data-testid="fora-do-mapa">
+          {totalNaAba - pins.length === 1
+            ? '1 imóvel sem endereço exato está só na lista.'
+            : `${totalNaAba - pins.length} imóveis sem endereço exato estão só na lista.`}{' '}
+          <Link href={linkDaLista}>Ver na lista</Link>
+        </p>
+      )}
 
       {erro && (
         <p className="mapa-erro card flutua small" role="alert">

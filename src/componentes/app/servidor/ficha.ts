@@ -97,6 +97,8 @@ export interface Ficha {
   }
   /** Está nos favoritos do usuário (o coração da ficha). */
   favorito: boolean
+  /** Para o bloco "Quanto rende de aluguel": a meta e as premissas da conta. */
+  aluguel: { yieldAlvo: number; vacanciaMeses: number; administracao: number }
 }
 
 /** Ajustes do usuário naquele imóvel. */
@@ -237,6 +239,11 @@ export async function carregarFicha(
         pesada: premissas.numeros.reforma_pesada_m2,
       },
       padrao: premissas.reformaPadrao,
+    },
+    aluguel: {
+      yieldAlvo: perfil.yieldAlvo ?? premissas.numeros.yield_alvo_padrao,
+      vacanciaMeses: premissas.numeros.vacancia_meses_ano,
+      administracao: premissas.numeros.administracao_aluguel,
     },
     favorito: favoritos.has(imovelId),
   }
