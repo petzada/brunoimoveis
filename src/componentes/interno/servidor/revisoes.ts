@@ -99,7 +99,10 @@ export async function listarRevisoes(
   const imoveis: Linha<typeof imovel>[] = []
   for (let i = 0; i < ids.length; i += IDS_POR_INSTRUCAO) {
     imoveis.push(
-      ...(await global(d1).selecionar(imovel, inArray(imovel.id, ids.slice(i, i + IDS_POR_INSTRUCAO)))),
+      ...(await global(d1).selecionar(
+        imovel,
+        inArray(imovel.id, ids.slice(i, i + IDS_POR_INSTRUCAO)),
+      )),
     )
   }
   const porId = new Map(imoveis.map((linha) => [linha.id, linha]))

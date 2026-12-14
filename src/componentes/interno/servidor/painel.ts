@@ -28,6 +28,7 @@ import {
 } from '@shared/db/painel'
 import { gravarFlag, listarFlags, type EstadoDaFlag } from '@shared/flags'
 import { convidar, type ResultadoDoConvite } from '@shared/notificacoes/convites'
+import { ehPremissaTecnica } from '../premissas-tela'
 import { ErroDoPainel, exigirFundador, type SessaoDoPainel } from './http'
 
 /** Máximo de mensagens num `sendBatch` das Queues da Cloudflare. */
@@ -78,6 +79,8 @@ export async function alterarPremissa(
   pedido: PedidoDePremissa,
   agora?: Date,
 ): Promise<PremissaGravada> {
+  // Parâmetros técnicos (limiar do Jev, alerta de custo, pesos da nota): só o fundador (mockup fatia5).
+  if (ehPremissaTecnica(chave)) exigirFundador(sessao)
   const resultado = await gravarPremissa(sessao.ambiente.DB, chave, pedido, sessao.usuarioId, agora)
   if (!resultado.ok) {
     if (resultado.motivo === 'chave_desconhecida') {

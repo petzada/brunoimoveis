@@ -181,6 +181,28 @@ describe('premissas', () => {
     expect(compatibilidade).toEqual([])
   })
 
+  it('parâmetro técnico (limiar do Jev, pesos): especialista recebe 403, fundador grava', async () => {
+    const esp = await especialista()
+    const recusada = await alterarPremissaRota(
+      pedido('/api/interno/premissas/limiar_jev', 'PUT', { valor: 0.9 }),
+      esp.sessao,
+      comParam('chave', 'limiar_jev'),
+    )
+    expect(recusada.status).toBe(403)
+    expect(await corpo(recusada)).toMatchObject({ erro: MENSAGEM_SO_FUNDADOR })
+    const linha = await global(d1).primeiro(premissa, eq(premissa.chave, 'limiar_jev'))
+    expect(linha?.valor).toBe('0.85')
+
+    const fun = await fundador()
+    const aceita = await alterarPremissaRota(
+      pedido('/api/interno/premissas/peso_risco', 'PUT', { valor: 22 }),
+      fun.sessao,
+      comParam('chave', 'peso_risco'),
+    )
+    expect(aceita.status).toBe(200)
+    expect(await corpo(aceita)).toMatchObject({ valor: '22' })
+  })
+
   it('404 para chave que não existe', async () => {
     const { sessao } = await especialista()
     const resposta = await alterarPremissaRota(
