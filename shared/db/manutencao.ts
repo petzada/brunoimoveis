@@ -283,8 +283,9 @@ export async function contasParaApagar(
  * exclusão): a linha do usuário e, pela cascata, perfis, compatibilidades, ajustes, favoritos, chats,
  * cotas, preferências, itens de alerta, sessões, uploads (documentos e análises) e eventos de
  * rastreio; as notificações endereçadas a ele e as mensagens mortas da fila `notificar` com o e-mail
- * ou o id dele (DLQ, `mensagem_morta.corpo`) também saem. Convite e lista de espera (pelo e-mail)
- * ficam (pedido #82). Devolve se apagou e os arquivos dos uploads, para conferir no R2.
+ * ou o id dele (DLQ, `mensagem_morta.corpo`) também saem, e o e-mail sai do convite e da lista de
+ * espera (pedidos #82 d e #90 a). Só o registro de acesso fica, por 6 meses (Marco Civil, art. 15).
+ * Devolve se apagou e os arquivos dos uploads, para conferir no R2.
  */
 export async function apagarContaMarcada(
   d1: D1Database,
