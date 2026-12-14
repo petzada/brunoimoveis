@@ -52,8 +52,8 @@ export interface ContextoDoModelo {
   /** `URL_BASE` do Worker. */
   urlBase: string
   /**
-   * Endereço de contato citado nos e-mails da conta (`{{emailContato}}`). Hoje é o do remetente
-   * (`EMAIL_REMETENTE`), até o fundador preencher o do encarregado (pedido #88).
+   * Endereço de contato citado nos e-mails da conta (`{{emailContato}}`): o do encarregado,
+   * `EMAIL_DE_CONTATO` de `shared/contratos/legal.ts` (decisão do fundador, 14/12/2026).
    */
   emailContato?: string
   /** Relógio (testes). */

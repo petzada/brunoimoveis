@@ -192,7 +192,7 @@
       "variaveis": {
         "dataExclusao": "apagarEm em São Paulo, com hora, como 13/12/2026 às 14:30.",
         "urlEntrar": "URL_BASE + /entrar.",
-        "emailContato": "E-mail de contato do encarregado ([PREENCHER] na política de privacidade)."
+        "emailContato": "E-mail de contato do encarregado (EMAIL_DE_CONTATO, privacidade@marct.co)."
       }
     },
     {
@@ -203,15 +203,15 @@
       "paragrafos": [
         "Olá,",
         "Como você pediu, apagamos a sua conta e os dados ligados a ela: perfis, favoritos, ajustes, conversas do chat, editais enviados e preferências de alerta.",
-        "Guardamos só o registro de que este e-mail entrou na lista de espera ou recebeu convite (data e versão do aceite). Para remover também esse registro, escreva para {{emailContato}}.",
-        "Este é o último e-mail que enviamos para este endereço. Se quiser voltar, tente entrar de novo com este e-mail; se não der, escreva para {{emailContato}}."
+        "O e-mail também saiu da lista de espera e do convite do beta. Só os registros de acesso (endereço IP, data e hora) ficam guardados por 6 meses, como manda o Marco Civil da Internet, e depois são apagados.",
+        "Este é o último e-mail que enviamos para este endereço. Se quiser voltar, entre de novo na lista de espera; dúvidas, escreva para {{emailContato}}."
       ],
       "botao": null,
       "depoisDoBotao": [],
       "listas": null,
       "rodape": "transacional",
       "variaveis": {
-        "emailContato": "E-mail de contato do encarregado ([PREENCHER] na política de privacidade)."
+        "emailContato": "E-mail de contato do encarregado (EMAIL_DE_CONTATO, privacidade@marct.co)."
       }
     }
   ],

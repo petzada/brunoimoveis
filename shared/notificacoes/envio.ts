@@ -16,7 +16,8 @@ import type { MensagemSaida, Notifier } from '../contratos/portas'
 import { global } from '../db/dono'
 import { notificacao } from '../db/schema'
 import { provedorDeEmailDoAmbiente } from '../email'
-import { enderecoDoRemetente, montarEmail } from '../email/modelos'
+import { montarEmail } from '../email/modelos'
+import { EMAIL_DE_CONTATO } from '../contratos/legal'
 
 type AmbienteDoEnvio = Pick<
   AmbienteComum,
@@ -38,9 +39,8 @@ export function notifierDeEmail(ambiente: AmbienteDoEnvio, opcoes: OpcoesDoEnvio
     async enviar(msg) {
       const email = await montarEmail(msg.modelo, msg.dados, {
         urlBase: ambiente.URL_BASE,
-        ...(ambiente.EMAIL_REMETENTE
-          ? { emailContato: enderecoDoRemetente(ambiente.EMAIL_REMETENTE) }
-          : {}),
+        // Contato e encarregado (textos legais; decisão do fundador, 14/12/2026).
+        emailContato: EMAIL_DE_CONTATO,
       })
       const provedor = provedorDeEmailDoAmbiente(ambiente, { fetch: opcoes.fetch })
       try {

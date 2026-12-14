@@ -270,7 +270,7 @@ describe('contas marcadas para exclusão', () => {
       chaveDeIdempotencia: `conta_apagada:${sai}`,
     })
     // O texto da G cita o contato (o endereço do remetente, até o fundador preencher o encarregado).
-    expect(recebidos[0]!.texto).toContain('leiloes@exemplo.invalid')
+    expect(recebidos[0]!.texto).toContain('privacidade@marct.co')
 
     // Rodar de novo não acha mais nada.
     expect((await rodar()).contas).toBe(0)

@@ -34,6 +34,7 @@ import { doUsuario } from '../../../shared/db/dono'
 import {
   apagarContaMarcada,
   apagarDocumentosDoCatalogo,
+  apagarRegistrosDeAcessoVencidos,
   apagarSessoesVencidas,
   apagarUploads,
   apagarVerificacoesVencidas,
@@ -95,8 +96,10 @@ export interface ResumoDaManutencao {
   rastreio: string
   /** Links mágicos vencidos apagados (`verificacao`). */
   linksVencidos: number
-  /** Sessões vencidas há mais de 6 meses apagadas. */
+  /** Sessões vencidas apagadas. */
   sessoesVencidas: number
+  /** Registros de acesso (IP, data e hora) com mais de 6 meses apagados (Marco Civil, art. 15). */
+  acessosVencidos: number
   /** Objetos órfãos (`pdfs/`, `textos/` sem `documento`) apagados do R2 na varredura. */
   orfaosApagados: number
   /** Etapas que falharam (as outras rodaram). */
@@ -286,6 +289,7 @@ async function etapaAcessos(
 ): Promise<void> {
   resumo.linksVencidos = await apagarVerificacoesVencidas(ambiente.DB, agora)
   resumo.sessoesVencidas = await apagarSessoesVencidas(ambiente.DB, agora)
+  resumo.acessosVencidos = await apagarRegistrosDeAcessoVencidos(ambiente.DB, agora)
 }
 
 /** `pdfs/{sha256}.pdf` ou `textos/{sha256}.json` → o `sha256`; outra chave → `null`. */
@@ -346,6 +350,7 @@ export async function rodarManutencao(
     rastreio: 'nao_conferido',
     linksVencidos: 0,
     sessoesVencidas: 0,
+    acessosVencidos: 0,
     orfaosApagados: 0,
     falhas: [],
   }
