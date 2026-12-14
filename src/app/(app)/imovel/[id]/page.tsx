@@ -442,6 +442,11 @@ function Numeros({ ficha }: { ficha: Ficha }) {
               <dd title={calculo.lanceMaximo.motivo ?? undefined}>
                 {maximo ? moedaCurta(maximo) : 'não alcança'}
               </dd>
+              {maximo && calculo.lanceMaximo.aviso ? (
+                <dd className="nota" data-testid="aviso-lance-maximo">
+                  Pela avaliação do banco, que costuma ser otimista
+                </dd>
+              ) : null}
             </div>
           )}
         </>
@@ -811,6 +816,9 @@ function Custos({
               : (calculo.lanceMaximo.motivo ?? 'não alcança')}
           </strong>
         </div>
+        {calculo.lanceMaximo.lanceCentavos && calculo.lanceMaximo.aviso ? (
+          <p className="caption">{calculo.lanceMaximo.aviso}</p>
+        ) : null}
         {financeiro.valorMercadoOrigem === 'usuario' && contexto.ajustes.valorMercadoCentavos && (
           <p className="caption">
             Valor de mercado informado por você.{' '}

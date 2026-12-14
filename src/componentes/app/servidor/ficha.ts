@@ -21,6 +21,7 @@ import { doUsuario, global } from '@shared/db/dono'
 import { carregarPremissas } from '@shared/db/premissas'
 import { ajusteUsuario, compatibilidade, imovel, regraModalidade } from '@shared/db/schema'
 import { avaliarCompatibilidade, lanceMaximo } from '@shared/regras'
+import { AVISO_LANCE_PELA_AVALIACAO } from '@shared/regras/lance-maximo'
 import { pedirRecalculo } from '@shared/notificacoes/compatibilidade'
 import { rastrear } from '@shared/rastreio'
 import { etapaDoLeilao, nomeDaModalidade, tituloDoImovel } from '../formato'
@@ -39,7 +40,11 @@ export type { EstadoDaAnalise } from './leitura'
 /** Funções da frente C (injetáveis nos testes, enquanto C não entrega o corpo real). */
 export interface Regras {
   avaliarCompatibilidade: (e: EntradaRegras) => Compatibilidade
-  lanceMaximo: (e: EntradaRegras) => { lanceCentavos: number | null; motivo?: string }
+  lanceMaximo: (e: EntradaRegras) => {
+    lanceCentavos: number | null
+    motivo?: string
+    aviso?: string
+  }
 }
 const REGRAS_REAIS: Regras = { avaliarCompatibilidade, lanceMaximo }
 
@@ -82,7 +87,8 @@ export interface Ficha {
     financeiro: ResultadoFinanceiro
     /** Sem os ajustes do usuário (só quando há ajuste). */
     padrao: ResultadoFinanceiro | null
-    lanceMaximo: { lanceCentavos: number | null; motivo: string | null }
+    /** `aviso`: ressalva do lance encontrado (mercado pela avaliação do banco, que é otimista). */
+    lanceMaximo: { lanceCentavos: number | null; motivo: string | null; aviso: string | null }
     origem: 'calculado' | 'gravado'
   } | null
   ajustes: AjustesUsuario
@@ -169,7 +175,11 @@ export async function carregarFicha(
       motivos: atual.motivos,
       financeiro: atual.financeiro,
       padrao,
-      lanceMaximo: { lanceCentavos: maximo.lanceCentavos, motivo: maximo.motivo ?? null },
+      lanceMaximo: {
+        lanceCentavos: maximo.lanceCentavos,
+        motivo: maximo.motivo ?? null,
+        aviso: maximo.aviso ?? null,
+      },
       origem: 'calculado',
     }
   } catch (erro) {
@@ -185,7 +195,16 @@ export async function carregarFicha(
         motivos: gravada.motivos,
         financeiro,
         padrao: null,
-        lanceMaximo: { lanceCentavos: financeiro.lanceMaximoCentavos ?? null, motivo: null },
+        lanceMaximo: {
+          lanceCentavos: financeiro.lanceMaximoCentavos ?? null,
+          motivo: null,
+          aviso:
+            financeiro.lanceMaximoCentavos !== undefined &&
+            financeiro.valorMercadoOrigem === 'avaliacao' &&
+            perfil.objetivo !== 'alugar'
+              ? AVISO_LANCE_PELA_AVALIACAO
+              : null,
+        },
         origem: 'gravado',
       }
     }

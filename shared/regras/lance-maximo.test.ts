@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { calcular } from './financeiro'
 import { lanceMaximo } from './index'
-import { MOTIVO_MORAR_SEM_MERCADO, PASSO_LANCE } from './lance-maximo'
+import { AVISO_LANCE_PELA_AVALIACAO, MOTIVO_MORAR_SEM_MERCADO, PASSO_LANCE } from './lance-maximo'
 import { fazerEntrada, type Sobre } from './testes/fabricas'
 
 const margem = (sobre: Sobre, lance: number) =>
@@ -64,6 +64,29 @@ describe('lance máximo para a margem-alvo (C4)', () => {
         fazerEntrada({ perfil: { objetivo: 'morar' }, imovel: { avaliacaoCentavos: undefined } }),
       ),
     ).toEqual({ lanceCentavos: null, motivo: MOTIVO_MORAR_SEM_MERCADO })
+  })
+
+  it('mercado pela avaliação do banco: o lance máximo vem com o aviso de que ela é otimista', () => {
+    const morar = fazerEntrada({ perfil: { objetivo: 'morar' }, mercado: {} })
+    expect(calcular(morar).resultado.valorMercadoOrigem).toBe('avaliacao')
+    const r = lanceMaximo(morar)
+    expect(r.lanceCentavos).not.toBeNull()
+    expect(r.aviso).toBe(AVISO_LANCE_PELA_AVALIACAO)
+    // Com o mercado informado pelo usuário, o aviso some.
+    const ajustado = lanceMaximo(
+      fazerEntrada({
+        perfil: { objetivo: 'morar' },
+        mercado: {},
+        ajustes: { valorMercadoCentavos: 45_000_000 },
+      }),
+    )
+    expect(ajustado.lanceCentavos).not.toBeNull()
+    expect(ajustado.aviso).toBeUndefined()
+    // Sem lance máximo, só o motivo (nada de aviso).
+    const semLance = lanceMaximo(
+      fazerEntrada({ mercado: {}, imovel: { avaliacaoCentavos: 21_000_000 } }),
+    )
+    if (semLance.lanceCentavos === null) expect(semLance.aviso).toBeUndefined()
   })
 
   it('sem valor de mercado ou sem preço: sem lance máximo, com motivo', () => {

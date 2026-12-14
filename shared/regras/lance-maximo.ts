@@ -12,11 +12,28 @@ const MAX_DOBRAS = 20
 
 export const MOTIVO_MORAR_SEM_MERCADO = 'Sem valor de mercado para comparar o custo total.'
 
-export function buscarLanceMaximo(
-  e: EntradaRegras,
-  base: Calculo = calcular(e),
-): { lanceCentavos: number | null; motivo?: string } {
+/**
+ * Aviso que acompanha o lance máximo quando o valor de mercado veio da avaliação do banco (sem vendas
+ * no distrito para comparar e sem ajuste do usuário): a avaliação costuma ser otimista, e o lance
+ * máximo, que se mede contra ela, também.
+ */
+export const AVISO_LANCE_PELA_AVALIACAO =
+  'Calculado sobre a avaliação do banco, que costuma ser otimista: o lance máximo real pode ser menor.'
+
+export interface LanceMaximo {
+  lanceCentavos: number | null
+  /** Por que não há lance máximo (quando `lanceCentavos` é `null`). */
+  motivo?: string
+  /** Ressalva sobre o lance encontrado (hoje: mercado pela avaliação do banco). */
+  aviso?: string
+}
+
+export function buscarLanceMaximo(e: EntradaRegras, base: Calculo = calcular(e)): LanceMaximo {
   const objetivo = e.perfil.objetivo
+  const encontrado = (lanceCentavos: number): LanceMaximo =>
+    base.resultado.valorMercadoOrigem === 'avaliacao' && objetivo !== 'alugar'
+      ? { lanceCentavos, aviso: AVISO_LANCE_PELA_AVALIACAO }
+      : { lanceCentavos }
   const revender = objetivo === 'revender'
   const morar = objetivo === 'morar'
   const minimo = base.lanceMinimo
@@ -63,7 +80,7 @@ export function buscarLanceMaximo(
   let atingiu = minimo
   let falhou = Math.max(minimo * 2, minimo + PASSO_LANCE)
   for (let dobras = 0; atinge(falhou); dobras++) {
-    if (dobras >= MAX_DOBRAS) return { lanceCentavos: falhou - (falhou % PASSO_LANCE) }
+    if (dobras >= MAX_DOBRAS) return encontrado(falhou - (falhou % PASSO_LANCE))
     atingiu = falhou
     falhou *= 2
   }
@@ -76,5 +93,5 @@ export function buscarLanceMaximo(
     if (atinge(meio * PASSO_LANCE)) baixo = meio
     else alto = meio
   }
-  return { lanceCentavos: Math.max(minimo, baixo * PASSO_LANCE) }
+  return encontrado(Math.max(minimo, baixo * PASSO_LANCE))
 }
