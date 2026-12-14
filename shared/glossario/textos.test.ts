@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { VALIDADE_DO_LINK_MIN } from '@shared/email/link-magico'
 import { INTERVALO_PADRAO_MS, INTERVALO_POR_DOMINIO_MS, USER_AGENT } from '@shared/coleta/rede'
 import { NOME_DO_ROBO } from '@shared/coleta/robots'
+import { EMAIL_DE_CONTATO } from '@shared/contratos/legal'
 import emails from '../../docs/conteudo/emails.json'
 import robo from '../../docs/conteudo/robo.json'
 import { DADO_PESSOAL, LINGUAGEM_PROIBIDA, NOMES_DE_LEILOEIROS, achados } from './conteudo-teste'
@@ -137,9 +138,16 @@ describe('página /robo (G4)', () => {
     expect(pagina.textoMd).toContain(`1 pedido a cada ${INTERVALO_PADRAO_MS / 1000} segundos`)
   })
 
+  it('o horário é o da coleta pela máquina (uma vez por dia, pela manhã) e o robô para no bloqueio', () => {
+    expect(pagina.textoMd).toContain('uma coleta por dia, pela manhã')
+    expect(pagina.textoMd).not.toMatch(/madrugada|a partir das 5h/)
+    expect(pagina.textoMd).toMatch(/captcha[^.]*o robô para naquele site/)
+    expect(pagina.textoMd).toContain('ninguém tenta contornar')
+  })
+
   it('explica como pedir para parar e quem contatar', () => {
     expect(pagina.textoMd).toMatch(/Disallow: \//)
-    expect(pagina.textoMd).toMatch(/\[PREENCHER: e-mail de contato\]/)
-    expect(pagina.textoMd.startsWith('> **Rascunho')).toBe(true)
+    expect(pagina.textoMd).toContain(EMAIL_DE_CONTATO)
+    expect(pagina.textoMd).not.toMatch(/PREENCHER|Rascunho/)
   })
 })

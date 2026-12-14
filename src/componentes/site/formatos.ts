@@ -54,3 +54,9 @@ export function tempoDesde(iso: string, agora: Date = new Date()): string | null
 export function contagem(valor: number): string {
   return inteiro.format(valor)
 }
+
+/** Data sem hora (`AAAA-MM-DD`, versão de um texto) como "14/12/2026", sem passar por fuso. */
+export function dataDoDia(iso: string): string {
+  const [ano, mes, dia] = iso.slice(0, 10).split('-')
+  return ano && mes && dia ? `${dia}/${mes}/${ano}` : iso
+}

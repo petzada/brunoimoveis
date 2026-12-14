@@ -34,6 +34,7 @@ import { doUsuario } from '../../../shared/db/dono'
 import {
   apagarContaMarcada,
   apagarDocumentosDoCatalogo,
+  apagarRegistrosDeAcessoVencidos,
   apagarSessoesVencidas,
   apagarUploads,
   apagarVerificacoesVencidas,
@@ -45,7 +46,7 @@ import {
   uploadsVencidos,
   type ArquivosDoDocumento,
 } from '../../../shared/db/manutencao'
-import { alertarEquipe, type Telegram } from '../../../shared/alertas-equipe'
+import type { Telegram } from '../../../shared/alertas-equipe'
 import { conferirRastreioDaMillionSend } from '../../../shared/email/millionsend'
 import { mensagemDeContaApagada } from '../../../shared/notificacoes/conta'
 
@@ -90,13 +91,15 @@ export interface ResumoDaManutencao {
   emailsNaoEnviados: number
   /**
    * Rastreio da MillionSend no domínio do remetente (`conferirRastreioDaMillionSend`): `desligado`,
-   * `ligado` (alerta à equipe), `dominio_ausente` (alerta), `erro` ou `sem_configuracao`.
+   * `ligado`, `dominio_ausente`, `erro` ou `sem_configuracao` (só registro, sem alerta).
    */
   rastreio: string
   /** Links mágicos vencidos apagados (`verificacao`). */
   linksVencidos: number
-  /** Sessões vencidas há mais de 6 meses apagadas. */
+  /** Sessões vencidas apagadas. */
   sessoesVencidas: number
+  /** Registros de acesso (IP, data e hora) com mais de 6 meses apagados (Marco Civil, art. 15). */
+  acessosVencidos: number
   /** Objetos órfãos (`pdfs/`, `textos/` sem `documento`) apagados do R2 na varredura. */
   orfaosApagados: number
   /** Etapas que falharam (as outras rodaram). */
@@ -240,12 +243,11 @@ async function etapaContas(
 }
 
 /**
- * Rastreio de abertura e clique no domínio do remetente (operacao.md §4: "e-mail sem rastreador").
- * A API de envio da MillionSend não tem campo por e-mail; o rastreio é do domínio
- * (`open_tracking`/`click_tracking`, desligados por padrão). Só confere: se alguém ligou no painel,
- * alerta a equipe (Telegram) para desligar lá; a manutenção não muda configuração externa sozinha.
- * Sem chave (local sem simulador) não confere; chave sem permissão de ler domínios fica no resumo
- * (`erro`), sem falhar a manutenção nem alertar todo dia.
+ * Rastreio de abertura e clique no domínio do remetente. Decisão do fundador (14/12/2026): o
+ * rastreio fica LIGADO no domínio `marct.co` (compartilhado com outro produto) e a política de
+ * privacidade o declara (operacao.md §4). A manutenção só confere e registra a situação no resumo
+ * (`desligado`, `ligado`, `dominio_ausente`, `erro`, `sem_configuracao`), sem alertar a equipe e
+ * sem mudar a configuração externa.
  */
 async function etapaRastreio(
   ambiente: AmbienteDaManutencao,
@@ -272,19 +274,12 @@ async function etapaRastreio(
     return
   }
   resumo.rastreio = conferido.situacao
-  if (conferido.situacao !== 'desligado') {
-    await alertarEquipe(
-      'rastreio_email',
-      {
-        dominio: conferido.dominio,
-        situacao: conferido.situacao,
-        abertura: conferido.abertura,
-        clique: conferido.clique,
-      },
-      ambiente,
-      opcoes.telegram,
-    )
-  }
+  console.log('manutenção: rastreio da MillionSend', {
+    dominio: conferido.dominio,
+    situacao: conferido.situacao,
+    abertura: conferido.abertura,
+    clique: conferido.clique,
+  })
 }
 
 async function etapaAcessos(
@@ -294,6 +289,7 @@ async function etapaAcessos(
 ): Promise<void> {
   resumo.linksVencidos = await apagarVerificacoesVencidas(ambiente.DB, agora)
   resumo.sessoesVencidas = await apagarSessoesVencidas(ambiente.DB, agora)
+  resumo.acessosVencidos = await apagarRegistrosDeAcessoVencidos(ambiente.DB, agora)
 }
 
 /** `pdfs/{sha256}.pdf` ou `textos/{sha256}.json` → o `sha256`; outra chave → `null`. */
@@ -354,6 +350,7 @@ export async function rodarManutencao(
     rastreio: 'nao_conferido',
     linksVencidos: 0,
     sessoesVencidas: 0,
+    acessosVencidos: 0,
     orfaosApagados: 0,
     falhas: [],
   }

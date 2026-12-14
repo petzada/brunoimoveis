@@ -292,6 +292,7 @@ describe('/api/imoveis/:id', () => {
     expect(semAjuste.calculo?.lanceMaximo).toEqual({
       lanceCentavos: null,
       motivo: 'nem o lance mínimo atinge sua margem',
+      aviso: null,
     })
     expect(semAjuste.analise).toMatchObject({ estado: 'sem_analise', temEdital: false })
 

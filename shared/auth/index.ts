@@ -20,6 +20,7 @@ import { ehPapel, type Papel } from '../contratos/conta'
 import type { AmbienteDaWeb } from '../contratos/ambiente'
 import { novoId } from '../contratos/ids'
 import { entreUsuarios, global } from '../db/dono'
+import { registrarAcesso } from '../db/manutencao'
 import { convite, usuario } from '../db/schema'
 import { provedorDeEmailDoAmbiente } from '../email'
 import { VALIDADE_DO_LINK_MIN } from '../email/link-magico'
@@ -218,6 +219,13 @@ export function criarAuth(ambiente: AmbienteDoLogin, opcoes: OpcoesDoLogin = {})
         create: {
           async after(criada) {
             await cancelarExclusaoAoEntrar(d1, criada.userId)
+            // Registro de acesso do Marco Civil (art. 15): IP, data e hora, guardados 6 meses.
+            // Melhor esforço: o login não para se a gravação falhar.
+            await registrarAcesso(d1, criada.userId, criada.ipAddress).catch((erro: unknown) =>
+              console.error('auth: registro de acesso não gravado', {
+                erro: erro instanceof Error ? erro.message : String(erro),
+              }),
+            )
           },
         },
       },

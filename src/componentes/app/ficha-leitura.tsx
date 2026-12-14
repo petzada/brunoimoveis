@@ -11,6 +11,7 @@ import type { StatusCampo } from '@shared/contratos/dominio'
 import { cx } from './classes'
 import { dataCompleta, diaMes } from './formato'
 import { Icone } from './icone'
+import { MarkdownCurto } from './markdown-curto'
 import { pedacosDaTela } from './mascara'
 import { AVISO_LEGAL, Aviso } from './pecas'
 import type {
@@ -105,7 +106,8 @@ export function SeloDoStatus({
           <strong>Ainda não temos certeza desta informação</strong>
           <p>
             Duas leituras automáticas do documento chegaram a respostas diferentes. Contamos como
-            risco até um especialista da equipe conferir; a ficha se atualiza sozinha.
+            risco até um especialista da equipe conferir, normalmente em até 1 dia útil; a ficha se
+            atualiza sozinha.
           </p>
           {oQueConferir && (
             <p>
@@ -136,7 +138,18 @@ const MARCA_DO_NIVEL = {
   baixo: { icone: 'info', texto: 'Risco baixo' },
 } as const
 
-function ItemDeRisco({ risco, linkDaPagina }: { risco: RiscoDaTela; linkDaPagina: LinkDaPagina }) {
+/** Endereço da aba Pergunte com a pergunta já escrita ("Perguntar sobre isso"). */
+export type LinkDePergunta = (pergunta: string) => string
+
+function ItemDeRisco({
+  risco,
+  linkDaPagina,
+  linkDePergunta,
+}: {
+  risco: RiscoDaTela
+  linkDaPagina: LinkDaPagina
+  linkDePergunta?: LinkDePergunta
+}) {
   const marca = MARCA_DO_NIVEL[risco.nivel]
   return (
     <div className={cx('risco', risco.nivel)} data-testid="risco">
@@ -175,6 +188,15 @@ function ItemDeRisco({ risco, linkDaPagina }: { risco: RiscoDaTela; linkDaPagina
           A leitura e a conferência discordaram. Contamos como risco até um especialista revisar.
         </p>
       )}
+      {linkDePergunta && risco.status !== 'verificado' && (
+        <Link
+          className="caption"
+          href={linkDePergunta(`O que os documentos dizem sobre: ${risco.titulo.toLowerCase()}?`)}
+          scroll={false}
+        >
+          Perguntar sobre isso
+        </Link>
+      )}
     </div>
   )
 }
@@ -188,10 +210,12 @@ function contagem(riscos: RiscoDaTela[]) {
 export function AbaRiscos({
   leitura,
   linkDaPagina,
+  linkDePergunta,
   semLeitura,
 }: {
   leitura: LeituraDaFicha
   linkDaPagina: LinkDaPagina
+  linkDePergunta?: LinkDePergunta
   /** O que mostrar quando não há leitura concluída (pendente, falhou, sem edital). */
   semLeitura: React.ReactNode
 }) {
@@ -238,7 +262,12 @@ export function AbaRiscos({
       {riscos.length > 0 && (
         <div>
           {riscos.map((risco, i) => (
-            <ItemDeRisco key={`${risco.codigo}-${i}`} risco={risco} linkDaPagina={linkDaPagina} />
+            <ItemDeRisco
+              key={`${risco.codigo}-${i}`}
+              risco={risco}
+              linkDaPagina={linkDaPagina}
+              linkDePergunta={linkDePergunta}
+            />
           ))}
         </div>
       )}
@@ -447,14 +476,10 @@ export function SemLeitura({
             ? 'Tentamos de novo na próxima coleta. Sem a leitura, não dá para saber dívidas, ocupação nem regras deste imóvel.'
             : 'Sem ele, não dá para ler dívidas, ocupação nem regras. Os custos usam médias de SP.'}
         </p>
-        <span
-          className="btn btn-primary btn-block is-disabled"
-          aria-disabled="true"
-          title="Chega em breve"
-        >
+        <Link className="btn btn-primary btn-block" href="/analisar">
           <Icone nome="upload" />
-          Subir o edital (em breve)
-        </span>
+          Subir o edital
+        </Link>
         <a className="small" href={linkOficial} target="_blank" rel="noopener noreferrer">
           Ver o anúncio no site oficial
         </a>
@@ -464,9 +489,7 @@ export function SemLeitura({
           <p className="caption muted" style={{ fontWeight: 600 }}>
             Regras gerais · {nomeModalidade}
           </p>
-          <p className="small" style={{ whiteSpace: 'pre-line' }}>
-            {regraModalidade.texto}
-          </p>
+          <MarkdownCurto md={regraModalidade.texto} />
           <span className="selo selo-sm s-neutro">
             Regra da modalidade
             {regraModalidade.revisadoEm
@@ -505,7 +528,8 @@ export function AbaDocumentos({
 }: {
   leitura: LeituraDaFicha
   linkDaPagina: LinkDaPagina
-  linkOficial: string
+  /** Nulo no edital enviado pela pessoa (F8): o original é o arquivo que ela mesma mandou. */
+  linkOficial: string | null
   semLeitura: React.ReactNode
 }) {
   const { documentos } = leitura
@@ -553,23 +577,27 @@ export function AbaDocumentos({
       </div>
       {semMatricula && leitura.estado === 'concluida' && (
         <Aviso tipo="atencao" icone="alerta" titulo="A análise usou só o edital">
-          Ônus e penhoras da matrícula ficaram de fora. Tentamos baixar a matrícula de novo na
-          próxima coleta.
+          {linkOficial
+            ? 'Ônus e penhoras da matrícula ficaram de fora. Tentamos baixar a matrícula de novo na próxima coleta.'
+            : 'Ônus e penhoras da matrícula ficaram de fora. Se tiver a matrícula, envie junto numa nova análise.'}
         </Aviso>
       )}
       <Aviso tipo="neutro" icone="info">
-        Nomes e CPFs que aparecem nos documentos ficam ocultos aqui. O original está no site
-        oficial.
+        {linkOficial
+          ? 'Nomes e CPFs que aparecem nos documentos ficam ocultos aqui. O original está no site oficial.'
+          : 'Nomes e CPFs que aparecem nos documentos ficam ocultos aqui. O original é o arquivo que você enviou.'}
       </Aviso>
-      <a
-        className="btn btn-secondary btn-block"
-        href={linkOficial}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <Icone nome="externo" />
-        Ver no site oficial
-      </a>
+      {linkOficial ? (
+        <a
+          className="btn btn-secondary btn-block"
+          href={linkOficial}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icone nome="externo" />
+          Ver no site oficial
+        </a>
+      ) : null}
     </>
   )
 }

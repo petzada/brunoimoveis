@@ -27,8 +27,15 @@ describe('/entrar', () => {
     vi.useRealTimers()
   })
 
-  it('vazio: e-mail, link e Google, com os termos', () => {
+  it('sem Google configurado (beta só com link mágico): nenhum botão do Google', () => {
     render(<TelaEntrar volta="/inicio" inicial={{ tipo: 'formulario' }} />)
+    expect(screen.getByRole('button', { name: 'Receber link' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /Google/ })).toBeNull()
+    expect(screen.queryByText('ou')).toBeNull()
+  })
+
+  it('vazio: e-mail, link e Google, com os termos', () => {
+    render(<TelaEntrar comGoogle volta="/inicio" inicial={{ tipo: 'formulario' }} />)
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeVisible()
     expect(screen.getByLabelText('E-mail')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Receber link' })).toBeEnabled()
@@ -117,14 +124,16 @@ describe('/entrar', () => {
   })
 
   it('erro do Google: aviso e "Tentar Google de novo"', async () => {
-    render(<TelaEntrar volta="/inicio" inicial={{ tipo: 'formulario', aviso: 'google' }} />)
+    render(
+      <TelaEntrar comGoogle volta="/inicio" inicial={{ tipo: 'formulario', aviso: 'google' }} />,
+    )
     expect(screen.getByRole('alert')).toHaveTextContent('O Google não completou a entrada')
     expect(screen.getByRole('button', { name: 'Tentar Google de novo' })).toBeVisible()
   })
 
   it('Google: pede a URL ao Better Auth; se falhar, mostra o erro do Google', async () => {
     fetchSimulado.mockReturnValueOnce(resposta(500, {}))
-    render(<TelaEntrar volta="/inicio" inicial={{ tipo: 'formulario' }} />)
+    render(<TelaEntrar comGoogle volta="/inicio" inicial={{ tipo: 'formulario' }} />)
     await userEvent.click(screen.getByRole('button', { name: 'Continuar com Google' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('O Google não completou a entrada')
     const [url, init] = fetchSimulado.mock.calls[0]!

@@ -1,0 +1,442 @@
+/*
+ * Páginas de texto públicas (/termos, /privacidade, /robo, /glossario e /glossario/[termo]), fiéis ao
+ * mockup aprovado docs/telas/fatia5-conta-perfis-glossario-painel.html (grupos "Glossário" e "Páginas
+ * de texto") e às peças "página de texto" de docs/telas/componentes.css: título leve, texto em 720 px,
+ * sumário à esquerda no desktop e no topo (recolhido) no celular. Só papéis de tokens.css.
+ */
+
+.corpo {
+  padding: var(--space-2) var(--space-4) var(--space-8);
+}
+
+.grade {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* ---------- Texto ---------- */
+.texto {
+  max-width: var(--width-content);
+  min-width: 0;
+}
+.texto.texto h1 {
+  font-size: 28px;
+  line-height: 34px;
+}
+.texto.texto h2 {
+  font-size: 20px;
+  line-height: 26px;
+  margin-top: 28px;
+  scroll-margin-top: var(--space-6);
+}
+.texto.texto h3 {
+  font-size: var(--text-title-sm);
+  line-height: var(--leading-title-sm);
+  margin-top: var(--space-6);
+  scroll-margin-top: var(--space-6);
+}
+.texto.texto p,
+.texto.texto li {
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 24px;
+}
+.texto.texto p {
+  margin-top: var(--space-4);
+}
+.texto.texto ul,
+.texto.texto ol {
+  list-style: disc;
+  padding-left: 20px;
+  margin: var(--space-3) 0 0;
+}
+.texto.texto ol {
+  list-style: decimal;
+}
+.texto.texto li + li {
+  margin-top: 6px;
+}
+.texto.texto strong {
+  font-weight: var(--weight-semibold);
+}
+.texto.texto a {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.texto.texto a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.texto.texto blockquote {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-fill-1);
+}
+.texto.texto blockquote p {
+  margin: 0;
+}
+.texto.texto code {
+  font-family: ui-monospace, 'Geist Mono', monospace;
+  font-size: 13px;
+  background: var(--color-fill-1);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.texto.texto pre {
+  font-family: ui-monospace, 'Geist Mono', monospace;
+  font-size: 13px;
+  background: var(--color-fill-1);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  margin-top: var(--space-3);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.texto.texto pre code {
+  background: none;
+  padding: 0;
+}
+/* Tabelas dos textos legais: rolam para o lado no celular sem quebrar a página. */
+.tabela {
+  overflow-x: auto;
+  margin-top: var(--space-4);
+}
+.tabela table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 480px;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.tabela th,
+.tabela td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px var(--space-3) 10px 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.tabela th {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  margin-top: 6px;
+}
+.texto.texto .meta {
+  margin-top: 6px;
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+}
+.documento + .documento {
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-divider);
+}
+.texto.texto .documento > h2:first-child {
+  margin-top: 0;
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+}
+
+/* ---------- Sumário ---------- */
+.recolhido {
+  margin-top: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.recolhido summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  min-height: var(--height-tap);
+}
+.recolhido summary::-webkit-details-marker {
+  display: none;
+}
+.recolhido summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+.recolhido[open] summary svg {
+  transform: rotate(180deg);
+}
+.recolhido nav {
+  display: grid;
+  padding: 0 var(--space-2) var(--space-3);
+}
+.sumario {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  font-size: var(--text-small);
+}
+.sumario a,
+.recolhido nav a {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.sumario a:hover,
+.recolhido nav a:hover {
+  color: var(--color-text);
+}
+.sumario a.nivel3,
+.recolhido nav a.nivel3 {
+  padding-left: var(--space-6);
+}
+.sumario a[aria-current='true'] {
+  color: var(--color-text);
+  background: var(--color-fill-1);
+  font-weight: var(--weight-semibold);
+}
+.sumario a:focus-visible,
+.recolhido nav a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.sumarioRotulo {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-semibold);
+  padding: 0 var(--space-3) 6px;
+}
+
+/* Só no computador (vem depois de .sumario para vencer o display dele). */
+.sumarioDesk {
+  display: none;
+}
+
+/* ---------- Glossário ---------- */
+.busca {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--height-control);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-1);
+  color: var(--color-text-muted);
+}
+.busca:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.busca input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-body);
+  color: var(--color-text);
+  outline: none;
+  height: 100%;
+}
+.busca input::placeholder {
+  color: var(--color-text-placeholder);
+}
+.busca button,
+.busca a {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.busca button:hover,
+.busca a:hover {
+  background: var(--color-tint-hover);
+  color: var(--color-text);
+}
+.busca button:focus-visible,
+.busca a:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+.letras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.letras a,
+.letras span {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  font-size: var(--text-small);
+  color: var(--color-text);
+  background: var(--color-fill-1);
+  text-decoration: none;
+}
+.letras a:hover {
+  background: var(--color-fill-2);
+}
+.letras a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.letras span {
+  color: var(--color-text-disabled);
+  background: transparent;
+}
+.grupoLetra {
+  scroll-margin-top: var(--space-6);
+}
+.grupoLetra + .grupoLetra {
+  margin-top: var(--space-6);
+}
+.texto.texto .grupoLetra > h2 {
+  font-size: var(--text-title-sm);
+  line-height: var(--leading-title-sm);
+  margin: 0 0 var(--space-1);
+}
+.texto.texto .verbete,
+.verbete {
+  display: block;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-divider);
+  color: inherit;
+  text-decoration: none;
+}
+.verbete:hover strong {
+  text-decoration: underline;
+}
+.verbete:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.verbete strong {
+  display: block;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+.texto.texto .verbete p,
+.verbete p {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+.vazio {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+  margin-top: var(--space-12);
+}
+.texto.texto .vazio h2,
+.vazio h2 {
+  font-size: 20px;
+  margin-top: 0;
+  line-height: 26px;
+}
+.vazioIlu {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--color-fill-1);
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+.vazio a {
+  color: var(--color-primary-text);
+  font-weight: var(--weight-semibold);
+}
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  min-height: 40px;
+}
+.voltar:hover {
+  color: var(--color-text);
+}
+.texto.texto .relacionados {
+  margin-top: 20px;
+}
+
+/* ---------- Computador ---------- */
+@media (min-width: 860px) {
+  .corpo {
+    padding: var(--space-12) var(--space-10) var(--space-16);
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--space-16);
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .sumarioDesk {
+    display: grid;
+    align-self: start;
+    position: sticky;
+    top: var(--space-6);
+    max-height: calc(100dvh - var(--space-12));
+    overflow-y: auto;
+  }
+  .recolhido {
+    display: none;
+  }
+  .texto.texto h1 {
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+  }
+  .texto.texto h2 {
+    font-size: var(--text-title);
+    line-height: var(--leading-title);
+    margin-top: var(--space-10);
+  }
+  .texto.texto p,
+  .texto.texto li {
+    font-size: var(--text-body);
+    line-height: 26px;
+  }
+  .sumarioDesk .letras {
+    max-width: 220px;
+    padding: 0 var(--space-2);
+  }
+}
+
+/* Peças só do celular (letras do glossário no topo, "voltar" do termo). */
+@media (min-width: 860px) {
+  .recolhidoLetras,
+  .soCelular {
+    display: none;
+  }
+}
+
+/* Links que são peças (letras, voltar) não levam o sublinhado do texto. */
+.texto.texto .letras a,
+.texto.texto .voltar {
+  text-decoration: none;
+}

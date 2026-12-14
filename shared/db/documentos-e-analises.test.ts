@@ -510,6 +510,34 @@ describe('revisão de campo', () => {
     expect(await abrirRevisoes(d1, analiseId, [pedido])).toBe(1)
   })
 
+  it('análise substituída por uma mais nova: a revisão fecha sem valor e a análise antiga não muda (#69 b)', async () => {
+    const d1 = bancoDeTeste()
+    const { imovelId, analiseId } = await analiseComRevisao(d1)
+    await abrirRevisoes(d1, analiseId, [
+      { campo: 'ocupacao', motivo: 'divergencia_jev', valorSugerido: 'ocupado' },
+    ])
+    const aberta = (await revisoesAbertas(d1)).find((r) => r.revisao.analiseId === analiseId)
+    const nova = await criarAnalise(d1, null, {
+      imovelId,
+      documentoIds: ['doc_1', 'doc_2'],
+      versaoPrompt: 'v',
+    })
+    await gravarResultadoDaAnalise(d1, null, analiseConcluida(nova, imovelId, ['doc_1', 'doc_2']))
+
+    expect(
+      await corrigirCampo(d1, {
+        revisaoId: aberta!.revisao.id,
+        valor: 'desocupado',
+        revisadoPor: 'usr_especialista',
+      }),
+    ).toEqual({ ok: false, motivo: 'substituida' })
+    expect((await revisoesAbertas(d1)).some((r) => r.revisao.id === aberta!.revisao.id)).toBe(false)
+    const fechada = await revisaoPorId(d1, aberta!.revisao.id)
+    expect(fechada?.revisao).toMatchObject({ revisadoPor: null, valorCorrigido: null })
+    const antiga = await global(d1).primeiro(analise, eq(analise.id, analiseId))
+    expect(antiga?.campos?.ocupacao).toMatchObject({ valor: 'ocupado' })
+  })
+
   it('não abre revisão para análise de upload', async () => {
     const d1 = bancoDeTeste()
     const usuario = await criarUsuarioDeTeste(d1)

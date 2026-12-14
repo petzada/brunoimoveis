@@ -65,7 +65,9 @@ for (const largura of [375, 1280]) {
       await expect(page).toHaveURL(/\/entrar$/)
       await page.goto('/entrar?via=google&error=access_denied')
       await expect(page.getByText('O Google não completou a entrada')).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Tentar Google de novo' })).toBeVisible()
+      // Sem GOOGLE_CLIENT_ID (o beta abre só com link mágico): nenhum botão do Google.
+      await expect(page.getByRole('button', { name: 'Receber link' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Google/ })).toHaveCount(0)
     })
   })
 }

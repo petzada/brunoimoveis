@@ -10,11 +10,16 @@ export const DIAS_DE_RETENCAO_DA_FOTO = 90
 export const MAXIMO_DE_ITENS_POR_MANUTENCAO = 200
 
 /**
- * Sessões vencidas (tabela `sessao`, que guarda IP e navegador) ficam 6 meses depois de vencer e então
- * saem na manutenção das 03:00 (pedido #89 c). Seis meses é o mínimo do Marco Civil da Internet (art.
- * 15) para registros de acesso; o fundador confirma o prazo com o advogado (pedido #86 b).
+ * Registros de acesso (`registro_acesso`: IP, data e hora de cada entrada) ficam 6 meses, o prazo do
+ * Marco Civil da Internet (art. 15), e saem na manutenção das 03:00, mesmo com a conta já apagada
+ * (decisão do fundador, 14/12/2026; pedido #86 b).
  */
-export const DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA = 183
+export const DIAS_DE_RETENCAO_DO_REGISTRO_DE_ACESSO = 183
+/**
+ * Sessões vencidas (tabela `sessao`, com IP e navegador) saem na manutenção das 03:00 logo depois de
+ * vencer (pedido #89 c): o registro de acesso de 6 meses fica em `registro_acesso`.
+ */
+export const DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA = 0
 /** Objeto do R2 sem nenhuma linha de `documento` só é apagado com esta idade mínima (pedido #89 b). */
 export const DIAS_ATE_APAGAR_ORFAO_DO_R2 = 7
 /** Objetos listados por prefixo (`pdfs/`, `textos/`) numa varredura de órfãos (1.000 por página). */

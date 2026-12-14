@@ -55,5 +55,5 @@ test('login por link mágico com o simulador', async ({ page, request }) => {
   ).toBeVisible()
 
   await page.goto('/interno')
-  await expect(page.getByRole('heading', { name: 'Painel interno' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Saúde', exact: true })).toBeVisible()
 })

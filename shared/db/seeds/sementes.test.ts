@@ -5,7 +5,14 @@ import { CHAVES_PREMISSA } from '../../contratos/regras'
 import { global } from '../dono'
 import { flag, fonte, premissa } from '../schema'
 import { bancoDeTeste } from '../testes/isolamento'
-import { FLAGS_INICIAIS, PREMISSAS_INICIAIS, REFORMA_PADRAO_INICIAL, sqlDasSementes } from './inicial'
+import {
+  FLAGS_INICIAIS,
+  PREMISSAS_INICIAIS,
+  REFORMA_PADRAO_INICIAL,
+  REVISOES_DE_PREMISSAS,
+  sqlDasSementes,
+  sqlDaRevisaoDePremissas,
+} from './inicial'
 
 const normalizar = (comando: string) =>
   comando
@@ -20,6 +27,15 @@ describe('sementes (migration 0002)', () => {
     expect(migration).toBeDefined()
     const esperado = sqlDasSementes().split('\n').filter(Boolean).map(normalizar)
     expect(migration!.queries.map(normalizar).filter(Boolean)).toEqual(esperado)
+  })
+
+  it('cada migration de revisão de premissas é exatamente o SQL gerado', () => {
+    for (const prefixo of Object.keys(REVISOES_DE_PREMISSAS)) {
+      const migration = env.MIGRATIONS_DE_TESTE.find((m) => m.name.startsWith(`${prefixo}_`))
+      expect(migration, prefixo).toBeDefined()
+      const esperado = sqlDaRevisaoDePremissas(prefixo).split('\n').filter(Boolean).map(normalizar)
+      expect(migration!.queries.map(normalizar).filter(Boolean)).toEqual(esperado)
+    }
   })
 
   it('toda premissa do contrato está no banco com o valor de premissas.md', async () => {

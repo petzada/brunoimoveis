@@ -35,7 +35,8 @@ Base: PRD seções 4.1–4.3, D7, D11, D36, D37, D40; resultados em [../spikes.m
   seguidos**.
 - Para cada edital novo: baixar, gravar em `pdfs/{sha256}.pdf` e criar o `documento` (frente A), extrair o texto
   com `extrairTexto` da frente B, ler o resumo (número, leiloeiro, site, datas do 1º e do 2º
-  leilão) e a lista de IDs de 13 dígitos (`\b\d{13}\b`).
+  leilão) e a lista de IDs de 13 dígitos (`\b\d{13}\b`) e, no Anexo II, os IDs de 8 dígitos (sem os zeros à
+  esquerda) só quando vêm logo antes de um valor em reais, para não confundir com IPTU ou matrícula (pedido #62).
 - Associação: só para imóveis com modalidade `leilao_sfi` no CSV. Se o ID aparecer em vários editais, usar o de 1º
   leilão mais recente. Grava `imovel.edital_id`, as datas, o leiloeiro e a linha `imovel_documento` (papel `edital`).
 - Virada de ano: na primeira coleta de cada mês, testar também o sufixo do ano seguinte (`0227`…) com

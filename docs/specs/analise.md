@@ -25,7 +25,10 @@ PDF (R2) → texto por página (unpdf) → página escaneada? → transcrição 
 ## 3. Extração (Haiku 5.5, Citations)
 - Documento enviado como **custom content**: um bloco de texto por página, `citations: { enabled: true }`, com
   `cache_control` no documento e no prompt de sistema.
-- O prompt de sistema (versionado em `shared/analise/prompts/extracao.v{n}.md`) lista as chaves da tabela de
+- Sem `temperature` nos pedidos à Anthropic (a API recusa sampling fora do padrão nos modelos 5.5; pedido #59): a
+  reprodutibilidade fica com a conferência em código e as evals. O Jev (OpenRouter) segue com `temperature: 0`.
+- O prompt de sistema (versionado em `shared/analise/prompts/extracao.v{n}.ts`, texto exportado de um módulo
+  porque o Worker não importa `.md`; pedido #57) lista as chaves da tabela de
   contratos, os valores permitidos de cada enum e as instruções:
   - Uma linha por chave, no formato `chave: valor`, em português, na ordem dada.
   - Use `nao_informado` quando o documento não trata do assunto. Nunca deduza.

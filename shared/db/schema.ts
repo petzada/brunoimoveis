@@ -832,6 +832,23 @@ export const mensagemMorta = sqliteTable(
   (t) => [index('mensagem_morta_pendente_idx').on(t.resolvidaEm, t.recebidaEm)],
 )
 
+/**
+ * Registro de acesso (Marco Civil da Internet, art. 15; decisão do fundador, 14/12/2026): IP, data e
+ * hora de cada entrada (sessão criada). Fica 6 meses e sai na manutenção das 03:00, mesmo depois de a
+ * conta ser apagada (obrigação legal, LGPD art. 16, I). Por isso `usuario_id` não tem chave
+ * estrangeira e a tabela é global (rotina da plataforma; nenhuma tela lê).
+ */
+export const registroAcesso = sqliteTable(
+  'registro_acesso',
+  {
+    id: text('id').primaryKey(),
+    usuarioId: text('usuario_id').notNull(),
+    ip: text('ip'),
+    criadoEm: data('criado_em').notNull(),
+  },
+  (t) => [index('registro_acesso_criado_idx').on(t.criadoEm)],
+)
+
 // Classificação para a camada de dados -----------------------------------------------------------
 
 /** Tabelas com `usuario_id` obrigatório: só por `doUsuario` (ou `entreUsuarios` em rotinas). */
@@ -876,4 +893,5 @@ export const TABELAS_GLOBAIS = {
   lead,
   notificacao,
   mensagemMorta,
+  registroAcesso,
 } as const

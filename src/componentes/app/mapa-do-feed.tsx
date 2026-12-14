@@ -18,6 +18,7 @@ export function MapaDoFeed(props: {
   estiloUrl: string | null
   rotuloDaFolha: string
   linkDaLista: string
+  totalNaAba?: number
   /** A vista "Mapa" do celular está aberta. */
   vistaMapa: boolean
 }) {

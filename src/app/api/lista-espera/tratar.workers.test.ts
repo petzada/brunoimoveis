@@ -41,7 +41,7 @@ describe('POST /api/lista-espera', () => {
     const email = emailNovo()
     const agora = new Date('2026-12-12T15:00:00.000Z')
 
-    const primeira = await tratarListaDeEspera(pedido({ email, aceiteVersao: '2026-12-12' }), amb, {
+    const primeira = await tratarListaDeEspera(pedido({ email, aceiteVersao: '2026-12-14' }), amb, {
       ...semLimite(),
       agora,
     })
@@ -50,7 +50,7 @@ describe('POST /api/lista-espera', () => {
     expect(await primeira.json()).toEqual({ criado: true, desde: agora.toISOString() })
 
     const repetida = await tratarListaDeEspera(
-      pedido({ email: email.toUpperCase(), aceiteVersao: '2026-12-12' }),
+      pedido({ email: email.toUpperCase(), aceiteVersao: '2026-12-14' }),
       amb,
       semLimite(),
     )
@@ -81,7 +81,7 @@ describe('POST /api/lista-espera', () => {
   it('413 para corpo acima de 64 KiB (pedido #91, P5)', async () => {
     const { ambiente: amb, send } = ambiente()
     const grande = await tratarListaDeEspera(
-      pedido({ email: emailNovo(), aceiteVersao: '2026-12-12', lixo: 'a'.repeat(70 * 1024) }),
+      pedido({ email: emailNovo(), aceiteVersao: '2026-12-14', lixo: 'a'.repeat(70 * 1024) }),
       amb,
       semLimite(),
     )

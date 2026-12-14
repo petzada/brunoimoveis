@@ -12,6 +12,7 @@ import { doUsuario, entreUsuarios, global } from './dono'
 import {
   apagarContaMarcada,
   apagarDocumentosDoCatalogo,
+  apagarRegistrosDeAcessoVencidos,
   apagarSessoesVencidas,
   apagarUploads,
   apagarVerificacoesVencidas,
@@ -19,6 +20,7 @@ import {
   documentosDoCatalogoVencidos,
   fotosVencidas,
   liberarFotos,
+  registrarAcesso,
   sha256sEmUso,
   uploadsVencidos,
 } from './manutencao'
@@ -26,15 +28,18 @@ import { registrarItensDeAlerta, tokenDeDescadastro } from './notificacoes'
 import {
   analise,
   chatMensagem,
+  convite,
   documento,
   editalCaixa,
   favorito,
   imovel,
   imovelDocumento,
   imovelFoto,
+  listaEspera,
   mensagemMorta,
   notificacao,
   perfilFinanceiro,
+  registroAcesso,
   usuario,
 } from './schema'
 import { bancoDeTeste, criarUsuarioDeTeste } from './testes/isolamento'
@@ -342,6 +347,15 @@ describe('contas marcadas para exclusão', () => {
         corpo: { destino: eu.email, modelo: 'convite', dados: { destinoTipo: 'convite' } },
         tentativas: 3,
       })
+      // Convite e lista de espera com o e-mail (caixa diferente) e o registro de acesso.
+      await global(d1).inserir(convite, { id: novoId('cnv'), email: eu.email.toUpperCase() })
+      await global(d1).inserir(listaEspera, {
+        id: novoId('lst'),
+        email: eu.email,
+        aceiteVersao: '2026-12-14',
+        aceiteEm: AGORA.toISOString(),
+      })
+      await registrarAcesso(d1, u, '203.0.113.7', new Date(AGORA.getTime() - 3 * DIA))
     }
     await criarAnalise(d1, sai, { imovelId: null, documentoIds: [], versaoPrompt: 'v1' })
 
@@ -369,6 +383,15 @@ describe('contas marcadas para exclusão', () => {
     const destinos = mortas.map((m) => (m.corpo as { destino: string }).destino.toLowerCase())
     expect(destinos.filter((d) => d.includes('sai'))).toEqual([])
     expect(destinos.filter((d) => d.includes('fica'))).toHaveLength(2)
+    // O e-mail sai do convite e da lista de espera (decisão do fundador, 14/12/2026); o de quem fica, não.
+    const emails = async (tabela: typeof convite | typeof listaEspera) =>
+      (await global(d1).selecionar(tabela)).map((l) => (l.email ?? '').toLowerCase())
+    for (const tabela of [convite, listaEspera]) {
+      expect((await emails(tabela)).filter((e) => e.includes('sai'))).toEqual([])
+      expect((await emails(tabela)).filter((e) => e.includes('fica'))).toHaveLength(1)
+    }
+    // O registro de acesso fica (Marco Civil, art. 15: 6 meses, mesmo sem a conta).
+    expect(await global(d1).contar(registroAcesso, eq(registroAcesso.usuarioId, sai))).toBe(1)
     expect(await contasParaApagar(d1, AGORA)).toEqual([])
   })
 
@@ -417,7 +440,21 @@ describe('links mágicos e sessões vencidos (pedido #89 c)', () => {
     expect(sobra.results.map((linha) => linha.id)).toEqual(['ver_vivo'])
   })
 
-  it('sessão vencida há mais de 6 meses sai; recém-vencida e viva ficam', async () => {
+  it('registro de acesso fica 6 meses e sai depois, mesmo sem a conta', async () => {
+    const d1 = bancoDeTeste()
+    await registrarAcesso(d1, 'usr_apagado', ' 203.0.113.5 ', new Date(AGORA.getTime() - 200 * DIA))
+    await registrarAcesso(d1, 'usr_apagado', null, new Date(AGORA.getTime() - 100 * DIA))
+    expect(await apagarRegistrosDeAcessoVencidos(d1, AGORA)).toBe(1)
+    // Outros testes do arquivo gravam acessos recentes no mesmo banco: só os deste usuário.
+    const sobra = await global(d1).selecionar(
+      registroAcesso,
+      eq(registroAcesso.usuarioId, 'usr_apagado'),
+    )
+    expect(sobra).toHaveLength(1)
+    expect(sobra[0]!.ip).toBeNull()
+  })
+
+  it('sessão vencida sai; viva fica', async () => {
     const d1 = bancoDeTeste()
     const dono = await criarUsuarioDeTeste(d1, 'sessoes')
     const inserir = (id: string, expira: string) =>
@@ -431,11 +468,11 @@ describe('links mágicos e sessões vencidos (pedido #89 c)', () => {
       inserir('ses_recente', iso(-10)),
       inserir('ses_viva', iso(5)),
     ])
-    expect(await apagarSessoesVencidas(d1, AGORA)).toBe(1)
+    expect(await apagarSessoesVencidas(d1, AGORA)).toBe(2)
     const sobra = await d1
       .prepare('select id from sessao where usuario_id = ? order by id')
       .bind(dono)
       .all<{ id: string }>()
-    expect(sobra.results.map((linha) => linha.id)).toEqual(['ses_recente', 'ses_viva'])
+    expect(sobra.results.map((linha) => linha.id)).toEqual(['ses_viva'])
   })
 })

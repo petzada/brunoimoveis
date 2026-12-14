@@ -17,8 +17,9 @@
 // O domínio do remetente precisa estar verificado na conta da MillionSend (o domínio de produção precisa ser verificado antes da fatia 6).
 //
 // Todo e-mail vai com `text` e `html` (o HTML próprio do e-mail, quando há, ou o gerado do texto,
-// `./html.ts`). Rastreio de abertura e clique: desligado no domínio pela equipe (não há campo por
-// e-mail); `conferirRastreioDaMillionSend`, conferido todo dia pela manutenção, que alerta a equipe.
+// `./html.ts`). Rastreio de abertura e clique: configuração do domínio (não há campo por e-mail);
+// fica LIGADO em `marct.co` por decisão do fundador (14/12/2026) e a política de privacidade o
+// declara. `conferirRastreioDaMillionSend` roda todo dia na manutenção e só registra a situação.
 import {
   ErroDoEmail,
   type CodigoDoErroDoEmail,
@@ -185,15 +186,15 @@ export interface RastreioDoDominio {
 }
 
 /**
- * Confere (só lê) se o rastreio de abertura e de clique está DESLIGADO no domínio do remetente
- * (operacao.md §4: "e-mail sem rastreador"). Conferido na OpenAPI da MillionSend (dez/2026): o
+ * Confere (só lê) a situação do rastreio de abertura e de clique no domínio do remetente
+ * (operacao.md §4: ligado em `marct.co` por decisão do fundador, 14/12/2026). Conferido na OpenAPI da MillionSend (dez/2026): o
  * `POST /emails` (`SendEmailRequest`: from, to, subject, html, text, cc, bcc, reply_to,
  * scheduled_at, tags, topic_id, attachments, headers, template) NÃO tem campo de rastreio por e-mail;
  * o rastreio é do domínio, `open_tracking` (pixel) e `click_tracking` (links reescritos), desligados
  * por padrão e lidos em `GET /domains`.
  *
- * Não muda nada na conta: quem desliga é a equipe, no painel da MillionSend. A manutenção chama todo
- * dia e alerta a equipe (Telegram) se achar o rastreio ligado. Mudar a configuração do domínio
+ * Não muda nada na conta: a configuração é da equipe, no painel da MillionSend. A manutenção chama
+ * todo dia e só registra o resultado no resumo, sem alerta. Mudar a configuração do domínio
  * sozinho exigiria uma chave com permissão de escrita em domínios no Worker e passaria por cima de
  * uma decisão manual a cada execução.
  * - os dois desligados → `desligado`; algum ligado → `ligado`;

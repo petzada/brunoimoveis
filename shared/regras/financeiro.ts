@@ -60,10 +60,19 @@ export const AVISO_AVALIACAO_SEM_AREA =
   'Valor de mercado pela avaliação do banco: sem a área do imóvel não dá para usar as vendas do distrito, e a avaliação costuma ser otimista.'
 export const AVISO_CONDOMINIO =
   'A dívida de condomínio é por sua conta e o valor não foi informado.'
+export const AVISO_CONDOMINIO_SEM_RESPONSAVEL =
+  'O edital não diz quem paga o condomínio atrasado: a conta não inclui esse valor.'
 export const AVISO_IR =
-  'Pode haver isenção do IR sobre o ganho (único imóvel vendido até R$ 440 mil, ou compra de outro imóvel em até 180 dias).'
+  'Pode haver isenção do IR sobre o ganho: venda de até R$ 440 mil (o limite é o valor da venda) do seu único imóvel, sem outra venda nos 5 anos anteriores (vaga com matrícula própria conta como imóvel), ou compra de outro imóvel em até 180 dias.'
+export const AVISO_ITBI_REFERENCIA_SP =
+  'ITBI calculado sobre o lance (STJ, Tema 1113). A Prefeitura de São Paulo pode cobrar sobre o valor venal de referência, se for maior.'
 
+/** Venda Online e Compra Direta da Caixa: sem leiloeiro e com o limite de 10% da avaliação. */
 const MODALIDADES_SEM_LEILOEIRO = new Set(['venda_direta_online', 'venda_online'])
+/** Até esta fração da avaliação o comprador paga as dívidas (regra da Caixa, perguntas-bruno.md 12). */
+export const LIMITE_DIVIDAS_CAIXA = 0.1
+/** Tipos que pagam condomínio na posse (sala comercial em prédio paga como apartamento). */
+const TIPOS_COM_CONDOMINIO = new Set(['apartamento', 'comercial'])
 const NOME_REFORMA: Record<Exclude<NivelReforma, 'nenhuma'>, string> = {
   leve: 'leve',
   media: 'média',
@@ -161,6 +170,9 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
   })
 
   const aval = usar(avaliacao(e))
+  // O R$/m² de mercado é por área privativa; com só a área total, converte pelo fator (0,66).
+  const areaPrivativa = (a: { valor: number; tipo: 'privativa' | 'total' }) =>
+    a.tipo === 'privativa' ? a.valor : a.valor * premissa(e, 'fator_area_privativa').valor
   const baseIptu = aval?.valor ?? L
 
   // §3 Custo de aquisição ------------------------------------------------------------------------
@@ -192,7 +204,7 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
     momento: 'aquisicao',
   })
 
-  // ITBI: base = maior entre o lance e o valor de referência informado (regra fixa).
+  // ITBI: base = o lance (STJ, Tema 1113); o valor de referência só entra se o usuário informar.
   const sp = ehSaoPaulo(e)
   const aliquota = premissa(e, sp ? 'itbi_aliquota_sp' : 'itbi_aliquota_outros')
   if (!sp) {
@@ -203,6 +215,8 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
   const referencia = e.ajustes.valorReferenciaItbiCentavos
   if (referencia !== undefined) {
     avisar('ITBI sobre o maior valor entre o lance e o valor de referência que você informou.')
+  } else if (sp) {
+    avisar(AVISO_ITBI_REFERENCIA_SP)
   }
   somar({
     chave: 'itbi',
@@ -228,7 +242,30 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
   const iptuResp = campoUsavel(e, 'iptu_atrasado_responsavel')
   marcarNaoVerificado('iptu_atrasado_responsavel', iptuResp)
   const iptuValor = campoUsavel(e, 'iptu_atrasado_valor')
-  if (iptuResp?.valor === 'vendedor' || iptuResp?.valor === 'sub_rogado_no_preco') {
+  const vendaDireta = MODALIDADES_SEM_LEILOEIRO.has(imovel.modalidade)
+  const limiteCaixa = aval ? aval.valor * LIMITE_DIVIDAS_CAIXA : undefined
+  if (
+    vendaDireta &&
+    iptuValor &&
+    limiteCaixa !== undefined &&
+    iptuResp?.valor !== 'vendedor' &&
+    iptuResp?.valor !== 'sub_rogado_no_preco' &&
+    iptuValor.valor >= limiteCaixa
+  ) {
+    // Tributos de 10% da avaliação ou mais: a Caixa paga tudo (Venda Online e Compra Direta).
+    marcarNaoVerificado('iptu_atrasado_valor', iptuValor)
+    avisar(
+      `O IPTU atrasado (${reais(iptuValor.valor)}) passa de 10% da avaliação: pela regra da Caixa na venda direta, ela paga. Confira no anúncio.`,
+    )
+    somar({
+      chave: 'iptu_atrasado',
+      rotulo: 'IPTU atrasado (pago pela Caixa, acima de 10% da avaliação)',
+      valorCentavos: 0,
+      origem: 'regra',
+      citacoes: iptuValor.citacoes,
+      momento: 'aquisicao',
+    })
+  } else if (iptuResp?.valor === 'vendedor' || iptuResp?.valor === 'sub_rogado_no_preco') {
     somar({
       chave: 'iptu_atrasado',
       rotulo:
@@ -266,20 +303,53 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
     })
   }
 
-  // Condomínio atrasado: nunca inventa valor.
+  // Condomínio atrasado: nunca inventa valor. Responsável não informado não soma e vira risco; na
+  // venda direta da Caixa o comprador paga até 10% da avaliação e a Caixa, o que passar.
   const condResp = campoUsavel(e, 'condominio_atrasado_responsavel')
   marcarNaoVerificado('condominio_atrasado_responsavel', condResp)
   const condValor = campoUsavel(e, 'condominio_atrasado_valor')
-  if (condResp?.valor === 'vendedor') {
+  const responsavelCond = condResp?.valor ?? 'nao_informado'
+  if (responsavelCond === 'vendedor') {
     somar({
       chave: 'condominio_atrasado',
       rotulo: 'Condomínio atrasado (pago pelo vendedor)',
       valorCentavos: 0,
       origem: 'edital',
-      citacoes: condResp.citacoes,
+      citacoes: condResp?.citacoes,
       momento: 'aquisicao',
     })
-  } else if (condValor) {
+  } else if (vendaDireta && limiteCaixa !== undefined) {
+    if (condValor) {
+      marcarNaoVerificado('condominio_atrasado_valor', condValor)
+      const porSuaConta = Math.min(condValor.valor, limiteCaixa)
+      if (condValor.valor > limiteCaixa) {
+        avisar(
+          `O condomínio atrasado passa de 10% da avaliação: pela regra da Caixa na venda direta, você paga até ${reais(Math.round(limiteCaixa))} e a Caixa paga o resto. Confira no anúncio.`,
+        )
+      }
+      somar({
+        chave: 'condominio_atrasado',
+        rotulo:
+          condValor.valor > limiteCaixa
+            ? 'Condomínio atrasado (até 10% da avaliação)'
+            : 'Condomínio atrasado',
+        valorCentavos: porSuaConta,
+        origem: 'edital',
+        citacoes: condValor.citacoes,
+        momento: 'aquisicao',
+      })
+    } else if (e.analise && TIPOS_COM_CONDOMINIO.has(imovel.tipo)) {
+      // Só com o edital lido: o CSV não diz nada sobre dívidas.
+      avisar(
+        `O valor do condomínio atrasado não foi informado. Na venda direta da Caixa você paga até 10% da avaliação (${reais(Math.round(limiteCaixa))}); a Caixa paga o que passar.`,
+      )
+      riscosDerivados.push({
+        codigo: 'divida_condominio_valor_desconhecido',
+        nivel: 'medio',
+        texto: 'Condomínio atrasado sem valor informado (até 10% da avaliação por sua conta)',
+      })
+    }
+  } else if (responsavelCond === 'comprador' && condValor) {
     marcarNaoVerificado('condominio_atrasado_valor', condValor)
     somar({
       chave: 'condominio_atrasado',
@@ -289,12 +359,23 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
       citacoes: condValor.citacoes,
       momento: 'aquisicao',
     })
-  } else if (condResp?.valor === 'comprador') {
+  } else if (responsavelCond === 'comprador') {
     avisar(AVISO_CONDOMINIO)
     riscosDerivados.push({
       codigo: 'divida_condominio_valor_desconhecido',
       nivel: 'alto',
       texto: 'Dívida de condomínio por sua conta, sem valor informado',
+    })
+  } else if (condValor || (e.analise && TIPOS_COM_CONDOMINIO.has(imovel.tipo))) {
+    // Responsável não informado: não soma valor (decisão do fundador, 14/12/2026).
+    if (condValor) marcarNaoVerificado('condominio_atrasado_valor', condValor)
+    avisar(AVISO_CONDOMINIO_SEM_RESPONSAVEL)
+    riscosDerivados.push({
+      codigo: 'condominio_atrasado_sem_responsavel',
+      nivel: 'medio',
+      texto: condValor
+        ? `O edital não diz quem paga o condomínio atrasado (${reais(condValor.valor)})`
+        : 'O edital não diz quem paga o condomínio atrasado',
     })
   }
 
@@ -326,7 +407,8 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
 
   // Reforma: área × R$/m² do nível (ajuste → premissa).
   const nivel = nivelReforma(e)
-  const ar = usar(area(e))
+  const ar = area(e)
+  usar(ar)
   if (nivel.valor === 'nenhuma') {
     somar({
       chave: 'reforma',
@@ -390,11 +472,12 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
 
   // §4 Custo de posse ----------------------------------------------------------------------------
   const mesesDesocupacao = precisaDesocupar ? desocupacaoMeses.valor : 0
-  const mesesReforma = num(e, 'meses_reforma')
+  // Sem reforma, sem meses de reforma.
+  const mesesReforma = nivel.valor === 'nenhuma' ? 0 : num(e, 'meses_reforma')
   const mesesVenda = perfil.objetivo === 'revender' ? num(e, 'meses_ate_vender') : 0
   const mesesPosse = Math.max(0, mesesDesocupacao + mesesReforma + mesesVenda)
   const condominioMensal = premissa(e, 'condominio_mensal_apto')
-  const ehApto = imovel.tipo === 'apartamento'
+  const ehApto = TIPOS_COM_CONDOMINIO.has(imovel.tipo)
   if (ehApto) {
     somar({
       chave: 'condominio_posse',
@@ -454,7 +537,9 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
     resultado.valorMercadoCentavos = e.ajustes.valorMercadoCentavos
     resultado.valorMercadoOrigem = 'usuario'
   } else if (e.mercado.medianaMercadoM2Centavos && ar) {
-    resultado.valorMercadoCentavos = Math.round(e.mercado.medianaMercadoM2Centavos * ar.valor)
+    resultado.valorMercadoCentavos = Math.round(
+      e.mercado.medianaMercadoM2Centavos * areaPrivativa(ar),
+    )
     resultado.valorMercadoOrigem = 'itbi_distrito'
   } else if (aval) {
     resultado.valorMercadoCentavos = aval.valor
@@ -463,7 +548,7 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
   }
   if (e.mercado.medianaArrematacaoM2Centavos && ar) {
     resultado.medianaArrematacaoComparadaCentavos = Math.round(
-      e.mercado.medianaArrematacaoM2Centavos * ar.valor,
+      e.mercado.medianaArrematacaoM2Centavos * areaPrivativa(ar),
     )
   }
   const vm = resultado.valorMercadoCentavos
@@ -503,7 +588,9 @@ export function calcular(e: EntradaRegras, lanceSimulado?: number): Calculo {
   } else if (perfil.objetivo === 'alugar') {
     let aluguel: number | undefined
     if (e.ajustes.aluguelMensalCentavos !== undefined) aluguel = e.ajustes.aluguelMensalCentavos
-    else if (e.mercado.aluguelM2Centavos && ar) aluguel = e.mercado.aluguelM2Centavos * ar.valor
+    else if (e.mercado.aluguelM2Centavos && ar) {
+      aluguel = e.mercado.aluguelM2Centavos * areaPrivativa(ar)
+    }
     if (aluguel === undefined) {
       avisar('Sem aluguel de referência para este imóvel: informe o aluguel esperado.')
     } else {

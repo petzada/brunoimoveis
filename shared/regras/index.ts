@@ -3,7 +3,7 @@
 import type { Compatibilidade, EntradaRegras, ResultadoFinanceiro } from '../contratos/regras'
 import { avaliar } from './compatibilidade'
 import { calcular } from './financeiro'
-import { buscarLanceMaximo } from './lance-maximo'
+import { buscarLanceMaximo, type LanceMaximo } from './lance-maximo'
 
 /** Custos de aquisição e posse, dinheiro necessário, retorno e lance máximo (regras.md §2–§7). */
 export function calcularFinanceiro(e: EntradaRegras): ResultadoFinanceiro {
@@ -21,7 +21,7 @@ export function avaliarCompatibilidade(e: EntradaRegras): Compatibilidade {
 }
 
 /** Maior lance (passo de R$ 100) que ainda atinge a margem ou o rendimento-alvo (regras.md §7). */
-export function lanceMaximo(e: EntradaRegras): { lanceCentavos: number | null; motivo?: string } {
+export function lanceMaximo(e: EntradaRegras): LanceMaximo {
   return buscarLanceMaximo(e)
 }
 

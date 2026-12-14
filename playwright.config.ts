@@ -60,6 +60,11 @@ export default defineConfig({
         EMAIL_REMETENTE: 'Leilões (e2e) <leiloes@exemplo.invalid>',
         EMAILS_FUNDADORES: FUNDADOR_E2E,
         TELEGRAM_BASE_URL: 'http://localhost:8788/telegram',
+        // Pergunte (chat) no e2e da fatia 7: a IA (Anthropic e o Jev no OpenRouter) é o simulador.
+        ANTHROPIC_BASE_URL: 'http://localhost:8788/anthropic',
+        ANTHROPIC_API_KEY: 'simulador',
+        OPENROUTER_BASE_URL: 'http://localhost:8788/openrouter/api/v1',
+        OPENROUTER_API_KEY: 'simulador',
         // Chave FICTÍCIA de 32 bytes (a mesma do vitest.config.mts): sem ela, criar perfil dá 500.
         CHAVE_CIFRA_PERFIL: 'dGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtMzI=',
       },

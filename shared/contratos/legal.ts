@@ -6,6 +6,16 @@
 // Fonte única: mudar aqui é tarefa serial.
 import { z } from 'zod'
 
+/**
+ * Quem oferece o serviço (decisão do fundador, 14/12/2026; dados do cadastro público do CNPJ).
+ * Os textos legais citam os mesmos valores; o e-mail é o de contato e o do encarregado.
+ */
+export const EMPRESA = {
+  nome: 'Marct Tecnologia',
+  cnpj: '63.940.273/0001-36',
+} as const
+export const EMAIL_DE_CONTATO = 'privacidade@marct.co'
+
 export const DOCUMENTOS_LEGAIS = ['termos', 'privacidade', 'aviso', 'lia'] as const
 export type ChaveDocumentoLegal = (typeof DOCUMENTOS_LEGAIS)[number]
 

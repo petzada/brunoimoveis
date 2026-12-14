@@ -10,7 +10,13 @@ import {
   lerDocumentosLegais,
   sumarioDoMarkdown,
 } from './documentos-legais'
-import { buscarNoGlossario, indiceAlfabetico, letraDoTermo } from './glossario'
+import {
+  buscarNoGlossario,
+  indiceAlfabetico,
+  letraDoTermo,
+  termosParecidos,
+  termosRelacionados,
+} from './glossario'
 
 function documentos(): DocumentoLegal[] {
   return [
@@ -99,10 +105,7 @@ describe('documentos legais', () => {
     const docs = lerDocumentosLegais(documentos())
     const privacidade = conteudoDaPaginaLegal(docs, '/privacidade')
     expect(privacidade.versao).toBe(VERSAO_ACEITE_LISTA)
-    expect(privacidade.secoes.map((s) => s.ancora)).toEqual([
-      'privacidade',
-      'avaliacao-de-legitimo-interesse',
-    ])
+    expect(privacidade.secoes.map((s) => s.ancora)).toEqual(['privacidade', 'lia'])
     // "Seus direitos" aparece na política e na LIA: a segunda ganha sufixo.
     expect(privacidade.secoes.flatMap((s) => s.sumario.map((i) => i.ancora))).toEqual([
       'que-dados-guardamos',
@@ -112,6 +115,7 @@ describe('documentos legais', () => {
     const termos = conteudoDaPaginaLegal(docs, '/termos')
     expect(termos.versao).toBe('2026-12-10')
     expect(termos.secoes[1].sumario).toEqual([])
+    expect(termos.secoes[1].ancora).toBe('aviso')
   })
 })
 
@@ -155,5 +159,40 @@ describe('glossário público', () => {
     expect(buscarNoGlossario(termos, 'leilao').map((t) => t.chave)).toEqual(['arrematacao'])
     expect(buscarNoGlossario(termos, 'condomínio')).toEqual([])
     expect(buscarNoGlossario(termos, '   ')).toHaveLength(4)
+  })
+})
+
+describe('glossário: relacionados e parecidos', () => {
+  const t = (chave: string, nome: string, longoMd = 'Texto.'): TermoGlossario => ({
+    chave,
+    termo: nome,
+    curto: 'Curto.',
+    longoMd,
+    publicado: true,
+  })
+  const todos = [
+    t(
+      'imissao_na_posse',
+      'Imissão na posse',
+      'Depois da **consolidação**, a **Desocupação** e a **consolidação** de novo; **lance** não existe.',
+    ),
+    t('consolidacao', 'Consolidação'),
+    t('desocupacao', 'Desocupação'),
+    t('usucapiao', 'Usucapião'),
+    t('posse', 'Posse'),
+  ]
+
+  it('relacionados: termos em negrito que existem, na ordem do texto, sem repetir nem o próprio', () => {
+    expect(termosRelacionados(todos[0]!, todos).map((x) => x.chave)).toEqual([
+      'consolidacao',
+      'desocupacao',
+    ])
+  })
+
+  it('parecidos: alguma palavra da busca com 4 letras ou mais', () => {
+    expect(termosParecidos(todos, 'usucapião extraordinária').map((x) => x.chave)).toEqual([
+      'usucapiao',
+    ])
+    expect(termosParecidos(todos, 'de a')).toEqual([])
   })
 })

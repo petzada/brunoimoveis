@@ -35,7 +35,9 @@ import {
   SemLeitura,
   type LinkDaPagina,
 } from '@/componentes/app/ficha-leitura'
+import { BlocoAluguel, BlocoMercado, BlocoProcessos } from '@/componentes/app/ficha-mercado'
 import { BotaoFavorito } from '@/componentes/app/favoritar'
+import { Pergunte } from '@/componentes/app/pergunte'
 import { Icone } from '@/componentes/app/icone'
 import { AVISO_LEGAL, Aviso, LugarDaFoto, SeloResultado, TopoDoApp } from '@/componentes/app/pecas'
 import { carregarFicha, type Ficha } from '@/componentes/app/servidor/ficha'
@@ -61,6 +63,7 @@ const ABAS = [
   { valor: 'custos', rotulo: 'Custos' },
   { valor: 'riscos', rotulo: 'Riscos' },
   { valor: 'documentos', rotulo: 'Documentos' },
+  { valor: 'pergunte', rotulo: 'Pergunte' },
 ] as const
 type Aba = (typeof ABAS)[number]['valor']
 
@@ -232,8 +235,34 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
               <Custos ficha={ficha} contexto={contexto} linkDaPagina={linkDaPagina} />
             )}
             {aba === 'riscos' && (
-              <AbaRiscos leitura={leitura} linkDaPagina={linkDaPagina} semLeitura={semLeitura} />
+              <>
+                <AbaRiscos
+                  leitura={leitura}
+                  linkDaPagina={linkDaPagina}
+                  linkDePergunta={(q) => `${linkDaAba('pergunte')}&q=${encodeURIComponent(q)}`}
+                  semLeitura={semLeitura}
+                />
+                <BlocoProcessos
+                  processos={ficha.processos}
+                  analisado={ficha.analise.estado === 'concluida'}
+                />
+              </>
             )}
+            {aba === 'pergunte' &&
+              (leitura.documentos.some((doc) => doc.textoStatus === 'pronto') ? (
+                <Pergunte
+                  endpoint={`/api/imoveis/${imovel.id}/chat`}
+                  documentos={leitura.documentos.map((doc) => ({
+                    id: doc.id,
+                    rotulo: nomeDoPapel(doc.papel),
+                    podeAbrir: doc.textoStatus === 'pronto',
+                  }))}
+                  baseDaPagina={linkDaAba('documentos')}
+                  perguntaInicial={texto(busca.q) ?? undefined}
+                />
+              ) : (
+                semLeitura
+              ))}
             {aba === 'documentos' &&
               (pagina ? (
                 <PaginaDoDocumento
@@ -403,12 +432,21 @@ function Numeros({ ficha }: { ficha: Ficha }) {
             <dt>{ficha.ajustes.lanceCentavos ? 'Seu lance' : 'Lance mínimo'}</dt>
             <dd>{lance ? moedaCurta(lance) : '—'}</dd>
           </div>
-          {!pendente && perfil.objetivo !== 'morar' && (
+          {!pendente && (
             <div className={maximo ? undefined : 'pend'}>
-              <dt>Lance máx. p/ sua margem</dt>
+              <dt>
+                {perfil.objetivo === 'morar'
+                  ? 'Lance máx. até o mercado'
+                  : 'Lance máx. p/ sua margem'}
+              </dt>
               <dd title={calculo.lanceMaximo.motivo ?? undefined}>
                 {maximo ? moedaCurta(maximo) : 'não alcança'}
               </dd>
+              {maximo && calculo.lanceMaximo.aviso ? (
+                <dd className="nota" data-testid="aviso-lance-maximo">
+                  Pela avaliação do banco, que costuma ser otimista
+                </dd>
+              ) : null}
             </div>
           )}
         </>
@@ -528,19 +566,39 @@ function Resumo({
           minutos.
         </Aviso>
       )}
-      {calculo?.financeiro.valorMercadoOrigem === 'avaliacao' && (
-        <Aviso tipo="atencao" icone="alerta" titulo="Valor de mercado pela avaliação do banco">
-          Ainda não há vendas suficientes neste distrito para comparar. A margem pode estar
-          otimista.{' '}
-          <AjustarValor
-            contexto={contexto}
-            chave="valorMercadoCentavos"
-            titulo="Quanto vale este imóvel?"
-            explicacao="Se você conhece os preços da região, informe o valor de mercado. Vale só para você e só para este imóvel."
-            atualCentavos={calculo.financeiro.valorMercadoCentavos ?? null}
-            rotuloDoBotao="Informar o valor de mercado"
-          />
-        </Aviso>
+      {calculo && ficha.perfil.objetivo === 'alugar' && (
+        <BlocoAluguel
+          mercado={ficha.mercado}
+          financeiro={calculo.financeiro}
+          yieldAlvo={ficha.aluguel.yieldAlvo}
+          vacanciaMeses={ficha.aluguel.vacanciaMeses}
+          administracao={ficha.aluguel.administracao}
+        />
+      )}
+      {calculo && (
+        <BlocoMercado
+          mercado={ficha.mercado}
+          financeiro={calculo.financeiro}
+          objetivo={ficha.perfil.objetivo}
+          tipo={ficha.imovel.tipo}
+          ajustar={
+            ficha.imovel.status !== 'encerrado' ? (
+              <AjustarValor
+                contexto={contexto}
+                chave="valorMercadoCentavos"
+                titulo="Quanto vale este imóvel?"
+                explicacao="Se você conhece os preços da região, informe o valor de venda. Vale só para você e só para este imóvel."
+                atualCentavos={calculo.financeiro.valorMercadoCentavos ?? null}
+                rotuloDoBotao="Usar outro valor de venda"
+              />
+            ) : null
+          }
+          desfazer={
+            contexto.ajustes.valorMercadoCentavos !== undefined ? (
+              <Desfazer contexto={contexto} chave="valorMercadoCentavos" />
+            ) : null
+          }
+        />
       )}
       {dataDoLeilao}
       <Aviso tipo="info" icone="info">
@@ -747,13 +805,20 @@ function Custos({
           </div>
         )}
         <div className="resultado-linha">
-          <span>Lance máximo para sua margem</span>
+          <span>
+            {ficha.perfil.objetivo === 'morar'
+              ? 'Lance máximo sem passar do valor de mercado'
+              : 'Lance máximo para sua margem'}
+          </span>
           <strong>
             {calculo.lanceMaximo.lanceCentavos
               ? moeda(calculo.lanceMaximo.lanceCentavos)
               : (calculo.lanceMaximo.motivo ?? 'não alcança')}
           </strong>
         </div>
+        {calculo.lanceMaximo.lanceCentavos && calculo.lanceMaximo.aviso ? (
+          <p className="caption">{calculo.lanceMaximo.aviso}</p>
+        ) : null}
         {financeiro.valorMercadoOrigem === 'usuario' && contexto.ajustes.valorMercadoCentavos && (
           <p className="caption">
             Valor de mercado informado por você.{' '}

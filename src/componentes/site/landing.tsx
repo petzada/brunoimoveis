@@ -18,6 +18,7 @@ import { contagem, tempoDesde } from './formatos'
 import { fundo, FOTOS } from './fotos'
 import { ListaEspera } from './lista-espera'
 import { Logo } from './logo'
+import { RodapeDoSite } from './moldura'
 import type { NumerosDaLanding } from './numeros'
 import { ProvedorSimulacao } from './simulacao'
 import s from './site.module.css'
@@ -325,15 +326,7 @@ export function Landing({ numeros }: { numeros: NumerosDaLanding | null }) {
           </div>
         </main>
 
-        <footer className={s.rodape}>
-          <Logo />
-          <span className={`${s.caption} ${s.muted}`}>
-            Análise automática; não substitui advogado. Confira o edital oficial antes de dar lance.
-          </span>
-          <span className={`${s.caption} ${s.muted}`}>
-            <Link href="/termos">Termos</Link> · <Link href="/privacidade">Privacidade</Link>
-          </span>
-        </footer>
+        <RodapeDoSite />
       </div>
     </ProvedorSimulacao>
   )

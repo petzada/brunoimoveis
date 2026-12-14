@@ -16,18 +16,23 @@ import {
   DIAS_DE_RETENCAO_DA_FOTO,
   DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA,
   DIAS_DE_RETENCAO_DO_PDF_COLETADO,
+  DIAS_DE_RETENCAO_DO_REGISTRO_DE_ACESSO,
   MAXIMO_DE_ITENS_POR_MANUTENCAO,
 } from '../contratos/retencao'
+import { novoId } from '../contratos/ids'
 import { DIA_MS } from '../contratos/tempo'
 import { abrirBanco } from './banco'
 import { doUsuario, entreUsuarios, global } from './dono'
 import {
   analise,
+  convite,
   documento,
   editalCaixa,
   imovelFoto,
+  listaEspera,
   mensagemMorta,
   notificacao,
+  registroAcesso,
   usuario,
 } from './schema'
 
@@ -278,8 +283,9 @@ export async function contasParaApagar(
  * exclusão): a linha do usuário e, pela cascata, perfis, compatibilidades, ajustes, favoritos, chats,
  * cotas, preferências, itens de alerta, sessões, uploads (documentos e análises) e eventos de
  * rastreio; as notificações endereçadas a ele e as mensagens mortas da fila `notificar` com o e-mail
- * ou o id dele (DLQ, `mensagem_morta.corpo`) também saem. Convite e lista de espera (pelo e-mail)
- * ficam (pedido #82). Devolve se apagou e os arquivos dos uploads, para conferir no R2.
+ * ou o id dele (DLQ, `mensagem_morta.corpo`) também saem, e o e-mail sai do convite e da lista de
+ * espera (pedidos #82 d e #90 a). Só o registro de acesso fica, por 6 meses (Marco Civil, art. 15).
+ * Devolve se apagou e os arquivos dos uploads, para conferir no R2.
  */
 export async function apagarContaMarcada(
   d1: D1Database,
@@ -303,7 +309,14 @@ export async function apagarContaMarcada(
   // A notificação não tem chave estrangeira (o destino pode ser lead, lista de espera ou convite).
   // A mensagem morta guarda o corpo inteiro (com o e-mail do destino); antes de a linha do usuário
   // sumir, enquanto o e-mail ainda pode ser comparado.
-  const [, , apagados] = (await escopo.lote([
+  // O e-mail sai também do convite e da lista de espera (decisão do fundador, 14/12/2026; pedidos
+  // #82 d e #90 a): nada da pessoa fica depois da exclusão, salvo o registro de acesso (6 meses).
+  const doEmail = (coluna: typeof convite.email | typeof listaEspera.email) =>
+    sql`${vencida} and lower(${coluna}) =
+      (select lower(u.email) from usuario u where u.id = ${usuarioId})`
+  const [, , , , apagados] = (await escopo.lote([
+    global(d1).apagar(convite, doEmail(convite.email)),
+    global(d1).apagar(listaEspera, doEmail(listaEspera.email)),
     global(d1).apagar(
       notificacao,
       sql`${notificacao.destinoTipo} = 'usuario' and ${notificacao.destinoId} = ${usuarioId} and ${vencida}`,
@@ -325,7 +338,7 @@ export async function apagarContaMarcada(
         ) as SQL,
       )
       .returning({ id: usuario.id }),
-  ])) as [unknown, unknown, { id: string }[]]
+  ])) as [unknown, unknown, unknown, unknown, { id: string }[]]
   return apagados.length > 0 ? { apagada: true, documentos } : { apagada: false, documentos: [] }
 }
 
@@ -348,8 +361,9 @@ export async function apagarVerificacoesVencidas(
 }
 
 /**
- * Apaga as sessões vencidas há mais de `DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA` dias (a linha tem IP e
- * navegador). Sessão viva ou recém-vencida fica. Devolve quantas saíram.
+ * Apaga as sessões vencidas há mais de `DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA` dias (hoje 0: a linha tem
+ * IP e navegador, e o registro de acesso de 6 meses fica em `registro_acesso`). Sessão viva fica.
+ * Devolve quantas saíram.
  */
 export async function apagarSessoesVencidas(
   d1: D1Database,
@@ -358,6 +372,43 @@ export async function apagarSessoesVencidas(
   const corte = new Date(agora.getTime() - DIAS_DE_RETENCAO_DA_SESSAO_VENCIDA * DIA_MS)
   const resultado = await d1
     .prepare('delete from sessao where expira_em <= ?')
+    .bind(corte.toISOString())
+    .run()
+  return resultado.meta.changes ?? 0
+}
+
+// Registro de acesso (Marco Civil da Internet, art. 15) -----------------------------------------
+
+/**
+ * Grava o IP, a data e a hora de uma entrada (sessão criada). Melhor esforço do lado de quem chama:
+ * o login não para se a gravação falhar.
+ */
+export async function registrarAcesso(
+  d1: D1Database,
+  usuarioId: string,
+  ip: string | null | undefined,
+  agora: Date = new Date(),
+): Promise<void> {
+  // Tabela global da plataforma (sobrevive à exclusão da conta, por obrigação legal).
+  await global(d1).inserir(registroAcesso, {
+    id: novoId('acs', agora.getTime()),
+    usuarioId,
+    ip: ip?.trim() ? ip.trim().slice(0, 64) : null,
+    criadoEm: agora.toISOString(),
+  })
+}
+
+/**
+ * Apaga os registros de acesso com mais de `DIAS_DE_RETENCAO_DO_REGISTRO_DE_ACESSO` dias (6 meses).
+ * Devolve quantos saíram.
+ */
+export async function apagarRegistrosDeAcessoVencidos(
+  d1: D1Database,
+  agora: Date = new Date(),
+): Promise<number> {
+  const corte = new Date(agora.getTime() - DIAS_DE_RETENCAO_DO_REGISTRO_DE_ACESSO * DIA_MS)
+  const resultado = await d1
+    .prepare('delete from registro_acesso where criado_em <= ?')
     .bind(corte.toISOString())
     .run()
   return resultado.meta.changes ?? 0

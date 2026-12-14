@@ -2,10 +2,8 @@
 // `shared/contratos/legal.ts`). A frente G entrega `docs/legal/documentos.json`; aqui fica só a camada
 // de dados: validar o JSON, separar os documentos de cada página e montar o sumário dos títulos.
 //
-// As telas não existem ainda (D31): o layout de página de texto está no mockup
-// `docs/telas/fatia5-conta-perfis-glossario-painel.html`, que aguarda aprovação do fundador. Quando ele
-// for aprovado, as páginas importam o JSON, passam por `lerDocumentosLegais` e renderizam o markdown
-// com âncoras de `ancoraDoTitulo` (as mesmas do sumário).
+// As páginas (mockup aprovado `docs/telas/fatia5-conta-perfis-glossario-painel.html`, fatia 7)
+// importam o JSON, passam por `lerDocumentosLegais` e renderizam o markdown com as âncoras do sumário.
 import {
   DOCUMENTOS_LEGAIS,
   PAGINA_DO_DOCUMENTO_LEGAL,
@@ -118,8 +116,10 @@ export function conteudoDaPaginaLegal(
   pagina: PaginaLegal,
 ): { versao: string; secoes: SecaoDaPagina[] } {
   const usadas = new Map<string, number>()
-  const secoes = documentosDaPagina(docs, pagina).map((documento) => {
-    const base = ancoraDoTitulo(documento.titulo)
+  const secoes = documentosDaPagina(docs, pagina).map((documento, i) => {
+    // O aviso e a LIA entram como seções com âncora fixa (`/termos#aviso`, `/privacidade#lia`): os
+    // textos linkam essas âncoras. O documento principal usa o título.
+    const base = i === 0 ? ancoraDoTitulo(documento.titulo) : documento.chave
     const vezes = (usadas.get(base) ?? 0) + 1
     usadas.set(base, vezes)
     return {

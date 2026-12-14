@@ -270,7 +270,7 @@ describe('contas marcadas para exclusão', () => {
       chaveDeIdempotencia: `conta_apagada:${sai}`,
     })
     // O texto da G cita o contato (o endereço do remetente, até o fundador preencher o encarregado).
-    expect(recebidos[0]!.texto).toContain('leiloes@exemplo.invalid')
+    expect(recebidos[0]!.texto).toContain('privacidade@marct.co')
 
     // Rodar de novo não acha mais nada.
     expect((await rodar()).contas).toBe(0)
@@ -307,7 +307,7 @@ describe('contas marcadas para exclusão', () => {
     expect(await emails()).toHaveLength(0)
   })
 
-  it('rastreio da MillionSend: só confere; ligado no painel → alerta a equipe, nada muda lá', async () => {
+  it('rastreio da MillionSend: só confere e registra (fica ligado por decisão do fundador); sem alerta, nada muda lá', async () => {
     const { ambiente, sim } = montagem()
     const telegram = { enviar: vi.fn(async () => {}) }
     const rodarComTelegram = () => rodarManutencao(ambiente, AGORA, { fetch: sim.fetch, telegram })
@@ -320,21 +320,18 @@ describe('contas marcadas para exclusão', () => {
         ).json()) as { data: { name: string; open_tracking: boolean; click_tracking: boolean }[] }
       ).data.find((d) => d.name === 'exemplo.invalid')
 
-    // Domínio ainda não está na conta: alerta (o envio falharia).
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    // Domínio ainda não está na conta: só registra no resumo.
     expect((await rodarComTelegram()).rastreio).toBe('dominio_ausente')
-    expect(telegram.enviar).toHaveBeenCalledTimes(1)
+    expect(telegram.enviar).not.toHaveBeenCalled()
 
     await sim.fetch('https://simulador.teste/millionsend/domains', {
       method: 'POST',
       headers: { Authorization: 'Bearer simulador' },
       body: JSON.stringify({ name: 'exemplo.invalid', open_tracking: true, click_tracking: false }),
     })
-    telegram.enviar.mockClear()
     expect((await rodarComTelegram()).rastreio).toBe('ligado')
-    expect(telegram.enviar).toHaveBeenCalledTimes(1)
-    const texto = (telegram.enviar.mock.calls[0] as unknown as [string])[0]
-    expect(texto).toContain('Rastreio de e-mail ligado')
-    expect(texto).toContain('exemplo.invalid')
+    expect(telegram.enviar).not.toHaveBeenCalled()
     // Nenhum PATCH: a configuração do domínio continua como a equipe deixou.
     expect(await dominio()).toMatchObject({ open_tracking: true, click_tracking: false })
   })
