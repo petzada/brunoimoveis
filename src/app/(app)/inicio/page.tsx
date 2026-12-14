@@ -141,7 +141,10 @@ export default async function Inicio({ searchParams }: { searchParams: Parametro
         : 'mapa'
   const resumo = resumoDoPerfil(ativo)
   const listaDePerfis = todos.map((p) => ({ id: p.id, nome: p.nome, resumo: resumoDoPerfil(p) }))
-  const consulta = new URL(linkDoFeed(ativo.id, filtros, {}, vista), 'http://x').searchParams.toString()
+  const consulta = new URL(
+    linkDoFeed(ativo.id, filtros, {}, vista),
+    'http://x',
+  ).searchParams.toString()
   const comFiltro = temFiltroDeImovel(filtros)
   const n = feed.contagens[filtros.resultado]
 

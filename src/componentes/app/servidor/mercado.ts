@@ -120,11 +120,7 @@ export function mercadoDaFicha(
 
 /** Como a ficha resume a situação de um processo (mockup fatia3-mapa, estados 8a/8b). */
 export type EstadoDoProcesso =
-  | 'encontrado'
-  | 'nao_encontrado'
-  | 'consultando'
-  | 'tribunal_indisponivel'
-  | 'sem_numero'
+  'encontrado' | 'nao_encontrado' | 'consultando' | 'tribunal_indisponivel' | 'sem_numero'
 
 /** Processo citado pronto para a tela. */
 export interface ProcessoDaFicha extends ProcessoCitadoConsultado {

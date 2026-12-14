@@ -123,6 +123,34 @@ export function TopoDoApp({
   )
 }
 
+/**
+ * Topo de uma tela de dentro (mockup `x-topo`): voltar à esquerda, título no meio e, se houver, uma
+ * ação à direita (ex.: apagar o perfil). Sem ação, um espaço do mesmo tamanho mantém o título centrado.
+ */
+export function TopoDeTela({
+  titulo,
+  voltar,
+  icone = 'esquerda',
+  rotuloVoltar = 'Voltar',
+  acao,
+}: {
+  titulo: string
+  voltar: string
+  icone?: 'esquerda' | 'x'
+  rotuloVoltar?: string
+  acao?: React.ReactNode
+}) {
+  return (
+    <header className="topo topo-tela">
+      <Link href={voltar} className="redondo cinza" aria-label={rotuloVoltar}>
+        <Icone nome={icone} />
+      </Link>
+      <h1 className="titulo-tela">{titulo}</h1>
+      {acao ?? <span style={{ width: 40 }} aria-hidden="true" />}
+    </header>
+  )
+}
+
 /** Barra de baixo (celular), com o destino atual marcado. */
 export function NavegacaoInferior({ atual = '/inicio' }: { atual?: DestinoDoApp }) {
   return (

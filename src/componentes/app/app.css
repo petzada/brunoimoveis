@@ -2909,6 +2909,7 @@
   .lista-apagar {
     margin: 0;
     padding-left: 18px;
+    list-style: disc;
     display: grid;
     gap: 6px;
   }
@@ -2916,5 +2917,48 @@
     width: 100%;
     max-width: 560px;
     margin: 0 auto;
+  }
+  .topo-tela .titulo-tela {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .regua-margem input[type='range'] {
+    width: 100%;
+    accent-color: var(--color-primary);
+    height: 24px;
+    cursor: pointer;
+  }
+  .perfil-card .valor-perfil {
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .perfil-card .valor-perfil small {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+  .perfil-card.is-ativo {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+  .fundo-dialogo {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgb(0 0 0 / 0.4);
+  }
+  .fundo-dialogo .dialogo {
+    width: 100%;
+  }
+  .bg-surface .rodape-fixo {
+    background: var(--color-surface);
+    margin-left: calc(-1 * var(--space-4));
+    margin-right: calc(-1 * var(--space-4));
   }
 }

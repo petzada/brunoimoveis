@@ -149,6 +149,7 @@ export function AlertasDaConta({ inicial }: { inicial: PreferenciasDeAlerta }) {
 }
 
 export function BotaoSair() {
+  const router = useRouter()
   const [saindo, setSaindo] = useState(false)
   async function sair() {
     setSaindo(true)
@@ -157,7 +158,8 @@ export function BotaoSair() {
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
     }).catch(() => undefined)
-    window.location.assign('/')
+    router.replace('/')
+    router.refresh()
   }
   return (
     <button type="button" className="btn btn-secondary btn-block" onClick={sair} disabled={saindo}>
@@ -168,7 +170,7 @@ export function BotaoSair() {
 }
 
 /** Confirmação de apagar a conta: digitar APAGAR libera o botão; depois, a tela "marcada". */
-export function ConfirmarApagarConta() {
+export function ConfirmarApagarConta({ children }: { children?: React.ReactNode }) {
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -220,6 +222,7 @@ export function ConfirmarApagarConta() {
 
   return (
     <>
+      {children}
       <div className="campo">
         <label htmlFor={idCampo}>Para confirmar, digite {CONFIRMACAO_DE_APAGAR}</label>
         <input
