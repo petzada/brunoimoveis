@@ -19,69 +19,73 @@
   max-width: var(--width-content);
   min-width: 0;
 }
-.texto h1 {
+.texto.texto h1 {
   font-size: 28px;
   line-height: 34px;
 }
-.texto h2 {
+.texto.texto h2 {
   font-size: 20px;
   line-height: 26px;
   margin-top: 28px;
   scroll-margin-top: var(--space-6);
 }
-.texto h3 {
+.texto.texto h3 {
   font-size: var(--text-title-sm);
   line-height: var(--leading-title-sm);
   margin-top: var(--space-6);
   scroll-margin-top: var(--space-6);
 }
-.texto p,
-.texto li {
+.texto.texto p,
+.texto.texto li {
   color: var(--color-text);
   font-size: 15px;
   line-height: 24px;
 }
-.texto p {
+.texto.texto p {
   margin-top: var(--space-4);
 }
-.texto ul,
-.texto ol {
+.texto.texto ul,
+.texto.texto ol {
+  list-style: disc;
   padding-left: 20px;
   margin: var(--space-3) 0 0;
 }
-.texto li + li {
+.texto.texto ol {
+  list-style: decimal;
+}
+.texto.texto li + li {
   margin-top: 6px;
 }
-.texto strong {
+.texto.texto strong {
   font-weight: var(--weight-semibold);
 }
-.texto a {
+.texto.texto a {
   color: var(--color-primary-text);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.texto a:focus-visible {
+.texto.texto a:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
-.texto blockquote {
+.texto.texto blockquote {
   margin: var(--space-4) 0 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-fill-1);
 }
-.texto blockquote p {
+.texto.texto blockquote p {
   margin: 0;
 }
-.texto code {
+.texto.texto code {
   font-family: ui-monospace, 'Geist Mono', monospace;
   font-size: 13px;
   background: var(--color-fill-1);
   padding: 1px 6px;
   border-radius: 6px;
 }
-.texto pre {
+.texto.texto pre {
   font-family: ui-monospace, 'Geist Mono', monospace;
   font-size: 13px;
   background: var(--color-fill-1);
@@ -91,7 +95,7 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
-.texto pre code {
+.texto.texto pre code {
   background: none;
   padding: 0;
 }
@@ -125,7 +129,7 @@
   line-height: var(--leading-small);
   margin-top: 6px;
 }
-.texto .meta {
+.texto.texto .meta {
   margin-top: 6px;
   font-size: var(--text-small);
   color: var(--color-text-muted);
@@ -135,16 +139,13 @@
   padding-top: var(--space-8);
   border-top: 1px solid var(--color-divider);
 }
-.documento > h2:first-child {
+.texto.texto .documento > h2:first-child {
   margin-top: 0;
   font-size: var(--text-title);
   line-height: var(--leading-title);
 }
 
 /* ---------- Sumário ---------- */
-.sumarioDesk {
-  display: none;
-}
 .recolhido {
   margin-top: var(--space-4);
   border-radius: var(--radius-lg);
@@ -217,6 +218,11 @@
   color: var(--color-text-muted);
   font-weight: var(--weight-semibold);
   padding: 0 var(--space-3) 6px;
+}
+
+/* Só no computador (vem depois de .sumario para vencer o display dele). */
+.sumarioDesk {
+  display: none;
 }
 
 /* ---------- Glossário ---------- */
@@ -303,11 +309,12 @@
 .grupoLetra + .grupoLetra {
   margin-top: var(--space-6);
 }
-.grupoLetra > h2 {
+.texto.texto .grupoLetra > h2 {
   font-size: var(--text-title-sm);
   line-height: var(--leading-title-sm);
   margin: 0 0 var(--space-1);
 }
+.texto.texto .verbete,
 .verbete {
   display: block;
   padding: var(--space-4) 0;
@@ -329,6 +336,7 @@
   font-size: var(--text-body);
   line-height: var(--leading-body);
 }
+.texto.texto .verbete p,
 .verbete p {
   font-size: var(--text-small);
   line-height: var(--leading-small);
@@ -342,8 +350,10 @@
   text-align: center;
   margin-top: var(--space-12);
 }
+.texto.texto .vazio h2,
 .vazio h2 {
   font-size: 20px;
+  margin-top: 0;
   line-height: 26px;
 }
 .vazioIlu {
@@ -372,7 +382,7 @@
 .voltar:hover {
   color: var(--color-text);
 }
-.relacionados {
+.texto.texto .relacionados {
   margin-top: 20px;
 }
 
@@ -397,24 +407,23 @@
   .recolhido {
     display: none;
   }
-  .texto h1 {
+  .texto.texto h1 {
     font-size: var(--text-display);
     line-height: var(--leading-display);
   }
-  .texto h2 {
+  .texto.texto h2 {
     font-size: var(--text-title);
     line-height: var(--leading-title);
     margin-top: var(--space-10);
   }
-  .texto p,
-  .texto li {
+  .texto.texto p,
+  .texto.texto li {
     font-size: var(--text-body);
     line-height: 26px;
   }
-  .letrasDesk {
-    display: grid;
-    grid-template-columns: repeat(6, 32px);
-    gap: 4px;
+  .sumarioDesk .letras {
+    max-width: 220px;
+    padding: 0 var(--space-2);
   }
 }
 
@@ -424,4 +433,10 @@
   .soCelular {
     display: none;
   }
+}
+
+/* Links que são peças (letras, voltar) não levam o sublinhado do texto. */
+.texto.texto .letras a,
+.texto.texto .voltar {
+  text-decoration: none;
 }

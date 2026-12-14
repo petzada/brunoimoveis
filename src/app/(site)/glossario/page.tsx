@@ -62,7 +62,7 @@ export default async function Glossario({ searchParams }: Props) {
       <main className={t.corpo}>
         <aside className={t.sumarioDesk} aria-label="Índice">
           <span className={t.sumarioRotulo}>Letras</span>
-          <div className={t.letrasDesk}>{letras}</div>
+          {letras}
         </aside>
         <div className={`${t.texto} ${t.grade}`}>
           <div>
