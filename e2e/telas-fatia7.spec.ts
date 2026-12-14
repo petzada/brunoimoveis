@@ -54,6 +54,8 @@ const DOC_EDITAL = id('doc', 'EDT')
 const ANA_CHAT = id('ana', 'CHAT')
 const ANA_REV = id('ana', 'REV')
 const REVISAO = id('rev', 'REV1')
+// Segunda revisão aberta da mesma análise: garante a "próxima" da fila mesmo com o banco vazio do CI.
+const REVISAO_2 = id('rev', 'REV2')
 const SHA_EDITAL = 'e2e7'.padEnd(64, '3')
 
 const IMOVEIS = [
@@ -153,6 +155,7 @@ test.beforeAll(() => {
       `update imovel set analise_id = ${aspas(ANA_CHAT)} where id = ${aspas(IMV_CHAT)};`,
       `update imovel set analise_id = ${aspas(ANA_REV)} where id = ${aspas(IMV_REV)};`,
       `insert into campo_revisao (id, analise_id, campo, motivo, valor_sugerido, criado_em) values (${aspas(REVISAO)}, ${aspas(ANA_REV)}, 'ocupacao', 'divergencia_jev', '"ocupado"', '2026-12-13T09:00:00.000Z');`,
+      `insert into campo_revisao (id, analise_id, campo, motivo, valor_sugerido, criado_em) values (${aspas(REVISAO_2)}, ${aspas(ANA_REV)}, 'comissao_leiloeiro', 'valor_fora_do_trecho', '0.05', '2026-12-13T09:05:00.000Z');`,
     ].join('\n'),
   )
   noR2(`textos/${SHA_EDITAL}.json`, EDITAL)
@@ -367,6 +370,7 @@ test('painel: corrigir um campo não verificado atualiza a ficha (item 12) e as 
   }).toPass({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Salvar e ir para a próxima' }).click()
   await expect(page.getByText('Campo corrigido: Ocupação')).toBeVisible({ timeout: 30_000 })
+  await expect(page).toHaveURL(new RegExp(`/interno/revisoes/${REVISAO_2}`))
 
   // A ficha mostra o valor corrigido com o selo do especialista.
   await page.goto(`/imovel/${IMV_REV}`)
