@@ -12,8 +12,8 @@
 // 3. `calcularPrecosM2`: janela de 12 meses pela data da transação; aparar os percentis 5–95 de R$/m²
 //    por distrito, tipo e natureza; mediana por (distrito, tipo, natureza) com `n ≥ 10`; abaixo disso,
 //    junta os distritos da mesma subprefeitura; ainda abaixo → sem linha. Mais a linha do município
-//    inteiro (`MUNICIPIO_INTEIRO`). O R$/m² sai em área privativa: × `fator_area_privativa` (área
-//    bruta do IPTU ÷ área privativa; 1,0 até a calibração).
+//    inteiro (`MUNICIPIO_INTEIRO`). O R$/m² sai em área privativa: ÷ `fator_area_privativa` (área
+//    privativa ÷ área bruta do IPTU; 0,66 medido nos apartamentos da Caixa em 14/12/2026).
 import { chaveDeLugar, MUNICIPIO_INTEIRO, type NaturezaPrecoM2, type PrecoM2 } from '../contratos/mercado'
 import type { TipoImovel } from '../contratos/dominio'
 
@@ -212,7 +212,7 @@ export function janelaDe12Meses(fim: string): { inicio: string; fim: string } {
 export interface OpcoesDoCalculo {
   /** Mês final da janela (AAAA-MM). */
   fim: string
-  /** Área bruta do IPTU ÷ área privativa (`fator_area_privativa`; 1,0 até a calibração). */
+  /** Área privativa ÷ área bruta do IPTU (`fator_area_privativa`, 0,66): o R$/m² bruto é dividido por ele. */
   fatorAreaPrivativa: number
   /** Distrito (`chaveDeLugar`) → subprefeitura, para juntar vizinhos com poucos dados. */
   subprefeituraDoDistrito: ReadonlyMap<string, string>
@@ -267,7 +267,7 @@ export function calcularPrecosM2(
     distrito,
     tipo,
     natureza,
-    medianaCentavosM2: Math.round(mediana(ordenados) * opcoes.fatorAreaPrivativa * 100),
+    medianaCentavosM2: Math.round((mediana(ordenados) / opcoes.fatorAreaPrivativa) * 100),
     n: ordenados.length,
     periodoInicio: janela.inicio,
     periodoFim: janela.fim,

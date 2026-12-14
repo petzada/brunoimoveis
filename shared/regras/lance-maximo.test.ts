@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { calcular } from './financeiro'
 import { lanceMaximo } from './index'
-import { MOTIVO_MORAR, PASSO_LANCE } from './lance-maximo'
+import { MOTIVO_MORAR_SEM_MERCADO, PASSO_LANCE } from './lance-maximo'
 import { fazerEntrada, type Sobre } from './testes/fabricas'
 
 const margem = (sobre: Sobre, lance: number) =>
@@ -52,7 +52,21 @@ describe('lance máximo para a margem-alvo (C4)', () => {
     })
   })
 
-  it('sem valor de mercado, sem preço, ou objetivo morar: sem lance máximo, com motivo', () => {
+  it('morar: maior lance com custo total até o valor de mercado (decisão de 14/12/2026)', () => {
+    const entrada = fazerEntrada({ perfil: { objetivo: 'morar' } })
+    const { lanceCentavos } = lanceMaximo(entrada)
+    expect(lanceCentavos).not.toBeNull()
+    const custo = (lance: number) => calcular(entrada, lance).resultado
+    expect(custo(lanceCentavos!).economiaCentavos!).toBeGreaterThanOrEqual(0)
+    expect(custo(lanceCentavos! + PASSO_LANCE).economiaCentavos!).toBeLessThan(0)
+    expect(
+      lanceMaximo(
+        fazerEntrada({ perfil: { objetivo: 'morar' }, imovel: { avaliacaoCentavos: undefined } }),
+      ),
+    ).toEqual({ lanceCentavos: null, motivo: MOTIVO_MORAR_SEM_MERCADO })
+  })
+
+  it('sem valor de mercado ou sem preço: sem lance máximo, com motivo', () => {
     expect(lanceMaximo(fazerEntrada({ imovel: { avaliacaoCentavos: undefined } }))).toEqual({
       lanceCentavos: null,
       motivo: 'Sem valor de mercado para calcular a margem.',
@@ -62,10 +76,6 @@ describe('lance máximo para a margem-alvo (C4)', () => {
         fazerEntrada({ imovel: { avaliacaoCentavos: undefined, precoCentavos: undefined } }),
       ),
     ).toEqual({ lanceCentavos: null, motivo: 'Sem lance mínimo nem avaliação para calcular.' })
-    expect(lanceMaximo(fazerEntrada({ perfil: { objetivo: 'morar' } }))).toEqual({
-      lanceCentavos: null,
-      motivo: MOTIVO_MORAR,
-    })
   })
 
   it('alugar: usa o rendimento-alvo do perfil ou o padrão', () => {

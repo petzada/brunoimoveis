@@ -8,8 +8,9 @@
 
 Dinheiro em R$ (guardado em centavos); frações em %.
 
-**Regras fixas (não são premissas):** base do ITBI = maior entre o lance e o valor de referência, quando o usuário
-informar (STJ Tema 1113; aviso na ficha); amortização SAC (padrão da Caixa); aluguel por m² vem da tabela
+**Regras fixas (não são premissas):** base do ITBI = o lance (STJ Tema 1113; decisão de 14/12/2026), com aviso de
+que a Prefeitura de SP pode cobrar sobre o valor de referência; se o usuário informar o valor de referência, vale o maior
+dos dois; amortização SAC (padrão da Caixa); aluguel por m² vem da tabela
 `aluguel_m2` (FipeZAP, mensal; sem dado → o usuário informa). As chaves são as de `ChavePremissa` em [specs/contratos.md](specs/contratos.md).
 
 ## Aquisição
@@ -21,20 +22,20 @@ informar (STJ Tema 1113; aviso na ficha); amortização SAC (padrão da Caixa); 
 | `itbi_aliquota_outros` | 2% | Média usual; aviso "confira a alíquota do município" | |
 | `registro_escritura` | 1,5% do lance | Emolumentos de cartório SP (escritura/contrato + registro); usado também por calculadoras abertas | |
 | `despesas_fixas` | R$ 1.500 | Certidões, matrícula atualizada, despachante | |
-| `desocupacao_custo` | R$ 15.000 | Advogado + custas da ação de imissão na posse (quando ocupado e a desocupação é do comprador) | |
-| `desocupacao_meses` | 8 meses | Prazo médio de imissão na posse com liminar; pode passar de 12 | |
+| `desocupacao_custo` | R$ 10.000 | Advogado + custas da desocupação (quando ocupado e a desocupação é do comprador). Decisão do fundador em 14/12/2026 (perguntas-bruno.md 11); migration 0013 | |
+| `desocupacao_meses` | 6 meses | Decisão do fundador em 14/12/2026: a Lei 9.514 dá 60 dias; com ação, de meses a mais de um ano; migration 0013 | |
 | `reforma_leve_m2` | R$ 300/m² | Pintura, limpeza, pequenos reparos | |
 | `reforma_media_m2` | R$ 800/m² | Pisos, banheiro, cozinha parciais | |
 | `reforma_pesada_m2` | R$ 1.500/m² | Reforma completa | |
 | `reforma_padrao` | media (texto: leve/media/pesada) | Imóveis retomados costumam precisar de reparo; "venda no estado". Usado quando o usuário não informa o nível daquele imóvel | |
-| `meses_reforma` | 2 meses | | |
+| `meses_reforma` | 2 meses | Reforma "nenhuma" conta 0 mês (14/12/2026) | |
 
 ## Posse (custo de carregar o imóvel)
 | Chave | Valor padrão | Fonte / racional | Bruno |
 |---|---|---|---|
-| `condominio_mensal_apto` | R$ 600 | Usado só quando o edital não informa; casa = R$ 0 | |
+| `condominio_mensal_apto` | R$ 600 | Usado só quando o edital não informa; vale para apartamento e comercial (sala paga condomínio, 14/12/2026); casa = R$ 0 | |
 | `iptu_anual_fracao` | 0,8% da avaliação | Estimativa conservadora de IPTU anual em SP | |
-| `fator_area_privativa` | 1,0 | Converte a área do IPTU (bruta) para privativa no valor de mercado; calibrado pela frente D (mercado.md §1.7) | |
+| `fator_area_privativa` | 0,66 | Área privativa ÷ área total. Medido nos 688 apartamentos da capital no CSV da Caixa de 11/12/2026 (p10 0,51; p90 0,78). O R$/m² do ITBI (área bruta) é dividido por ele; imóvel só com área total usa área × 0,66. Migration 0013 | |
 | `meses_ate_vender` | 6 meses | Depois da posse e da reforma | |
 
 ## Venda (D25)

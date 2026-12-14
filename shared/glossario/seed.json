@@ -31,7 +31,7 @@
     "chave": "segundo_leilao",
     "termo": "2º leilão",
     "curto": "Segunda tentativa de venda, com lance mínimo menor: em geral o valor da dívida mais despesas.",
-    "longoMd": "Sessão que acontece quando o 1º leilão não tem lance suficiente. Na Lei 9.514/97 (art. 27, § 2º, com a redação da\nLei 14.711/2023):\n\n- o lance mínimo passa a ser o valor da dívida somado às despesas, seguros, encargos, tributos e condomínio;\n- se nenhum lance chegar a esse valor, o credor pode aceitar, a seu critério, um lance de **pelo menos metade do\n  valor de avaliação**.\n\nPor isso o 2º leilão costuma ter preço mínimo bem abaixo do 1º. O **direito de preferência** do antigo dono vale até\na data do 2º leilão.",
+    "longoMd": "Sessão que acontece quando o 1º leilão não tem lance suficiente. Na Lei 9.514/97 (art. 27, § 2º, com a redação da\nLei 14.711/2023):\n\n- o lance mínimo passa a ser o valor da dívida somado às despesas, seguros, encargos, tributos e condomínio;\n- se nenhum lance chegar a esse valor, o credor pode aceitar, a seu critério, um lance de **pelo menos metade do\n  valor de avaliação**.\n\nPor isso o 2º leilão costuma ter preço mínimo bem abaixo do 1º. No leilão judicial, lance abaixo de 50% da avaliação\né considerado preço vil (Código de Processo Civil, art. 891). O **direito de preferência** do antigo dono vale até\na data do 2º leilão.",
     "publicado": true
   },
   {
@@ -318,8 +318,8 @@
     "chave": "itbi",
     "termo": "ITBI",
     "curto": "Imposto municipal pago por quem compra para transferir o imóvel. Em São Paulo, a alíquota é de 3%.",
-    "longoMd": "Imposto sobre Transmissão de Bens Imóveis, cobrado pelo município na compra (Constituição, art. 156, II). Em São\nPaulo a alíquota geral é de 3%. Nas vendas da Caixa, o ITBI precisa ser pago à vista, mesmo que a prefeitura permita\nparcelar.\n\n**Base de cálculo:** o STJ decidiu (Tema 1113) que a base é o valor da transação declarado, e que o município não\npode impor um valor de referência fixado por ele mesmo. Mesmo assim, algumas prefeituras ainda calculam pelo próprio\nvalor de referência e o comprador precisa contestar. Por cautela, o produto calcula sobre o maior entre o lance e o\nvalor de referência e avisa quando isso acontece.",
-    "publicado": false
+    "longoMd": "Imposto sobre Transmissão de Bens Imóveis, cobrado pelo município na compra (Constituição, art. 156, II). Em São\nPaulo a alíquota geral é de 3%. Nas vendas da Caixa, o ITBI precisa ser pago à vista, mesmo que a prefeitura permita\nparcelar.\n\n**Base de cálculo:** o STJ decidiu (Tema 1113) que a base é o valor da transação declarado, e que o município não\npode impor um valor de referência fixado por ele mesmo. Mesmo assim, a Prefeitura de São Paulo ainda costuma cobrar pelo\nvalor venal de referência quando ele é maior, e muita gente recorre. O produto calcula o ITBI sobre o valor do lance e\navisa que a Prefeitura pode cobrar sobre o valor de referência.",
+    "publicado": true
   },
   {
     "chave": "iptu",
@@ -360,7 +360,7 @@
     "chave": "condominio_atrasado",
     "termo": "Condomínio atrasado",
     "curto": "Taxas de condomínio não pagas pelo antigo dono. Acompanham o imóvel; o edital diz quem paga.",
-    "longoMd": "Taxas de condomínio vencidas e não pagas. Como são **obrigação propter rem**, acompanham o imóvel.\n\n- Nos editais de leilão SFI da Caixa, as dívidas de condomínio devem ser levantadas e pagas pelo comprador.\n- Na Venda Online e na Venda Direta Online da Caixa, cada anúncio diz quem paga (tudo, uma parte ou nada). Se o\n  anúncio e a proposta forem omissos sobre o condomínio, a dívida é paga pela Caixa, conforme as regras dela.\n\nQuando o valor da dívida não é informado, o custo real só é conhecido pedindo a planilha de débitos ao condomínio.",
+    "longoMd": "Taxas de condomínio vencidas e não pagas. Como são **obrigação propter rem**, acompanham o imóvel.\n\n- Nos editais de leilão SFI da Caixa, as dívidas de condomínio devem ser levantadas e pagas pelo comprador.\n- Na Venda Online e na Compra Direta (Venda Direta Online) da Caixa, os anúncios costumam seguir a regra dos 10%: o\n  comprador paga o condomínio até 10% do valor de avaliação e a Caixa paga o que passar. Confira o anúncio, porque\n  campanhas mudam a regra. Se o anúncio e a proposta forem omissos sobre o condomínio, a dívida é paga pela Caixa.\n- Quando o edital não diz quem paga, o produto não soma o valor na conta e mostra isso como risco na ficha.\n\nQuando o valor da dívida não é informado, o custo real só é conhecido pedindo a planilha de débitos ao condomínio.",
     "publicado": true
   },
   {
@@ -381,7 +381,7 @@
     "chave": "desocupacao",
     "termo": "Desocupação",
     "curto": "Saída de quem ocupa o imóvel. Pode ser por acordo ou por ação na Justiça, com custo e prazo incertos.",
-    "longoMd": "Processo para que quem está no imóvel saia. Pode acontecer por acordo (às vezes com ajuda de custo para a mudança) ou\npor ação judicial (**reintegração** ou **imissão na posse**), com advogado.\n\nO tempo e o custo variam muito: de semanas, num acordo, a muitos meses, se houver disputa. Durante esse período o\ncomprador já pagou o imóvel e arca com condomínio e IPTU sem poder usar, alugar ou vender.",
+    "longoMd": "Processo para que quem está no imóvel saia. Pode acontecer por acordo (às vezes com ajuda de custo para a mudança) ou\npor ação judicial (**reintegração** ou **imissão na posse**), com advogado.\n\nO tempo e o custo variam muito: de semanas, num acordo, a muitos meses, se houver disputa. Durante esse período o\ncomprador já pagou o imóvel e arca com condomínio e IPTU sem poder usar, alugar ou vender. Quando o imóvel está\nocupado, ou o edital não diz, a conta do produto considera R$ 10 mil e 6 meses de desocupação.",
     "publicado": true
   },
   {
@@ -395,14 +395,14 @@
     "chave": "imissao_na_posse",
     "termo": "Imissão na posse",
     "curto": "Pedido à Justiça para o comprador entrar no imóvel quando o ocupante não sai por conta própria. Precisa de advogado.",
-    "longoMd": "Ação judicial em que quem comprou o imóvel, mas nunca teve a posse, pede para entrar nele quando o ocupante não sai.\nÉ muito usada por compradores de imóveis de leilão. Nos imóveis vendidos pela Lei 9.514/97, a lei prevê a\n**reintegração de posse** com ordem liminar; na prática, os advogados usam uma ou outra ação conforme o caso.\n\nEm todos os casos é preciso advogado, e o tempo até a desocupação varia de algumas semanas a muitos meses.",
-    "publicado": false
+    "longoMd": "Ação judicial em que quem comprou o imóvel, mas nunca teve a posse, pede para entrar nele quando o ocupante não sai.\nÉ muito usada por compradores de imóveis de leilão. Nos imóveis vendidos pela Lei 9.514/97, a lei prevê a\n**reintegração de posse** com ordem liminar; na prática, os advogados usam uma ou outra ação conforme o caso.\n\nEm todos os casos é preciso advogado. Não há estatística confiável de prazo: na alienação fiduciária a lei dá 60 dias\npara a desocupação (Lei 9.514/97, art. 30); quando é preciso entrar com a ação, os relatos vão de meses a mais de um\nano. Inquilino tem 90 dias para sair. A conta do produto considera R$ 10 mil e 6 meses para desocupar.",
+    "publicado": true
   },
   {
     "chave": "taxa_de_ocupacao",
     "termo": "Taxa de ocupação",
     "curto": "Valor mensal de 1% que o antigo dono deve pagar por usar o imóvel depois da consolidação, até sair.",
-    "longoMd": "Pela Lei 9.514/97 (art. 37-A, com a redação da Lei 14.711/2023), o antigo dono que continua no imóvel depois da\nconsolidação deve pagar ao credor, **ou a quem comprou o imóvel**, 1% ao mês do valor do imóvel previsto no contrato,\ndesde a consolidação até a desocupação.\n\nÉ um direito, não um dinheiro garantido: receber esse valor costuma exigir cobrança, muitas vezes judicial, de quem já\nestava inadimplente.",
+    "longoMd": "Pela Lei 9.514/97 (art. 37-A, com a redação da Lei 14.711/2023), o antigo dono que continua no imóvel depois da\nconsolidação deve pagar ao credor, **ou a quem comprou o imóvel**, 1% ao mês do valor do imóvel previsto no contrato,\ndesde a consolidação até a desocupação.\n\nÉ um direito, não um dinheiro garantido: receber esse valor costuma exigir cobrança, muitas vezes judicial, de quem já\nestava inadimplente. Na prática, o mais comum é um acordo de desocupação. Por isso o produto não conta essa taxa como\nreceita.",
     "publicado": true
   },
   {
@@ -458,7 +458,7 @@
     "chave": "arrependimento",
     "termo": "Arrependimento (7 dias)",
     "curto": "Na Venda Online e na Venda Direta Online da Caixa, dá para desistir em até 7 dias da homologação, com devolução integral.",
-    "longoMd": "Nas Regras da Venda Online da Caixa (Venda Online e Venda Direta Online), quem venceu pode desistir em até 7 dias\ncorridos contados da homologação, com devolução integral do que pagou (Código de Defesa do Consumidor, art. 49).\n\nIsso **não vale** para os leilões: nos editais de leilão SFI da Caixa, a arrematação homologada não admite\narrependimento, e desistir gera multa.",
+    "longoMd": "Nas Regras da Venda Online da Caixa (Venda Online e Venda Direta Online), quem venceu pode desistir em até 7 dias\ncorridos contados da homologação, com devolução integral do que pagou (Código de Defesa do Consumidor, art. 49).\n\nIsso **não vale** para os leilões nem para a Licitação Aberta: nos editais de leilão SFI da Caixa, a arrematação\nhomologada não admite arrependimento, e desistir gera multa; a Licitação Aberta segue o edital de cada oferta, sem\nesse prazo.",
     "publicado": true
   },
   {
@@ -486,8 +486,8 @@
     "chave": "fgts",
     "termo": "FGTS",
     "curto": "Saldo do Fundo de Garantia que pode ajudar a pagar o imóvel, se o imóvel e o comprador cumprirem as regras do fundo.",
-    "longoMd": "O saldo do FGTS pode ser usado na compra quando o anúncio permite e quando o comprador e o imóvel cumprem as regras do\nConselho Curador do FGTS (por exemplo, imóvel residencial e limites sobre ter outro imóvel ou financiamento). O\nenquadramento precisa ser conferido numa agência ou correspondente da Caixa **antes** da proposta.\n\nNas Regras da Venda Online da Caixa, só é permitida uma proposta ativa por vez com uso de FGTS. Não conseguir usar o\nFGTS depois de vencer pode ser tratado como desistência, com multa.",
-    "publicado": false
+    "longoMd": "O saldo do FGTS pode ser usado na compra quando o anúncio permite e quando o comprador e o imóvel cumprem as regras do\nConselho Curador do FGTS. As principais:\n\n- pelo menos 3 anos de trabalho sob o regime do FGTS, somando todos os períodos;\n- não ter outro imóvel na cidade onde mora ou trabalha, nem financiamento ativo do SFH;\n- imóvel residencial, para morar.\n\nO enquadramento precisa ser conferido numa agência ou correspondente da Caixa **antes** da proposta. As condições\ncompletas estão na página do FGTS para moradia própria, no site da Caixa.\n\nNas Regras da Venda Online da Caixa, só é permitida uma proposta ativa por vez com uso de FGTS. Não conseguir usar o\nFGTS depois de vencer pode ser tratado como desistência, com multa.",
+    "publicado": true
   },
   {
     "chave": "parcelamento_judicial",

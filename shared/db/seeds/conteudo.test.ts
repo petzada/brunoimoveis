@@ -12,8 +12,10 @@ import { glossario, regraModalidade } from '../schema'
 import { bancoDeTeste } from '../testes/isolamento'
 import {
   GLOSSARIO_INICIAL,
+  MIGRATION_DA_REVISAO_DE_CONTEUDO,
   MIGRATION_DAS_SEMENTES_DE_CONTEUDO,
   REGRAS_MODALIDADE_INICIAIS,
+  sqlDaRevisaoDeConteudo,
   sqlDasSementesDeConteudo,
 } from './conteudo'
 
@@ -37,6 +39,17 @@ describe('sementes de conteúdo (migration 0011)', () => {
       .filter(Boolean)
     expect(migration()!.queries.map(normalizar).filter(Boolean)).toEqual(esperado)
     expect(esperado).toHaveLength(GLOSSARIO_INICIAL.length + REGRAS_MODALIDADE_INICIAIS.length)
+  })
+
+  it('a migration de revisão (0014) é exatamente o SQL gerado e só mexe no que mudou', () => {
+    const revisao = env.MIGRATIONS_DE_TESTE.find((m) => m.name === MIGRATION_DA_REVISAO_DE_CONTEUDO)
+    expect(revisao).toBeDefined()
+    const esperado = sqlDaRevisaoDeConteudo().split('\n').map(normalizar).filter(Boolean)
+    expect(revisao!.queries.map(normalizar).filter(Boolean)).toEqual(esperado)
+    expect(esperado.length).toBeGreaterThan(0)
+    for (const comando of esperado) {
+      expect(comando).toMatch(/^(update (glossario|regra_modalidade) set .* where |insert or ignore into )/)
+    }
   })
 
   it('só insere (expand-only, idempotente)', () => {

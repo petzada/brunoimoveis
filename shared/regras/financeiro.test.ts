@@ -4,7 +4,9 @@ import {
   AVISO_AVALIACAO,
   AVISO_AVALIACAO_SEM_AREA,
   AVISO_CONDOMINIO,
+  AVISO_CONDOMINIO_SEM_RESPONSAVEL,
   AVISO_IR,
+  AVISO_ITBI_REFERENCIA_SP,
   calcular,
 } from './financeiro'
 import { parcelaSac, somaJurosSac, somaParcelasSac, taxaMensal } from './financiamento'
@@ -23,14 +25,14 @@ describe('custo de aquisição e posse (C1)', () => {
     expect(item(r.itens, 'itbi')).toBe(600_000)
     expect(item(r.itens, 'registro')).toBe(450_000)
     expect(item(r.itens, 'iptu_atrasado')).toBe(240_000)
-    expect(item(r.itens, 'desocupacao')).toBe(1_500_000)
+    expect(item(r.itens, 'desocupacao')).toBe(1_000_000)
     expect(item(r.itens, 'reforma')).toBe(4_000_000)
-    expect(r.custoAquisicaoCentavos).toBe(26_790_000)
-    // 16 meses de posse: 8 de desocupação + 2 de reforma + 6 até vender.
-    expect(item(r.itens, 'condominio_posse')).toBe(960_000)
-    expect(item(r.itens, 'iptu_posse')).toBe(320_000)
-    expect(r.custoTotalCentavos).toBe(28_070_000)
-    expect(r.dinheiroNecessarioCentavos).toBe(28_070_000)
+    expect(r.custoAquisicaoCentavos).toBe(26_290_000)
+    // 14 meses de posse: 6 de desocupação + 2 de reforma + 6 até vender.
+    expect(item(r.itens, 'condominio_posse')).toBe(840_000)
+    expect(item(r.itens, 'iptu_posse')).toBe(280_000)
+    expect(r.custoTotalCentavos).toBe(27_410_000)
+    expect(r.dinheiroNecessarioCentavos).toBe(27_410_000)
     expect(r.itens.find((i) => i.chave === 'lance')?.origem).toBe('csv')
     expect(r.itens.find((i) => i.chave === 'itbi')?.origem).toBe('regra')
     expect(r.itens.find((i) => i.chave === 'reforma')?.rotulo).toBe('Reforma média, 50 m²')
@@ -167,13 +169,17 @@ describe('custo de aquisição e posse (C1)', () => {
   })
 
   it('condomínio atrasado nunca soma valor inventado', () => {
+    // Leilão (fora da venda direta): o comprador paga tudo o que o edital disser.
+    const leilao = { modalidade: 'leilao_sfi' as const }
     const semValor = calc({
+      imovel: leilao,
       analise: fazerAnalise({ condominio_atrasado_responsavel: campo('comprador') }),
     })
     expect(semValor.resultado.itens.some((i) => i.chave === 'condominio_atrasado')).toBe(false)
     expect(semValor.resultado.avisos).toContain(AVISO_CONDOMINIO)
     expect(semValor.riscosDerivados[0]).toMatchObject({ nivel: 'alto' })
     const comValor = fin({
+      imovel: leilao,
       analise: fazerAnalise({
         condominio_atrasado_responsavel: campo('comprador'),
         condominio_atrasado_valor: campo(420_000, 'nao_verificado'),
@@ -188,6 +194,72 @@ describe('custo de aquisição e posse (C1)', () => {
     expect(fin().itens.some((i) => i.chave === 'condominio_atrasado')).toBe(false)
   })
 
+  it('condomínio atrasado sem responsável no edital: não soma e vira risco (14/12/2026)', () => {
+    const r = calc({
+      imovel: { modalidade: 'leilao_sfi' },
+      analise: fazerAnalise({ condominio_atrasado_valor: campo(500_000) }),
+    })
+    expect(r.resultado.itens.some((i) => i.chave === 'condominio_atrasado')).toBe(false)
+    expect(r.resultado.avisos).toContain(AVISO_CONDOMINIO_SEM_RESPONSAVEL)
+    expect(r.riscosDerivados).toContainEqual({
+      codigo: 'condominio_atrasado_sem_responsavel',
+      nivel: 'medio',
+      texto: 'O edital não diz quem paga o condomínio atrasado (R$ 5.000)',
+    })
+    // Casa sem valor e sem responsável: nada a dizer sobre condomínio.
+    const casa = calc({
+      imovel: { modalidade: 'leilao_sfi', tipo: 'casa' },
+      analise: fazerAnalise({}),
+    })
+    expect(casa.riscosDerivados.some((x) => x.codigo.startsWith('condominio'))).toBe(false)
+  })
+
+  it('venda direta da Caixa: condomínio até 10% da avaliação; tributos acima de 10% são da Caixa', () => {
+    // Avaliação de R$ 300 mil: o limite é R$ 30 mil.
+    const abaixo = fin({ analise: fazerAnalise({ condominio_atrasado_valor: campo(2_000_000) }) })
+    expect(item(abaixo.itens, 'condominio_atrasado')).toBe(2_000_000)
+    const acima = fin({
+      analise: fazerAnalise({
+        condominio_atrasado_responsavel: campo('comprador'),
+        condominio_atrasado_valor: campo(4_500_000),
+      }),
+    })
+    expect(item(acima.itens, 'condominio_atrasado')).toBe(3_000_000)
+    expect(acima.avisos.some((a) => a.includes('a Caixa paga o resto'))).toBe(true)
+    const semValor = calc({ analise: fazerAnalise({}) })
+    expect(semValor.riscosDerivados[0]).toMatchObject({
+      codigo: 'divida_condominio_valor_desconhecido',
+      nivel: 'medio',
+    })
+    // IPTU: abaixo de 10% o comprador paga; de 10% para cima a Caixa paga tudo.
+    const iptuBaixo = fin({ analise: fazerAnalise({ iptu_atrasado_valor: campo(2_900_000) }) })
+    expect(item(iptuBaixo.itens, 'iptu_atrasado')).toBe(2_900_000)
+    const iptuAlto = fin({ analise: fazerAnalise({ iptu_atrasado_valor: campo(3_000_000) }) })
+    expect(item(iptuAlto.itens, 'iptu_atrasado')).toBe(0)
+    // No leilão, o comprador paga o que o edital disser.
+    const leilao = fin({
+      imovel: { modalidade: 'leilao_sfi' },
+      analise: fazerAnalise({
+        iptu_atrasado_responsavel: campo('comprador'),
+        iptu_atrasado_valor: campo(3_000_000),
+      }),
+    })
+    expect(item(leilao.itens, 'iptu_atrasado')).toBe(3_000_000)
+  })
+
+  it('ITBI sobre o lance, com aviso do valor de referência em São Paulo', () => {
+    expect(fin().avisos).toContain(AVISO_ITBI_REFERENCIA_SP)
+    expect(fin({ imovel: { cidade: 'Campinas' } }).avisos).not.toContain(AVISO_ITBI_REFERENCIA_SP)
+  })
+
+  it('valor de mercado com só a área total usa o fator de área privativa (0,66)', () => {
+    const r = fin({
+      imovel: { areaPrivativaM2: undefined, areaTotalM2: 100 },
+      mercado: { medianaMercadoM2Centavos: 1_000_000 },
+    })
+    expect(r.valorMercadoCentavos).toBe(66_000_000)
+  })
+
   it('desocupação: desocupado não custa nem espera; vendedor desocupa sem custo para você', () => {
     const desocupado = calc({ analise: fazerAnalise({ ocupacao: campo('desocupado') }) })
     expect(item(desocupado.resultado.itens, 'desocupacao')).toBe(0)
@@ -199,7 +271,7 @@ describe('custo de aquisição e posse (C1)', () => {
       }),
     })
     expect(vendedor.resultado.itens.some((i) => i.chave === 'desocupacao')).toBe(false)
-    expect(vendedor.mesesPosse).toBe(16)
+    expect(vendedor.mesesPosse).toBe(14)
     const ocupado = fin({ analise: fazerAnalise({ ocupacao: campo('ocupado') }) })
     expect(ocupado.itens.find((i) => i.chave === 'desocupacao')?.rotulo).toBe(
       'Desocupação (advogado e custas)',
@@ -236,8 +308,13 @@ describe('custo de aquisição e posse (C1)', () => {
   it('casa não paga condomínio na posse; morar e alugar não esperam a venda', () => {
     const casa = calc({ imovel: { tipo: 'casa' } })
     expect(casa.resultado.itens.some((i) => i.chave === 'condominio_posse')).toBe(false)
-    expect(calc({ perfil: { objetivo: 'morar' } }).mesesPosse).toBe(10)
-    expect(calc({ perfil: { objetivo: 'alugar' } }).mesesPosse).toBe(10)
+    expect(calc({ perfil: { objetivo: 'morar' } }).mesesPosse).toBe(8)
+    expect(calc({ perfil: { objetivo: 'alugar' } }).mesesPosse).toBe(8)
+    // Sala comercial paga condomínio como apartamento (perguntas-bruno.md item 4).
+    const sala = calc({ imovel: { tipo: 'comercial' } })
+    expect(item(sala.resultado.itens, 'condominio_posse')).toBe(840_000)
+    // Sem reforma, sem meses de reforma: 6 de desocupação + 6 até vender.
+    expect(calc({ ajustes: { nivelReforma: 'nenhuma' } }).mesesPosse).toBe(12)
   })
 })
 
@@ -251,9 +328,9 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     const r = fin(comFinanciamento)
     const i = taxaMensal(0.115)
     const financiado = 16_000_000
-    const parcelas = somaParcelasSac(financiado, 420, i, 1, 16)
+    const parcelas = somaParcelasSac(financiado, 420, i, 1, 14)
     expect(item(r.itens, 'juros_posse')).toBe(Math.round(parcelas))
-    expect(r.custoTotalCentavos).toBe(28_070_000 + Math.round(parcelas))
+    expect(r.custoTotalCentavos).toBe(27_410_000 + Math.round(parcelas))
     expect(r.dinheiroNecessarioCentavos).toBe(r.custoTotalCentavos - financiado)
     // Campos opcionais para a ficha mostrar a conta do financiamento (pedido serial #26).
     expect(r.financiadoCentavos).toBe(financiado)
@@ -276,13 +353,13 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     const i = taxaMensal(0.115)
     const capacidade = Math.floor(150_000 / (1 / 420 + i))
     expect(parcelaSac(capacidade, 420, i, 1)).toBeLessThanOrEqual(150_000)
-    const parcelas = Math.round(somaParcelasSac(capacidade, 420, i, 1, 16))
-    expect(r.dinheiroNecessarioCentavos).toBe(28_070_000 + parcelas - capacidade)
+    const parcelas = Math.round(somaParcelasSac(capacidade, 420, i, 1, 14))
+    expect(r.dinheiroNecessarioCentavos).toBe(27_410_000 + parcelas - capacidade)
   })
 
   it('sem aceitar financiamento, ou sem renda, a conta é à vista', () => {
     const naoAceita = fin({ perfil: comFinanciamento.perfil })
-    expect(naoAceita.dinheiroNecessarioCentavos).toBe(28_070_000)
+    expect(naoAceita.dinheiroNecessarioCentavos).toBe(27_410_000)
     expect(naoAceita.financiadoCentavos).toBeUndefined()
     expect(naoAceita.primeiraParcelaCentavos).toBeUndefined()
     expect(naoAceita.avisos).toContain('Este imóvel não aceita financiamento: a conta é à vista.')
@@ -295,30 +372,30 @@ describe('financiamento SAC e dinheiro necessário (C2)', () => {
     )
     const semRenda = fin({ ...comFinanciamento, perfil: { usaFinanciamento: true } })
     expect(semRenda.avisos).toContain('Informe sua renda para a conta considerar o financiamento.')
-    expect(semRenda.dinheiroNecessarioCentavos).toBe(28_070_000)
+    expect(semRenda.dinheiroNecessarioCentavos).toBe(27_410_000)
     // Edital verificado dizendo "não" vence o CSV dizendo "sim".
     const edital = fin({
       ...comFinanciamento,
       analise: fazerAnalise({ aceita_financiamento: campo('nao') }),
     })
-    expect(edital.dinheiroNecessarioCentavos).toBe(28_070_000)
+    expect(edital.dinheiroNecessarioCentavos).toBe(27_410_000)
   })
 
   it('FGTS só entra se o edital confirmar, e só no preço', () => {
     const perfil = { usaFgts: true, fgtsCentavos: 5_000_000 }
     const semEdital = fin({ perfil })
-    expect(semEdital.dinheiroNecessarioCentavos).toBe(28_070_000)
+    expect(semEdital.dinheiroNecessarioCentavos).toBe(27_410_000)
     expect(semEdital.avisos).toContain(
       'O edital não confirma que aceita FGTS: a conta não usa seu FGTS.',
     )
     const comEdital = fin({ perfil, analise: fazerAnalise({ aceita_fgts: campo('sim') }) })
-    expect(comEdital.dinheiroNecessarioCentavos).toBe(23_070_000)
+    expect(comEdital.dinheiroNecessarioCentavos).toBe(22_410_000)
     expect(comEdital.fgtsUsadoCentavos).toBe(5_000_000)
     const muitoFgts = fin({
       perfil: { usaFgts: true, fgtsCentavos: 90_000_000 },
       analise: fazerAnalise({ aceita_fgts: campo('sim') }),
     })
-    expect(muitoFgts.dinheiroNecessarioCentavos).toBe(8_070_000)
+    expect(muitoFgts.dinheiroNecessarioCentavos).toBe(7_410_000)
   })
 })
 
@@ -328,11 +405,11 @@ describe('retorno por objetivo (C3)', () => {
     expect(r.valorMercadoCentavos).toBe(30_000_000)
     expect(r.valorMercadoOrigem).toBe('avaliacao')
     expect(item(r.itens, 'corretagem')).toBe(1_800_000)
-    // Ganho sobre a aquisição: 30.000.000 − 1.800.000 − 26.790.000 = 1.410.000; IR 15%.
-    expect(item(r.itens, 'ir')).toBe(211_500)
-    expect(r.lucroBrutoCentavos).toBe(130_000)
-    expect(r.lucroLiquidoCentavos).toBe(-81_500)
-    expect(r.margemLiquida).toBeCloseTo(-81_500 / 28_070_000, 10)
+    // Ganho sobre a aquisição: 30.000.000 − 1.800.000 − 26.290.000 = 1.910.000; IR 15%.
+    expect(item(r.itens, 'ir')).toBe(286_500)
+    expect(r.lucroBrutoCentavos).toBe(790_000)
+    expect(r.lucroLiquidoCentavos).toBe(503_500)
+    expect(r.margemLiquida).toBeCloseTo(503_500 / 27_410_000, 10)
     expect(r.avisos).toContain(AVISO_AVALIACAO)
     expect(r.avisos).toContain(AVISO_IR)
     expect(r.itens.filter((i) => i.momento === 'venda').map((i) => i.chave)).toEqual([
@@ -364,13 +441,13 @@ describe('retorno por objetivo (C3)', () => {
 
   it('alugar: rendimento e payback com o aluguel do FipeZAP', () => {
     const r = fin({ perfil: { objetivo: 'alugar' }, mercado: { aluguelM2Centavos: 5_000 } })
-    // Custo total: aquisição 26.790.000 + posse de 10 meses (condomínio 600.000 + IPTU 200.000).
-    expect(r.custoTotalCentavos).toBe(27_590_000)
+    // Custo total: aquisição 26.290.000 + posse de 8 meses (condomínio 480.000 + IPTU 160.000).
+    expect(r.custoTotalCentavos).toBe(26_930_000)
     expect(r.aluguelMensalCentavos).toBe(250_000)
     const receita = 250_000 * 11 * 0.9
     const custos = 240_000 + 60_000
-    expect(r.yieldLiquidoAnual).toBeCloseTo((receita - custos) / 27_590_000, 10)
-    expect(r.paybackMeses).toBeCloseTo((27_590_000 / (receita - custos)) * 12, 8)
+    expect(r.yieldLiquidoAnual).toBeCloseTo((receita - custos) / 26_930_000, 10)
+    expect(r.paybackMeses).toBeCloseTo((26_930_000 / (receita - custos)) * 12, 8)
     expect(r.avisos).not.toContain(AVISO_IR)
     expect(r.itens.some((i) => i.momento === 'venda')).toBe(false)
   })
@@ -382,7 +459,7 @@ describe('retorno por objetivo (C3)', () => {
       ajustes: { aluguelMensalCentavos: 300_000 },
     })
     const i = taxaMensal(0.115)
-    const juros = somaJurosSac(16_000_000, 420, i, 11, 22)
+    const juros = somaJurosSac(16_000_000, 420, i, 9, 20)
     const receita = 300_000 * 11 * 0.9
     const liquido = receita - (240_000 + juros)
     expect(r.yieldLiquidoAnual).toBeCloseTo(liquido / r.dinheiroNecessarioCentavos, 10)
@@ -404,7 +481,7 @@ describe('retorno por objetivo (C3)', () => {
 
   it('morar: economia = valor de mercado − custo total', () => {
     const r = fin({ perfil: { objetivo: 'morar' } })
-    expect(r.economiaCentavos).toBe(30_000_000 - 27_590_000)
+    expect(r.economiaCentavos).toBe(30_000_000 - 26_930_000)
     expect(r.margemLiquida).toBeUndefined()
     const semValor = fin({
       perfil: { objetivo: 'morar' },

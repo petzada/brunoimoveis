@@ -1,5 +1,7 @@
 // C4 (regras.md §7): maior lance, em passos de R$ 100, em que a margem líquida (revender) ou o
-// rendimento líquido (alugar) ainda atinge o alvo do perfil. Respeita o lance mínimo da praça.
+// rendimento líquido (alugar) ainda atinge o alvo do perfil. Para morar (decisão do fundador,
+// 14/12/2026): o maior lance com o qual o custo total não passa do valor de mercado de um imóvel
+// igual. Respeita o lance mínimo da praça.
 import type { EntradaRegras } from '../contratos/regras'
 import { num } from './entradas'
 import { calcular, type Calculo } from './financeiro'
@@ -8,23 +10,27 @@ import { calcular, type Calculo } from './financeiro'
 export const PASSO_LANCE = 10_000
 const MAX_DOBRAS = 20
 
-export const MOTIVO_MORAR =
-  'O lance máximo é calculado para quem quer revender (margem) ou alugar (rendimento).'
+export const MOTIVO_MORAR_SEM_MERCADO = 'Sem valor de mercado para comparar o custo total.'
 
 export function buscarLanceMaximo(
   e: EntradaRegras,
   base: Calculo = calcular(e),
 ): { lanceCentavos: number | null; motivo?: string } {
   const objetivo = e.perfil.objetivo
-  if (objetivo === 'morar') return { lanceCentavos: null, motivo: MOTIVO_MORAR }
   const revender = objetivo === 'revender'
+  const morar = objetivo === 'morar'
   const minimo = base.lanceMinimo
   if (minimo <= 0) {
     return { lanceCentavos: null, motivo: 'Sem lance mínimo nem avaliação para calcular.' }
   }
-  const alvo = revender ? e.perfil.margemAlvo : (e.perfil.yieldAlvo ?? num(e, 'yield_alvo_padrao'))
+  const alvo = morar
+    ? 0
+    : revender
+      ? e.perfil.margemAlvo
+      : (e.perfil.yieldAlvo ?? num(e, 'yield_alvo_padrao'))
   const metrica = (lance: number): number | undefined => {
     const r = calcular(e, lance).resultado
+    if (morar) return r.economiaCentavos
     return revender ? r.margemLiquida : r.yieldLiquidoAnual
   }
   const atinge = (lance: number) => {
@@ -35,17 +41,21 @@ export function buscarLanceMaximo(
   if (metrica(minimo) === undefined) {
     return {
       lanceCentavos: null,
-      motivo: revender
-        ? 'Sem valor de mercado para calcular a margem.'
-        : 'Sem aluguel de referência para calcular o rendimento.',
+      motivo: morar
+        ? MOTIVO_MORAR_SEM_MERCADO
+        : revender
+          ? 'Sem valor de mercado para calcular a margem.'
+          : 'Sem aluguel de referência para calcular o rendimento.',
     }
   }
   if (!atinge(minimo)) {
     return {
       lanceCentavos: null,
-      motivo: revender
-        ? 'Nem o lance mínimo atinge sua margem.'
-        : 'Nem o lance mínimo atinge seu rendimento-alvo.',
+      motivo: morar
+        ? 'Já no lance mínimo o custo total passa do valor de mercado.'
+        : revender
+          ? 'Nem o lance mínimo atinge sua margem.'
+          : 'Nem o lance mínimo atinge seu rendimento-alvo.',
     }
   }
 

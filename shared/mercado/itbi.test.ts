@@ -240,14 +240,14 @@ describe('calcularPrecosM2', () => {
     expect(precos.every((p) => p.tipo === 'apartamento' && p.natureza === 'mercado')).toBe(true)
   })
 
-  it('separa natureza e tipo, e aplica o fator de área (bruta ÷ privativa)', () => {
+  it('separa natureza e tipo, e divide pelo fator de área (privativa ÷ bruta)', () => {
     const { precos } = calcularPrecosM2(
       [
         ...transacoes('PINHEIROS', 13, 10_000),
         ...transacoes('PINHEIROS', 13, 6_000, { natureza: 'arrematacao' }),
         ...transacoes('PINHEIROS', 13, 8_000, { tipo: 'casa' }),
       ],
-      { fim: '2026-10', fatorAreaPrivativa: 1.25, subprefeituraDoDistrito: subprefeituras },
+      { fim: '2026-10', fatorAreaPrivativa: 0.8, subprefeituraDoDistrito: subprefeituras },
     )
     const em = (tipo: string, natureza: string) =>
       precos.find((p) => p.distrito === 'PINHEIROS' && p.tipo === tipo && p.natureza === natureza)

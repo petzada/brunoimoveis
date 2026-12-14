@@ -12,14 +12,15 @@ describe('compatibilidade e nota (C5)', () => {
     const c = compat()
     expect(compatibilidadeSchema.parse(c)).toEqual(c)
     expect(c.resultado).toBe('cabe')
-    // dinheiro 50 + 50 × 7.930.000/36.000.000; retorno 0 (margem negativa); risco 100; região 100.
-    expect(c.nota).toBe(59)
+    // dinheiro 50 + 50 × 8.590.000/36.000.000; retorno pela margem de 1,8% (alvo 20%); risco 100;
+    // região 100.
+    expect(c.nota).toBe(61)
     expect(c.motivos).toEqual([
-      { codigo: 'dinheiro_cabe', texto: 'Cabe com R$ 79 mil de folga', peso: 40 },
-      { codigo: 'retorno', texto: 'Margem estimada negativa (-0,3%)', peso: 25 },
+      { codigo: 'dinheiro_cabe', texto: 'Cabe com R$ 86 mil de folga', peso: 40 },
+      { codigo: 'retorno', texto: 'Margem estimada de 1,8%', peso: 25 },
       {
         codigo: 'ocupacao_nao_informada',
-        texto: 'Ocupação não informada: contamos 8 meses de desocupação',
+        texto: 'Ocupação não informada: contamos 6 meses de desocupação',
         peso: 15,
       },
     ])
@@ -32,13 +33,13 @@ describe('compatibilidade e nota (C5)', () => {
   it('faixas de dinheiro: apertado na reserva, apertado acima do dinheiro, não cabe', () => {
     const reserva = compat({ perfil: { dinheiroDisponivelCentavos: 30_000_000 } })
     expect(reserva.resultado).toBe('apertado')
-    expect(reserva.motivos[0].texto).toBe('Apertado: usa R$ 11 mil da sua reserva')
+    expect(reserva.motivos[0].texto).toBe('Apertado: usa R$ 4 mil da sua reserva')
     const acima = compat({ perfil: { dinheiroDisponivelCentavos: 26_000_000 } })
     expect(acima.resultado).toBe('apertado')
-    expect(acima.motivos[0].texto).toBe('Apertado: passa R$ 21 mil do seu dinheiro')
+    expect(acima.motivos[0].texto).toBe('Apertado: passa R$ 14 mil do seu dinheiro')
     const naoCabe = compat({ perfil: { dinheiroDisponivelCentavos: 20_000_000 } })
     expect(naoCabe.resultado).toBe('nao_cabe')
-    expect(naoCabe.motivos[0].texto).toBe('Faltam R$ 101 mil para caber')
+    expect(naoCabe.motivos[0].texto).toBe('Faltam R$ 94 mil para caber')
     expect(naoCabe.nota).toBeLessThan(reserva.nota)
   })
 
@@ -108,7 +109,7 @@ describe('compatibilidade e nota (C5)', () => {
     const verificado = compat({ perfil, analise: fazerAnalise({ ocupacao: campo('ocupado') }) })
     expect(verificado.resultado).toBe('nao_cabe')
     expect(codigos(verificado)).toEqual(['ocupado_nao_aceito', 'ocupado', 'retorno'])
-    expect(verificado.motivos[1].texto).toBe('Ocupado: desocupação pode levar 8 meses')
+    expect(verificado.motivos[1].texto).toBe('Ocupado: desocupação pode levar 6 meses')
     const ajuste = compat({ perfil, ajustes: { ocupado: true } })
     expect(ajuste.resultado).toBe('nao_cabe')
     const naoVerificado = compat({
@@ -117,7 +118,7 @@ describe('compatibilidade e nota (C5)', () => {
     })
     expect(naoVerificado.resultado).toBe('cabe')
     // Risco alto (40) + campo não verificado (10).
-    expect(naoVerificado.nota).toBe(compat().nota - 10)
+    expect(naoVerificado.nota).toBe(compat({ analise: fazerAnalise({}) }).nota - 10)
     expect(compat({ analise: fazerAnalise({ ocupacao: campo('ocupado') }) }).resultado).toBe('cabe')
   })
 
@@ -140,21 +141,24 @@ describe('compatibilidade e nota (C5)', () => {
     ])
     const c = compat({ analise })
     // Risco: 100 − 40 − 15 = 45 → nota cai 0,2 × 55 = 11.
-    expect(c.nota).toBe(compat().nota - 11)
+    expect(c.nota).toBe(compat({ analise: fazerAnalise({}) }).nota - 11)
     expect(c.motivos.map((m) => m.texto)).toEqual([
-      'Cabe com R$ 79 mil de folga',
+      'Cabe com R$ 86 mil de folga',
       'O antigo dono pode recomprar',
-      'Margem estimada negativa (-0,3%)',
+      'Margem estimada de 1,8%',
     ])
   })
 
   it('condomínio sem valor: risco alto derivado, sem repetir o da análise', () => {
+    // No leilão (fora da regra dos 10% da venda direta), a dívida inteira é do comprador.
+    const imovel = { modalidade: 'leilao_sfi' as const }
     const campos = { condominio_atrasado_responsavel: campo('comprador' as const) }
-    const derivado = compat({ analise: fazerAnalise(campos) })
+    const derivado = compat({ imovel, analise: fazerAnalise(campos) })
     expect(derivado.motivos[1].texto).toBe(
       'Dívida de condomínio por sua conta, sem valor informado',
     )
     const daAnalise = compat({
+      imovel,
       analise: fazerAnalise(campos, [risco('divida_condominio_comprador', 'alto', 'Condomínio')]),
     })
     expect(daAnalise.nota).toBe(derivado.nota)
@@ -171,31 +175,31 @@ describe('compatibilidade e nota (C5)', () => {
       }),
     })
     // Avaliação não verificada perde para o CSV: entram só comissão e IPTU.
-    const base = compat({ imovel: { modalidade: 'leilao_sfi' } })
+    const base = compat({ imovel: { modalidade: 'leilao_sfi' }, analise: fazerAnalise({}) })
     expect(c.nota).toBe(base.nota - 4)
   })
 
   it('retorno: alugar e morar têm motivos próprios; sem dado o retorno fica neutro', () => {
     const alugar = compat({ perfil: { objetivo: 'alugar' }, mercado: { aluguelM2Centavos: 5_000 } })
-    expect(alugar.motivos.map((m) => m.texto)).toContain('Rendimento estimado de 7,9% ao ano')
+    expect(alugar.motivos.map((m) => m.texto)).toContain('Rendimento estimado de 8,1% ao ano')
     const semAluguel = compat({ perfil: { objetivo: 'alugar' } })
     expect(codigos(semAluguel)).not.toContain('retorno')
     const morar = compat({ perfil: { objetivo: 'morar' } })
     expect(morar.motivos.map((m) => m.texto)).toContain(
-      'Custa R$ 24 mil abaixo do valor de mercado',
+      'Custa R$ 31 mil abaixo do valor de mercado',
     )
     const caro = compat({
       perfil: { objetivo: 'morar' },
       ajustes: { valorMercadoCentavos: 20_000_000 },
     })
-    expect(caro.motivos.map((m) => m.texto)).toContain('Custa R$ 76 mil acima do valor de mercado')
+    expect(caro.motivos.map((m) => m.texto)).toContain('Custa R$ 69 mil acima do valor de mercado')
     const semValor = compat({
       perfil: { objetivo: 'morar' },
       imovel: { avaliacaoCentavos: undefined },
     })
     expect(codigos(semValor)).not.toContain('retorno')
     const positiva = compat({ ajustes: { valorMercadoCentavos: 45_000_000 } })
-    expect(positiva.motivos.map((m) => m.texto)).toContain('Margem estimada de 42,4%')
+    expect(positiva.motivos.map((m) => m.texto)).toContain('Margem estimada de 45,6%')
     expect(positiva.financeiro.lanceMaximoCentavos).toBeGreaterThan(20_000_000)
     // Alvo zero: qualquer ganho dá o máximo do componente.
     const pouca = compat({ ajustes: { valorMercadoCentavos: 36_000_000 } })

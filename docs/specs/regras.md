@@ -31,11 +31,12 @@ veio cada número".
 `custoAquisicao = Σ itens de aquisição`.
 
 ## 4. Custo de posse
-`mesesPosse = (ocupado ? desocupacao_meses : 0) + meses_reforma + (objetivo = revender ? meses_ate_vender : 0)`.
+`mesesPosse = (ocupado ? desocupacao_meses : 0) + (reforma = nenhuma ? 0 : meses_reforma) + (objetivo = revender ? meses_ate_vender : 0)`
+(desocupação + reforma + venda; decisão de 14/12/2026).
 
 | Item | Fórmula |
 |---|---|
-| `condominio_posse` | `condominio_mensal_apto × mesesPosse` (edital → premissa; casa = 0) |
+| `condominio_posse` | `condominio_mensal_apto × mesesPosse` (edital → premissa; apartamento e comercial; casa = 0) |
 | `iptu_posse` | `iptu_anual_fracao × avaliacao / 12 × mesesPosse` |
 | `juros_posse` | se financiado: soma das parcelas SAC dos `mesesPosse` meses (juros + amortização) |
 
@@ -74,7 +75,13 @@ veio cada número".
 ## 7. Lance máximo para a margem-alvo
 Busca binária no lance (passo de R$ 100) em que `margemLiquida(lance) ≥ margemAlvo` (revender) ou
 `yieldLiquido(lance) ≥ yieldAlvo` (alugar; `perfil.yieldAlvo` ou `yield_alvo_padrao`). Respeita o lance mínimo: se nem o
-mínimo atinge a margem, retorna `null` + motivo "nem o lance mínimo atinge sua margem".
+mínimo atinge a margem, retorna `null` + motivo "nem o lance mínimo atinge sua margem". **Morar** (decisão de
+14/12/2026): o maior lance com o qual `custoTotal(lance) ≤ valorMercado` (economia ≥ 0); sem valor de mercado, `null`.
+
+**Dívidas na venda direta da Caixa (14/12/2026):** na Venda Online e na Compra Direta, o condomínio atrasado entra
+até 10% da avaliação (o resto é da Caixa) e o IPTU atrasado entra só se for menor que 10% da avaliação (de 10% para
+cima, a Caixa paga tudo). Condomínio atrasado com responsável não informado no edital não soma valor: vira risco médio
+("o edital não diz quem paga o condomínio atrasado").
 
 ## 8. Compatibilidade (F5)
 1. **Exclusões duras → `nao_cabe`:** cidade ou tipo fora do perfil; bairros definidos no perfil e o imóvel fora deles;
