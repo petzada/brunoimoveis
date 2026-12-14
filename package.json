@@ -21,6 +21,7 @@
     "evals": "evalite run",
     "db:migrate:local": "wrangler d1 migrations apply leiloes --local --persist-to .wrangler/state",
     "coleta:local": "node scripts/coleta-local.mjs",
+    "coleta:maquina": "tsx scripts/coleta-pela-maquina.ts",
     "db:sql": "drizzle-kit export --config drizzle.config.ts"
   },
   "packageManager": "pnpm@12.16.0",

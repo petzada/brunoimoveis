@@ -298,6 +298,54 @@ describe('coleta da Caixa', () => {
   })
 })
 
+describe('coleta fora da nuvem (a Caixa responde 403 aos IPs da Cloudflare)', () => {
+  it('com COLETA_FORA_DA_NUVEM=caixa o motor não faz nenhuma requisição à Caixa', async () => {
+    const { ambiente, rede } = preparar(csvSintetico)
+    const resultado = await executarColeta('caixa', {
+      ambiente: { ...ambiente, COLETA_FORA_DA_NUVEM: 'caixa' },
+      agora: () => DIA_1,
+      rede: { fetch: rede.fetch, esperar: semEspera },
+      log: () => {},
+      extrairTexto: extrairTextoFalso,
+    })
+    expect(resultado).toEqual({ situacao: 'fora_da_nuvem' })
+    expect(rede.pedidas).toEqual([])
+    expect(await flagLigada(env.DB, 'coletor_caixa')).toBe(true)
+  })
+
+  it('a rotina não enfileira a fonte coletada fora da nuvem', async () => {
+    const enviadas: unknown[] = []
+    const ambiente = {
+      ...env,
+      COLETA_FORA_DA_NUVEM: 'mega, caixa',
+      FILA_COLETA: { send: async (corpo: unknown) => void enviadas.push(corpo) },
+    } as unknown as typeof env
+    await modulo.rotina!({ ambiente, execucao: createExecutionContext(), agora: DIA_1.getTime() })
+    expect(enviadas).toEqual([])
+  })
+
+  it('a fila documentos na nuvem não baixa documento da fonte coletada fora dela', async () => {
+    const { rodar } = preparar(csvSintetico)
+    await rodar(DIA_1)
+    const [primeiro] = await global(env.DB).selecionarCampos({ id: imovel.id }, imovel)
+    const buscar = vi.fn(async () => new Response('nao devia buscar'))
+    const resultado = await consumirDocumento(
+      {
+        imovelId: primeiro!.id,
+        tipo: 'matricula',
+        url: 'https://venda-imoveis.caixa.gov.br/m.pdf',
+      },
+      {
+        ambiente: { ...env, COLETA_FORA_DA_NUVEM: 'caixa' },
+        buscar,
+        log: () => {},
+      },
+    )
+    expect(resultado).toEqual({ situacao: 'fora_da_nuvem' })
+    expect(buscar).not.toHaveBeenCalled()
+  })
+})
+
 describe('correções da revisão do PR #2', () => {
   it('bloqueio desliga a flag do coletor: a rotina do dia seguinte não bate de novo na fonte', async () => {
     await preparar(csvSintetico).rodar(DIA_1)

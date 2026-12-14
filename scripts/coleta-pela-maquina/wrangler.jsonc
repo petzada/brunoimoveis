@@ -1,0 +1,25 @@
+// Bindings REMOTOS (produção) para `scripts/coleta-pela-maquina.ts`. Não é um Worker publicado: o
+// `getPlatformProxy` do wrangler lê este arquivo e liga, no Node da máquina do fundador, o D1, o R2 e
+// as filas de produção. As requisições à fonte saem da máquina (a Caixa responde 403 aos IPs da
+// Cloudflare); o resto do fluxo (análise, enriquecimento, alertas) segue no motor na nuvem.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "leiloes-coleta-pela-maquina",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "leiloes",
+      "database_id": "fa9218ed-ab47-4034-a4b6-4ef61c6a4606",
+      "remote": true,
+    },
+  ],
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "leiloes", "remote": true }],
+  "queues": {
+    "producers": [
+      { "binding": "FILA_ANALISE", "queue": "leiloes-analise", "remote": true },
+      { "binding": "FILA_COMPATIBILIDADE", "queue": "leiloes-compatibilidade", "remote": true },
+    ],
+  },
+}
