@@ -32,6 +32,12 @@ export interface AmbienteComum extends FilasDoAmbiente {
   URL_BASE: string
   /** UFs cobertas, separadas por vírgula (M0: `SP`). */
   UFS_ATIVAS: string
+  /**
+   * Fontes coletadas fora da Cloudflare, separadas por vírgula (`caixa`). A Caixa responde 403 aos
+   * IPs da Cloudflare (14/12/2026): a coleta dela roda na máquina do fundador
+   * (`scripts/coleta-pela-maquina.ts`) e o motor na nuvem não faz requisição a essas fontes.
+   */
+  COLETA_FORA_DA_NUVEM?: string
   /** Estilo do mapa (padrão: OpenFreeMap, D42). */
   MAPA_ESTILO_URL: string
   /** Remetente dos e-mails, `Nome <endereco@dominio>` (domínio verificado na MillionSend). */

@@ -119,6 +119,9 @@
   "vars": {
     "URL_BASE": "https://leiloes.marct.co",
     "UFS_ATIVAS": "SP",
+    // A Caixa responde 403 aos IPs da Cloudflare: a coleta dela roda na máquina do fundador
+    // (scripts/coleta-pela-maquina.ts) e o motor não bate nela (nem a rotina, nem a fila documentos).
+    "COLETA_FORA_DA_NUVEM": "caixa",
     "MAPA_ESTILO_URL": "https://tiles.openfreemap.org/styles/liberty",
     "EMAIL_REMETENTE": "Leilões <leiloes@marct.co>",
   },
