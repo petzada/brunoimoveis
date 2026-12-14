@@ -8,7 +8,7 @@
 // venda, sem dado de mercado). O tipo do imóvel não é um campo do contrato da análise: fica `outro`,
 // e a tela avisa que a conta usa a avaliação do edital.
 import 'server-only'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type { Analise } from '@shared/contratos/analise'
 import type { CotaDoRecurso } from '@shared/contratos/respostas'
 import type { Imovel, PerfilFinanceiro, ResultadoFinanceiro } from '@shared/contratos/regras'
@@ -17,7 +17,7 @@ import { situacaoDaCota } from '@shared/cotas'
 import { sha256sEmUso, apagarUploads } from '@shared/db/manutencao'
 import { doUsuario } from '@shared/db/dono'
 import { carregarPremissas } from '@shared/db/premissas'
-import { documento } from '@shared/db/schema'
+import { analise, documento } from '@shared/db/schema'
 import { situacaoDoUpload, uploadsDoUsuario } from '@shared/db/uploads'
 import { avaliarCompatibilidade, lanceMaximo } from '@shared/regras'
 import { carregarLeituraDoUpload, type LeituraDaFicha } from './leitura'
@@ -160,7 +160,8 @@ export async function carregarAnaliseEnviada(
 /**
  * "Apagar agora" (A1; operacao.md §4: "90 dias ou até o usuário apagar"): vence os documentos do
  * upload neste instante e apaga a análise, o chat (cascata) e os documentos, como a manutenção faz.
- * Os arquivos do R2 saem só se nenhum outro documento usa o mesmo conteúdo.
+ * Os arquivos do R2 saem só se nenhum outro documento usa o mesmo conteúdo; o que sobrar (um texto
+ * gravado por uma leitura que terminou depois) fica para a varredura de órfãos.
  */
 export async function apagarAnaliseEnviada(
   sessao: SessaoDoApp,
@@ -184,6 +185,10 @@ export async function apagarAnaliseEnviada(
     situacao.documentos.map((doc) => ({ usuarioId: sessao.usuarioId, documentoId: doc.id })),
     agora,
   )
+  // A análise sai mesmo sem documento (o documento já sumiu, ou nunca houve): sem isso a rota
+  // responderia `apagada: true` com a análise ainda lá. Se a leitura estiver em andamento, o motor
+  // confere que a análise existe antes de chamar a IA e descarta a mensagem.
+  await escopo.apagar(analise, and(eq(analise.id, analiseId), isNull(analise.imovelId)))
   if (documentos.length === 0) return
   const emUso = await sha256sEmUso(
     DB,

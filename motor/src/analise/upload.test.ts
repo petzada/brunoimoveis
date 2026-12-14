@@ -166,6 +166,36 @@ describe('fila `analise`: upload F8', () => {
     expect(await usados(usuarioId)).toBe(0)
   })
 
+  it('apagada pela pessoa no meio da leitura: não chama a IA, não marca falha nem devolve cota', async () => {
+    const { ambiente, sim, notificar, eventos, dependencias } = preparar()
+    const usuarioId = await criarUsuarioDeTeste(env.DB, 'apagou-no-meio')
+    const { analiseId, mensagem } = await enviar(usuarioId)
+    // "Apagar agora" enquanto o motor lê o PDF do R2 (a rota apaga a análise; o texto fica no R2).
+    const arquivos = ambiente.ARQUIVOS
+    const comApagarNoMeio = {
+      ...ambiente,
+      ARQUIVOS: {
+        head: arquivos.head.bind(arquivos),
+        put: arquivos.put.bind(arquivos),
+        delete: arquivos.delete.bind(arquivos),
+        list: arquivos.list.bind(arquivos),
+        get: async (...args: Parameters<R2Bucket['get']>) => {
+          await doUsuario(env.DB, usuarioId).apagar(analise, eq(analise.id, analiseId))
+          return arquivos.get(...args)
+        },
+      },
+    } as unknown as AmbienteDoMotor
+
+    expect(await consumirAnalise(mensagem, comApagarNoMeio, dependencias)).toBeNull()
+    expect(sim.pedidos()).toHaveLength(0)
+    expect(eventos).toContain('upload_apagado')
+    expect(eventos).not.toContain('upload_falhou')
+    expect(await doUsuario(env.DB, usuarioId).contar(analise, eq(analise.id, analiseId))).toBe(0)
+    // A cota gasta no envio continua gasta: a pessoa apagou, não houve falha nossa.
+    expect(await usados(usuarioId)).toBe(1)
+    expect(notificar.send).not.toHaveBeenCalled()
+  })
+
   it('isolamento: a mensagem com outro usuarioId não analisa nem altera o upload de A', async () => {
     const { ambiente, sim, dependencias } = preparar()
     const usuarioA = await criarUsuarioDeTeste(env.DB, 'a')

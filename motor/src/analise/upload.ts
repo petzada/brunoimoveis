@@ -84,6 +84,18 @@ class FalhaDoUpload extends Error {
   }
 }
 
+/** A pessoa apagou a análise ("Apagar agora") enquanto ela era lida: não há o que marcar nem devolver. */
+class AnaliseApagada extends Error {}
+
+/** A análise do upload ainda existe? Conferido antes de cada etapa que gasta IA. */
+async function analiseAindaExiste(
+  ambiente: AmbienteDoMotor,
+  usuarioId: string,
+  analiseId: string,
+): Promise<boolean> {
+  return (await doUsuario(ambiente.DB, usuarioId).contar(analise, eq(analise.id, analiseId))) > 0
+}
+
 /**
  * E-mail `analise_pronta` (pedido #87, cola serial): só quando a análise conclui; falha não manda
  * e-mail (a tela mostra o motivo). Melhor esforço: a fila fora não desfaz a análise já gravada
@@ -152,6 +164,7 @@ export async function consumirUpload(
           )
         }
       }
+      if (!(await analiseAindaExiste(ambiente, usuarioId, linha.id))) throw new AnaliseApagada()
       const transcritor = (await transcricaoLigada(ambiente.DB))
         ? new TranscritorClaude(ia.anthropic, (custo: CustoDeChamada) => custos.registrar(custo))
         : undefined
@@ -165,6 +178,9 @@ export async function consumirUpload(
       if (comTexto.length === 0) {
         throw new FalhaDoUpload(MOTIVOS_DA_FALHA_DO_UPLOAD.sem_texto, 'nenhum documento com texto')
       }
+      // A leitura do texto pode demorar: confere de novo antes da análise, a etapa que mais gasta IA.
+      // Apagada no meio da própria chamada, a gravação abaixo não acha a linha e nada fica salvo.
+      if (!(await analiseAindaExiste(ambiente, usuarioId, linha.id))) throw new AnaliseApagada()
       const resultado = await analisarImediato(
         { imovelId: null, documentos: comTexto, contexto: {}, modo: 'imediato' },
         config,
@@ -181,6 +197,11 @@ export async function consumirUpload(
       feitas.push(linha.id)
       await avisarQueFicouPronta(ambiente, usuarioId, linha, log)
     } catch (erro) {
+      if (erro instanceof AnaliseApagada) {
+        log('upload_apagado', { analiseId: linha.id })
+        await registrarCustos(ambiente, custos.chamadas, agora())
+        continue
+      }
       const motivo =
         erro instanceof FalhaDoUpload
           ? erro.message

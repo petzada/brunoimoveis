@@ -6,7 +6,7 @@ import { chaveDoPdf } from '@shared/contratos/arquivos'
 import { novoId } from '@shared/contratos/ids'
 import { adicionarFavorito } from '@shared/db/favoritos'
 import { global, doUsuario } from '@shared/db/dono'
-import { analise, imovelEvento } from '@shared/db/schema'
+import { analise, documento, imovelEvento } from '@shared/db/schema'
 import { criarUsuarioDeTeste } from '@shared/db/testes/isolamento'
 import { registrarUpload, situacaoDoUpload } from '@shared/db/uploads'
 import { avaliarCompatibilidade } from '@shared/regras'
@@ -176,5 +176,20 @@ describe('edital enviado', () => {
     await apagarAnaliseEnviada(sessaoDoDono, analiseId)
     expect(await situacaoDoUpload(d1, dono, analiseId)).toBeNull()
     expect(await doUsuario(d1, dono).selecionar(analise, eq(analise.id, analiseId))).toEqual([])
+  })
+
+  it('apagar sem documento nenhum ainda leva a análise (a rota não diz "apagada" à toa)', async () => {
+    const dono = await criarUsuarioDeTeste(d1, 'upload-sem-doc')
+    const { analiseId, documentoId } = await registrarUpload(d1, dono, {
+      sha256: 'b'.repeat(64),
+      versaoPrompt: 'teste',
+    })
+    await doUsuario(d1, dono).apagar(documento, eq(documento.id, documentoId))
+    expect((await situacaoDoUpload(d1, dono, analiseId))?.documentos).toEqual([])
+
+    const { sessao } = sessaoDe(dono)
+    await apagarAnaliseEnviada(sessao, analiseId)
+    expect(await situacaoDoUpload(d1, dono, analiseId)).toBeNull()
+    expect(await doUsuario(d1, dono).contar(analise, eq(analise.id, analiseId))).toBe(0)
   })
 })
