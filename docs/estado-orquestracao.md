@@ -29,6 +29,7 @@ O fundador autorizou rodar sem ele, **inclusive deploy em produção**: as pausa
   perfis, conta, glossário e painel interno. Pedir ao fundador quando a fatia chegar nelas.
 
 ## Pendências para o fundador
+- **Ordem de tudo que é manual:** [passo-a-passo-fundador.md](passo-a-passo-fundador.md) (etapas A–G, com links).
 - **Para publicar (Z.5):** seguir docs/deploy-producao.md. Decidir: Workers Paid (exigido pelo `cpu_ms` do motor) e GitHub Pro (environment com segredos em repo privado) ou segredos no nível do repositório. Fornecer as chaves listadas lá. Depois: `gh workflow run deploy.yml --ref main`, carga inicial de SP e o roteiro do M0 com o Bruno.
 - **Confirmar edições nas specs** feitas pelas integrações (contratos.md, operacao.md — falta `EMAILS_FUNDADORES` em operacao.md §2).
 - **Revisão de segurança:** pendentes P1 (CSP com unsafe-inline), P2 (cookie `__Secure-` vs `__Host-`), P7/P8 (#67 nomes, #52 transcrição). Ver docs/seguranca-revisao-m0.md.

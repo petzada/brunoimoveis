@@ -4,6 +4,8 @@ Fatia 6 (tarefa Z). Nada aqui foi feito na Cloudflare, no GitHub nem nos provedo
 roda (ou autoriza) quando tiver as chaves. Base: [operacao.md](specs/operacao.md) §1–§6, `.github/workflows/deploy.yml`,
 `.github/workflows/reverter.yml`, `wrangler.jsonc` (web) e `motor/wrangler.jsonc` (motor).
 
+A ordem completa do que é manual, com links de cada painel, está em [passo-a-passo-fundador.md](passo-a-passo-fundador.md).
+
 Ordem: §1 conta → §2 recursos na Cloudflare → §3 domínio → §4 provedores → §5 segredos no GitHub → §6 deploy →
 §7 carga inicial de SP → §8 roteiro de verificação do M0 → §9 reverter.
 
@@ -65,14 +67,14 @@ antes — um CNAME/A existente com esse nome faz o deploy falhar. O motor não t
 
 | Provedor | O que fazer | Gera |
 |---|---|---|
-| **MillionSend** | Verificar o domínio `marct.co` (registros DNS que o painel deles pede) e o remetente `leiloes@marct.co` (`EMAIL_REMETENTE` nos dois wrangler). **Desligar o rastreio de abertura e de clique do domínio** no painel (operacao.md §4; a manutenção só confere e alerta `rastreio_email` se estiver ligado). Chave com envio e leitura de domínios. | `MILLIONSEND_API_KEY` |
-| **Google Cloud** | Tela de consentimento OAuth (app externo, nome do produto, e-mail de suporte, domínio `marct.co`) e um cliente OAuth "Aplicativo da Web". Origem JavaScript: `https://leiloes.marct.co`. URI de redirecionamento: `https://leiloes.marct.co/api/auth/callback/google`. | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
-| **Anthropic** | Chave da API (console da Anthropic) com limite de gasto mensal configurado lá. | `ANTHROPIC_API_KEY` |
-| **CNJ DataJud** | Chave pública da API (publicada na wiki do DataJud; o CNJ troca de tempos em tempos — o motor alerta `datajud_chave` quando ela é recusada). | `DATAJUD_API_KEY` |
-| **Telegram** | Bot pelo @BotFather; criar o grupo da equipe, pôr o bot e ler o `chat_id`. | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
-| **Sentry** (opcional) | Projeto JavaScript; o DSN serve aos dois Workers. | `SENTRY_DSN` |
-| **OpenCage** (opcional) | Plano grátis (2.500/dia). Sem a chave, o fallback online da geocodificação não roda (o lote offline do geocodebr continua). | `OPENCAGE_API_KEY` |
-| **OpenRouter** (opcional) | Só para o verificador Jev (flag `jev_verificador`, desligada até a decisão com evals reais, D39). | `OPENROUTER_API_KEY` |
+| **MillionSend** ([site](https://millionsend.com), [docs](https://docs.millionsend.com)) | Verificar o domínio `marct.co` (registros DNS que o painel deles pede) e o remetente `leiloes@marct.co` (`EMAIL_REMETENTE` nos dois wrangler). **Desligar o rastreio de abertura e de clique do domínio** no painel (operacao.md §4; a manutenção só confere e alerta `rastreio_email` se estiver ligado). Chave com envio e leitura de domínios. | `MILLIONSEND_API_KEY` |
+| **Google Cloud** ([credenciais](https://console.cloud.google.com/apis/credentials)) | Tela de consentimento OAuth (app externo, nome do produto, e-mail de suporte, domínio `marct.co`) e um cliente OAuth "Aplicativo da Web". Origem JavaScript: `https://leiloes.marct.co`. URI de redirecionamento: `https://leiloes.marct.co/api/auth/callback/google`. | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| **Anthropic** ([chaves](https://console.anthropic.com/settings/keys)) | Chave da API (console da Anthropic) com limite de gasto mensal configurado lá. | `ANTHROPIC_API_KEY` |
+| **CNJ DataJud** ([wiki › acesso](https://datajud-wiki.cnj.jus.br/api-publica/acesso)) | Chave pública da API (publicada na wiki do DataJud; o CNJ troca de tempos em tempos — o motor alerta `datajud_chave` quando ela é recusada). | `DATAJUD_API_KEY` |
+| **Telegram** ([@BotFather](https://t.me/BotFather)) | Bot pelo @BotFather; criar o grupo da equipe, pôr o bot e ler o `chat_id`. | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
+| **Sentry** (opcional, [sentry.io](https://sentry.io/signup/)) | Projeto JavaScript; o DSN serve aos dois Workers. | `SENTRY_DSN` |
+| **OpenCage** (opcional, [cadastro](https://opencagedata.com/users/sign_up)) | Plano grátis (2.500/dia). Sem a chave, o fallback online da geocodificação não roda (o lote offline do geocodebr continua). | `OPENCAGE_API_KEY` |
+| **OpenRouter** (opcional, [chaves](https://openrouter.ai/settings/keys)) | Só para o verificador Jev (flag `jev_verificador`, desligada até a decisão com evals reais, D39). | `OPENROUTER_API_KEY` |
 
 ## 5. Environment `producao` e segredos no GitHub
 
