@@ -156,7 +156,9 @@ Conferências depois do deploy:
      custo da análise). Usa o D1, o R2 e as filas de produção por bindings remotos
      (`scripts/coleta-pela-maquina/wrangler.jsonc`) e o login do wrangler. Segredos em
      `.dados-locais/coleta-producao.vars` (`CHAVE_CIFRA_PII` de produção, `TELEGRAM_BOT_TOKEN`,
-     `TELEGRAM_CHAT_ID`).
+     `TELEGRAM_CHAT_ID`, `CLOUDFLARE_FILAS_TOKEN` só com Queues e `CLOUDFLARE_ACCOUNT_ID`). D1 e R2 vão pelo
+     proxy do wrangler; as filas `analise` e `compatibilidade` vão pela API REST (o proxy não liga filas remotas:
+     o `send` simulava sucesso). Cada execução também pede as análises que ficaram sem pedido.
    - Agendar: `powershell -ExecutionPolicy Bypass -File scripts\coleta-pela-maquina\agendar.ps1 [-Hora 07:00]`
      (tarefa "Leiloes - coleta da Caixa"; PC desligado no horário → roda quando ligar). Log em
      `.dados-locais/coleta-pela-maquina/AAAA-MM-DD.log`.

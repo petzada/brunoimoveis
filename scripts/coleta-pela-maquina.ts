@@ -18,6 +18,8 @@
 //   CHAVE_CIFRA_PII=...      (a MESMA da produção: cifra os dados pessoais dos editais)
 //   TELEGRAM_BOT_TOKEN=...   (alertas de bloqueio e queda de volume)
 //   TELEGRAM_CHAT_ID=...
+//   CLOUDFLARE_FILAS_TOKEN=...  (token só com Queues Read/Write: as filas vão pela API REST)
+//   CLOUDFLARE_ACCOUNT_ID=...
 // O wrangler precisa estar logado na conta da Cloudflare (`pnpm exec wrangler login`).
 //
 // Agendamento: `scripts/coleta-pela-maquina/agendar.ps1` cria a tarefa diária no Windows. Log de cada
@@ -27,6 +29,7 @@ import { join } from 'node:path'
 import { getPlatformProxy } from 'wrangler'
 import { executarColeta, type AmbienteDaColeta } from '../motor/src/coleta/coleta'
 import { consumirDocumento } from '../motor/src/coleta/documentos'
+import { pedirAnaliseSeCompleta } from '../shared/coleta/documentos'
 import type { MensagensDasFilas } from '../shared/contratos/filas'
 
 const RAIZ = join(import.meta.dirname, '..')
@@ -38,6 +41,57 @@ const TRAVA_VENCIDA_MS = 6 * 60 * 60 * 1000
 const DOCUMENTOS_PADRAO = 400
 
 type Documento = MensagensDasFilas['documentos']
+
+/** Mensagens por chamada de `messages/batch` (limite das Queues). */
+const MENSAGENS_POR_LOTE = 100
+
+/**
+ * Produtores das filas de PRODUÇÃO pela API REST da Cloudflare. O `getPlatformProxy` não liga filas
+ * remotas: o `send` devolvia ok e a mensagem ficava numa fila simulada local (descoberto na 1ª coleta,
+ * 14/12). D1 e R2 remotos funcionam pelo proxy. Token só com Queues (`CLOUDFLARE_FILAS_TOKEN`).
+ */
+async function filasPelaApi(segredos: Record<string, string>) {
+  const { CLOUDFLARE_FILAS_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: conta } = segredos
+  if (!token || !conta) {
+    throw new Error(
+      'CLOUDFLARE_FILAS_TOKEN e CLOUDFLARE_ACCOUNT_ID faltando no arquivo de segredos',
+    )
+  }
+  const base = `https://api.cloudflare.com/client/v4/accounts/${conta}/queues`
+  async function chamar(metodo: 'GET' | 'POST', url: string, corpo?: unknown) {
+    const resposta = await fetch(url, {
+      method: metodo,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    })
+    const json = (await resposta.json()) as { success: boolean; errors: unknown; result: unknown }
+    if (!resposta.ok || !json.success) {
+      throw new Error(`API das filas: ${resposta.status} ${JSON.stringify(json.errors)}`)
+    }
+    return json.result
+  }
+  const filas = (await chamar('GET', `${base}?per_page=100`)) as {
+    queue_id: string
+    queue_name: string
+  }[]
+  return function fila<T>(nome: string): Queue<T> {
+    const id = filas.find((f) => f.queue_name === nome)?.queue_id
+    if (!id) throw new Error(`fila ${nome} não existe na conta`)
+    return {
+      async send(body: T) {
+        await chamar('POST', `${base}/${id}/messages`, { body, content_type: 'json' })
+      },
+      async sendBatch(mensagens: Iterable<{ body: T }>) {
+        const todas = [...mensagens].map(({ body }) => ({ body, content_type: 'json' }))
+        for (let i = 0; i < todas.length; i += MENSAGENS_POR_LOTE) {
+          await chamar('POST', `${base}/${id}/messages/batch`, {
+            messages: todas.slice(i, i + MENSAGENS_POR_LOTE),
+          })
+        }
+      },
+    } as unknown as Queue<T>
+  }
+}
 
 function argumentoNumerico(nome: string, padrao: number): number {
   const i = process.argv.indexOf(nome)
@@ -92,8 +146,6 @@ async function principal(): Promise<number> {
   const plataforma = await getPlatformProxy<{
     DB: AmbienteDaColeta['DB']
     ARQUIVOS: AmbienteDaColeta['ARQUIVOS']
-    FILA_ANALISE: AmbienteDaColeta['FILA_ANALISE']
-    FILA_COMPATIBILIDADE: AmbienteDaColeta['FILA_COMPATIBILIDADE']
   }>({ configPath: join(RAIZ, 'scripts', 'coleta-pela-maquina', 'wrangler.jsonc') })
   try {
     const segredos = lerSegredos()
@@ -102,6 +154,7 @@ async function principal(): Promise<number> {
         efeito: 'bloqueio e queda de volume só aparecem neste log',
       })
     }
+    const fila = await filasPelaApi(segredos)
     // A fila `documentos` fica AQUI: o download da matrícula também é na Caixa.
     const documentos: Documento[] = []
     const filaDeDocumentosLocal = {
@@ -116,8 +169,8 @@ async function principal(): Promise<number> {
     const ambiente: AmbienteDaColeta = {
       DB: plataforma.env.DB,
       ARQUIVOS: plataforma.env.ARQUIVOS,
-      FILA_ANALISE: plataforma.env.FILA_ANALISE,
-      FILA_COMPATIBILIDADE: plataforma.env.FILA_COMPATIBILIDADE,
+      FILA_ANALISE: fila<MensagensDasFilas['analise']>('leiloes-analise'),
+      FILA_COMPATIBILIDADE: fila<MensagensDasFilas['compatibilidade']>('leiloes-compatibilidade'),
       FILA_DOCUMENTOS: filaDeDocumentosLocal,
       CHAVE_CIFRA_PII: segredos.CHAVE_CIFRA_PII,
       UFS_ATIVAS: 'SP',
@@ -141,10 +194,13 @@ async function principal(): Promise<number> {
       documentos: resultado.documentos,
     })
 
-    const fila = documentos.slice(0, limiteDeDocumentos)
-    registrar('documentos_iniciados', { pedidos: documentos.length, nestaExecucao: fila.length })
+    const nestaExecucao = documentos.slice(0, limiteDeDocumentos)
+    registrar('documentos_iniciados', {
+      pedidos: documentos.length,
+      nestaExecucao: nestaExecucao.length,
+    })
     const contagem: Record<string, number> = {}
-    for (const mensagem of fila) {
+    for (const mensagem of nestaExecucao) {
       let situacao: string
       try {
         const r = await consumirDocumento(mensagem, { ambiente, log })
@@ -165,9 +221,28 @@ async function principal(): Promise<number> {
     }
     registrar('documentos_concluidos', {
       contagem,
-      ficaramParaAmanha: documentos.length - fila.length,
+      ficaramParaAmanha: documentos.length - nestaExecucao.length,
     })
-    return contagem.bloqueada ? 2 : 0
+    if (contagem.bloqueada) return 2
+
+    // Imóveis com documentos e sem pedido de análise (ex.: o envio à fila falhou numa execução
+    // anterior). `pedirAnaliseSeCompleta` é idempotente; o teto é o mesmo dos documentos.
+    const pendentes = await plataforma.env.DB.prepare(
+      `select distinct i.id from imovel i join imovel_documento d on d.imovel_id = i.id
+       where i.fonte_id = 'caixa' and i.status = 'ativo' and i.analise_pedida_em is null
+       limit ?`,
+    )
+      .bind(limiteDeDocumentos)
+      .all<{ id: string }>()
+    const analises: Record<string, number> = {}
+    for (const { id } of pendentes.results) {
+      const pedido = await pedirAnaliseSeCompleta(ambiente.DB, ambiente.FILA_ANALISE, id, {
+        agora: new Date(),
+      })
+      analises[pedido] = (analises[pedido] ?? 0) + 1
+    }
+    registrar('analises_pendentes_pedidas', { analises })
+    return 0
   } finally {
     await plataforma.dispose()
     rmSync(TRAVA, { force: true })
