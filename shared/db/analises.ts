@@ -176,7 +176,7 @@ export async function analiseDoImovel(d1: D1Database, imovelId: string): Promise
 const IDS_POR_INSTRUCAO = 90
 
 /**
- * Análises do catálogo por id (as de um lote, até `MAXIMO_DE_PEDIDOS_POR_LOTE` = 500): em blocos,
+ * Análises do catálogo por id (as de um lote, até `MAXIMO_DE_PEDIDOS_POR_LOTE`): em blocos,
  * por causa do limite de 100 variáveis do D1.
  */
 export async function analisesDoCatalogo(d1: D1Database, ids: string[]): Promise<LinhaAnalise[]> {
@@ -186,7 +186,10 @@ export async function analisesDoCatalogo(d1: D1Database, ids: string[]): Promise
   const linhas: LinhaAnalise[] = []
   for (let i = 0; i < unicos.length; i += IDS_POR_INSTRUCAO) {
     linhas.push(
-      ...(await escopo.selecionar(analise, inArray(analise.id, unicos.slice(i, i + IDS_POR_INSTRUCAO)))),
+      ...(await escopo.selecionar(
+        analise,
+        inArray(analise.id, unicos.slice(i, i + IDS_POR_INSTRUCAO)),
+      )),
     )
   }
   return linhas
