@@ -37,6 +37,7 @@ import {
 } from '@/componentes/app/ficha-leitura'
 import { BlocoAluguel, BlocoMercado, BlocoProcessos } from '@/componentes/app/ficha-mercado'
 import { BotaoFavorito } from '@/componentes/app/favoritar'
+import { Pergunte } from '@/componentes/app/pergunte'
 import { Icone } from '@/componentes/app/icone'
 import { AVISO_LEGAL, Aviso, LugarDaFoto, SeloResultado, TopoDoApp } from '@/componentes/app/pecas'
 import { carregarFicha, type Ficha } from '@/componentes/app/servidor/ficha'
@@ -62,6 +63,7 @@ const ABAS = [
   { valor: 'custos', rotulo: 'Custos' },
   { valor: 'riscos', rotulo: 'Riscos' },
   { valor: 'documentos', rotulo: 'Documentos' },
+  { valor: 'pergunte', rotulo: 'Pergunte' },
 ] as const
 type Aba = (typeof ABAS)[number]['valor']
 
@@ -234,13 +236,33 @@ export default async function PaginaDaFicha({ params, searchParams }: Props) {
             )}
             {aba === 'riscos' && (
               <>
-                <AbaRiscos leitura={leitura} linkDaPagina={linkDaPagina} semLeitura={semLeitura} />
+                <AbaRiscos
+                  leitura={leitura}
+                  linkDaPagina={linkDaPagina}
+                  linkDePergunta={(q) => `${linkDaAba('pergunte')}&q=${encodeURIComponent(q)}`}
+                  semLeitura={semLeitura}
+                />
                 <BlocoProcessos
                   processos={ficha.processos}
                   analisado={ficha.analise.estado === 'concluida'}
                 />
               </>
             )}
+            {aba === 'pergunte' &&
+              (leitura.documentos.some((doc) => doc.textoStatus === 'pronto') ? (
+                <Pergunte
+                  endpoint={`/api/imoveis/${imovel.id}/chat`}
+                  documentos={leitura.documentos.map((doc) => ({
+                    id: doc.id,
+                    rotulo: nomeDoPapel(doc.papel),
+                    podeAbrir: doc.textoStatus === 'pronto',
+                  }))}
+                  baseDaPagina={linkDaAba('documentos')}
+                  perguntaInicial={texto(busca.q) ?? undefined}
+                />
+              ) : (
+                semLeitura
+              ))}
             {aba === 'documentos' &&
               (pagina ? (
                 <PaginaDoDocumento

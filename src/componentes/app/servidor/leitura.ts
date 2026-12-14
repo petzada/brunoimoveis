@@ -17,7 +17,7 @@ import {
 } from '@shared/contratos/analise'
 import type { Citacao, StatusCampo } from '@shared/contratos/dominio'
 import { analiseDoImovel, type AnaliseDoImovel } from '@shared/db/analises'
-import { documentosDoImovel, type LinhaDocumento } from '@shared/db/documentos'
+import { documentosDoImovel, documentosPorIds, type LinhaDocumento } from '@shared/db/documentos'
 import { global } from '@shared/db/dono'
 import { campoRevisao, glossario } from '@shared/db/schema'
 import {
@@ -183,6 +183,32 @@ export async function carregarLeitura(
   estado?: AnaliseDoImovel,
 ): Promise<LeituraDaFicha> {
   const situacao = estado ?? (await analiseDoImovel(d1, imovelId))
+  return montarLeitura(d1, situacao, () => documentosDoImovel(d1, imovelId))
+}
+
+/**
+ * A leitura de um edital enviado pelo usuário (F8, `/analises/[id]`): os documentos do upload são
+ * do dono (`documentosPorIds` com o usuário) e o papel de cada um é o tipo do documento.
+ */
+export async function carregarLeituraDoUpload(
+  d1: D1Database,
+  usuarioId: string,
+  situacao: AnaliseDoImovel,
+  documentoIds: string[],
+): Promise<LeituraDaFicha> {
+  return montarLeitura(d1, situacao, async () =>
+    (await documentosPorIds(d1, usuarioId, documentoIds)).map((documento) => ({
+      documento,
+      papel: documento.tipo,
+    })),
+  )
+}
+
+async function montarLeitura(
+  d1: D1Database,
+  situacao: AnaliseDoImovel,
+  carregarDocumentos: () => Promise<{ documento: LinhaDocumento; papel: string }[]>,
+): Promise<LeituraDaFicha> {
   const analise = situacao.concluida
   const catalogo = global(d1)
   const chavesDosTermos = [
@@ -191,7 +217,7 @@ export async function carregarLeitura(
     ),
   ]
   const [ligados, revisoes, termos] = await Promise.all([
-    documentosDoImovel(d1, imovelId),
+    carregarDocumentos(),
     analise
       ? catalogo.selecionar(
           campoRevisao,
@@ -351,9 +377,37 @@ export async function carregarPagina(
     documentosDoImovel(ambiente.DB, imovelId),
     analiseDoImovel(ambiente.DB, imovelId),
   ])
+  return montarPagina(ambiente, ligados, estado.concluida, documentoId, pagina)
+}
+
+/** Página de um documento de edital enviado (F8): só documento do dono, da própria análise. */
+export async function carregarPaginaDoUpload(
+  ambiente: { DB: D1Database; ARQUIVOS: R2Bucket },
+  usuarioId: string,
+  analise: Analise | null,
+  documentoIds: string[],
+  documentoId: string,
+  pagina: number,
+): Promise<PaginaDaTela> {
+  if (!Number.isInteger(pagina) || pagina < 1) throw naoEncontrado('Essa página não existe.')
+  if (!documentoIds.includes(documentoId)) {
+    throw naoEncontrado('Não encontramos esse documento nesta análise.')
+  }
+  const ligados = (await documentosPorIds(ambiente.DB, usuarioId, [documentoId])).map(
+    (documento) => ({ documento, papel: documento.tipo }),
+  )
+  return montarPagina(ambiente, ligados, analise, documentoId, pagina)
+}
+
+async function montarPagina(
+  ambiente: { DB: D1Database; ARQUIVOS: R2Bucket },
+  ligados: { documento: LinhaDocumento; papel: string }[],
+  analise: Analise | null,
+  documentoId: string,
+  pagina: number,
+): Promise<PaginaDaTela> {
   const ligado = ligados.find((item) => item.documento.id === documentoId)
   if (!ligado) throw naoEncontrado('Não encontramos esse documento neste imóvel.')
-  const analise = estado.concluida
   const documento = documentoDaTela(ligado, analise)
   const citacoes = analise
     ? citacoesDaAnalise(analise).filter(

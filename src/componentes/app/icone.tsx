@@ -1,7 +1,17 @@
 // Ícones de traço do app (docs/telas/icones.js: "no código, usar lucide-react com os mesmos nomes").
 // Provisórios até a rodada 3D (DESIGN.md › Perguntas em aberto).
 import {
+  Activity,
+  ArrowUp,
   Bath,
+  BookOpen,
+  Columns3,
+  Flag,
+  Layers,
+  Link as Corrente,
+  Lock,
+  RefreshCw,
+  Users,
   BedDouble,
   Bell,
   Building2,
@@ -75,6 +85,16 @@ const ICONES = {
   sair: LogOut,
   lixo: Trash2,
   mais: Plus,
+  enviar: ArrowUp,
+  colunas: Columns3,
+  link: Corrente,
+  livro: BookOpen,
+  cadeado: Lock,
+  atualizar: RefreshCw,
+  pulso: Activity,
+  camadas: Layers,
+  usuarios: Users,
+  bandeira: Flag,
 } satisfies Record<string, LucideIcon>
 
 export type NomeDoIcone = keyof typeof ICONES
